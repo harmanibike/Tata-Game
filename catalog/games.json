@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "platform": "tata-game",
+  "games": [
+    {
+      "id": "pixel-hero",
+      "title": "Pixel Hero",
+      "genre": "platformer",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "planned",
+      "package": null
+    },
+    {
+      "id": "galaxy-war",
+      "title": "Galaxy War",
+      "genre": "shooter",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "planned",
+      "package": null
+    },
+    {
+      "id": "turbo-race",
+      "title": "Turbo Race",
+      "genre": "racing",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "planned",
+      "package": null
+    }
+  ]
+}
