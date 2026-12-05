@@ -38,3 +38,11 @@ jobs:
           python tools/validate_game.py game-packs/pixel-hero
           python tools/pack_game.py game-packs/pixel-hero /tmp/pixel-hero.tata-game
           echo "Tata Game project structure and metadata are valid."
+
+      - name: Publish Pixel Hero game pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel-hero-tata-game
+          path: /tmp/pixel-hero.tata-game
+          if-no-files-found: error
+          retention-days: 30
