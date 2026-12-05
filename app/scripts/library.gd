@@ -140,6 +140,11 @@ func _add_game_row(game: Dictionary) -> void:
 	info.text = str(game.get("genre", game.get("content_type", "Game"))) + "  •  v" + str(game.get("version", "1.0"))
 	info.add_theme_color_override("font_color", MUTED)
 	details.add_child(info)
+	var play := Button.new()
+	play.text = "MAIN"
+	play.custom_minimum_size = Vector2(100, 44)
+	play.pressed.connect(func(): GameManager.play_game(str(game.get("id", ""))))
+	row.add_child(play)
 	var state := Label.new()
 	state.text = "TERPASANG"
 	state.add_theme_color_override("font_color", ACCENT)
