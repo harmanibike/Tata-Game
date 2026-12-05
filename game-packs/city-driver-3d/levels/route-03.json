@@ -1,0 +1,21 @@
+{
+  "genre": "driving",
+  "world": "mountain_pass",
+  "road_length": 980,
+  "road_width": 12,
+  "max_speed": 42,
+  "default_quality": 0,
+  "city_seed": 9042,
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "features": [
+    "follow_camera",
+    "touch_steering",
+    "accelerate",
+    "brake",
+    "long_route",
+    "offline"
+  ]
+}
