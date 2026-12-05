@@ -9,11 +9,15 @@ const MUTED := Color("#aab6d3")
 var list_container: VBoxContainer
 var status_label: Label
 var file_dialog: FileDialog
+var android_picker: AndroidDocumentPicker
 var confirm_dialog: ConfirmationDialog
 var pending_delete_id := ""
 
 func _ready() -> void:
 	_build_ui()
+	android_picker = AndroidDocumentPicker.new()
+	android_picker.file_selected.connect(_on_android_file_selected)
+	android_picker.picker_error.connect(_on_android_picker_error)
 	GameManager.library_changed.connect(_refresh_library)
 	GameManager.operation_finished.connect(_on_operation_finished)
 	_refresh_library()
@@ -159,7 +163,28 @@ func _add_game_row(game: Dictionary) -> void:
 	row.add_child(remove)
 
 func _open_import_dialog() -> void:
+	if OS.has_feature("android"):
+		if android_picker != null and android_picker.is_available():
+			status_label.text = "Pilih file ZIP atau TATA-GAME dari penyimpanan perangkat."
+			android_picker.open_picker()
+		else:
+			status_label.text = "Pemilih file Android belum tersedia. Perbarui aplikasi ke build terbaru."
+			status_label.add_theme_color_override("font_color", Color("#ff8d8d"))
+		return
 	file_dialog.popup_centered_ratio(0.8)
+
+func _on_android_file_selected(path: String) -> void:
+	status_label.text = "Memeriksa dan memasang paket..."
+	GameManager.install_from_zip(path)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+func _on_android_picker_error(message: String) -> void:
+	status_label.text = message
+	status_label.add_theme_color_override("font_color", Color("#ff8d8d"))
+
+func _on_android_picker_cancelled() -> void:
+	status_label.text = "Pemilihan file dibatalkan."
 
 func _on_file_selected(path: String) -> void:
 	GameManager.install_from_zip(path)
