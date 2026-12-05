@@ -17,5 +17,28 @@
     "brake",
     "traffic_route",
     "offline"
+  ],
+  "hazards": [
+    {
+      "x": -3.2,
+      "z": -180,
+      "width": 2,
+      "height": 0.9,
+      "depth": 1.4
+    },
+    {
+      "x": 3,
+      "z": -355,
+      "width": 2.2,
+      "height": 1,
+      "depth": 1.5
+    },
+    {
+      "x": -2.8,
+      "z": -560,
+      "width": 2,
+      "height": 0.9,
+      "depth": 1.4
+    }
   ]
 }
