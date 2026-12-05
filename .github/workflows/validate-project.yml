@@ -23,7 +23,9 @@ jobs:
           test -f app/scripts/game_manager.gd
           test -f app/scripts/library.gd
           test -f app/scripts/game_runtime.gd
+          test -f app/scripts/game_runtime_3d.gd
           test -f app/scenes/game_center/game_runtime.tscn
+          test -f app/scenes/game_center/game_runtime_3d.tscn
           test -f app/scenes/library/library.tscn
           test -f catalog/games.json
           test -f docs/GAME_PACK_FORMAT.md
@@ -33,6 +35,8 @@ jobs:
           test -f game-packs/pixel-hero/game.json
           test -f game-packs/super-pixel-adventure/manifest.json
           test -f game-packs/super-pixel-adventure/game.json
+          test -f game-packs/city-driver-3d/manifest.json
+          test -f game-packs/city-driver-3d/game.json
           grep -q 'config/name="Tata Game"' app/project.godot
           grep -q 'run/main_scene="res://scenes/boot/main.tscn"' app/project.godot
           python -m json.tool catalog/games.json > /dev/null
@@ -41,6 +45,8 @@ jobs:
           python tools/pack_game.py game-packs/pixel-hero /tmp/pixel-hero.tata-game
           python tools/validate_game.py game-packs/super-pixel-adventure
           python tools/pack_game.py game-packs/super-pixel-adventure /tmp/super-pixel-adventure.tata-game
+          python tools/validate_game.py game-packs/city-driver-3d
+          python tools/pack_game.py game-packs/city-driver-3d /tmp/city-driver-3d.tata-game
           echo "Tata Game project structure and metadata are valid."
 
       - name: Install Godot 4.5.1
@@ -58,6 +64,14 @@ jobs:
         with:
           name: super-pixel-adventure-tata-game
           path: /tmp/super-pixel-adventure.tata-game
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish City Driver 3D game pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: city-driver-3d-tata-game
+          path: /tmp/city-driver-3d.tata-game
           if-no-files-found: error
           retention-days: 30
 
