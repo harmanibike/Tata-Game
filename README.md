@@ -29,11 +29,11 @@ The planned `.tata-game` package is a ZIP-based content bundle containing a mani
 
 ## Development status
 
-The repository is at the starter-project stage. Android export presets, signing configuration, downloadable catalog delivery, and the first playable game will be added and tested in later milestones.
+The project now includes an initial playable 2D runtime prototype and an Android arm64 debug export workflow. The debug APK must still pass the Android export job and be tested on a physical device before it is considered ready for normal use.
 
 ## Build
 
-Open the `app/` folder with Godot 4. Use an Android export preset and matching Godot export templates to produce an APK. Do not commit signing keys or passwords; configure them as GitHub Actions secrets when automated release signing is added.
+Open the `app/` folder with Godot 4.5.1. The repository includes an Android arm64 debug export preset. Run the **Build Tata Game Android APK** workflow and download the `Tata-Game-Android-debug` artifact. This is a debug-signed test APK, not a production release. Do not commit personal release signing keys or passwords.
 
 ## Current implementation
 
@@ -42,9 +42,9 @@ Open the `app/` folder with Godot 4. Use an Android export preset and matching G
 - ZIP / `.tata-game` importer validates the manifest, rejects unsafe relative paths, limits package file count and uncompressed size, and extracts through a staging folder.
 - Installed packs can be listed and removed from Game Library.
 - Game saves are not yet implemented.
-- The first runtime for actually launching imported games is not yet implemented; the current milestone covers library and package management only.
+- A first data-driven 2D runtime prototype is implemented for Pixel Hero; it still requires physical-device testing.
 
-The Android file picker and archive import flow still require testing on a real Android device.
+The Android file picker, archive import flow, touch controls, and runtime performance still require testing on a real Android device.
 
 ## First playable game milestone
 
@@ -58,3 +58,7 @@ The runtime currently provides:
 - a return path to Game Library
 
 GitHub Actions validates the Pixel Hero manifest and builds a downloadable `.tata-game` artifact. Import and runtime behavior still need real-device testing; this repository update does not yet represent a tested Android APK.
+
+## Android debug build
+
+The `Build Tata Game Android APK` GitHub Actions workflow exports an arm64 debug APK using Godot 4.5.1 and Android SDK build tools. It uses a temporary Android debug keystore in the CI runner; no personal release signing key is stored in the repository. The APK artifact is intended for installation testing only.
