@@ -48,3 +48,17 @@ Every package contains `manifest.json` at its root:
 7. Keep game saves separate from package files so updating or removing a game does not silently erase progress.
 
 The `.tata-game` extension is enforced by the desktop and Android import flows and by the package build tool. ZIP is an internal container detail, not the file type shown to players.
+
+## Campaign / multi-level games
+
+A manifest may include an ordered `levels` array (1–100 entries). Each item requires a non-empty `title` and a safe package-relative `scene` path; `id` is recommended. Every referenced JSON scene must be included in the `.tata-game` package. The importer validates every path and confirms every level file exists before installation. The runtime shows level progress, offers retry after failure, and advances to the next level after a win. If `levels` is omitted, `entry_scene` is treated as a single-level game for backward compatibility.
+
+Example:
+
+```json
+"levels": [
+  { "id": "stage-1", "title": "Stage 1 — Forest", "scene": "game.json" },
+  { "id": "stage-2", "title": "Stage 2 — Ruins", "scene": "levels/stage-02.json" },
+  { "id": "stage-3", "title": "Stage 3 — Castle", "scene": "levels/stage-03.json" }
+]
+```
