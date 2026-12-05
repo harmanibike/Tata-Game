@@ -19,6 +19,13 @@ Every package contains `manifest.json` at its root:
 }
 ```
 
+## 2D and 3D runtime selection
+
+- `content_type: "2d"` loads the built-in 2D runtime.
+- `content_type: "3d"` loads the built-in 3D runtime.
+- `content_type: "hybrid"` currently uses the 2D entry runtime until a hybrid scene contract is added.
+- Packages remain declarative JSON/assets; runtime behavior is implemented by Tata Game Core, not imported scripts.
+
 ## Package rules
 
 - IDs use lowercase letters, numbers, and hyphens.
