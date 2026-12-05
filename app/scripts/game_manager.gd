@@ -123,7 +123,7 @@ func install_from_tata_game(tata_path: String) -> bool:
 	library_changed.emit()
 	return _finish(true, "Game " + str(manifest["title"]) + " berhasil dipasang.")
 
-func play_game(game_id: String) -> bool:
+func play_game(game_id: String, selected_level: int = -1) -> bool:
 	if not _is_valid_id(game_id):
 		return _finish(false, "ID game tidak valid.")
 	var game_path := GAMES_DIR.path_join(game_id)
@@ -138,7 +138,8 @@ func play_game(game_id: String) -> bool:
 	if not FileAccess.file_exists(data_path):
 		return _finish(false, "Data level game tidak ditemukan.")
 	current_game_id = game_id
-	current_level_index = get_unlocked_level(game_id)
+	var unlocked_level := get_unlocked_level(game_id)
+	current_level_index = unlocked_level if selected_level < 0 else clampi(selected_level, 0, unlocked_level)
 	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
 	var error := get_tree().change_scene_to_file(runtime)
 	if error != OK:
