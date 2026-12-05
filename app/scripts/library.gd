@@ -130,7 +130,7 @@ func _build_ui() -> void:
 	file_dialog.title = "Pilih paket game Tata"
 	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	file_dialog.add_filter("*.zip,*.tata-game; Paket game Tata")
+	file_dialog.add_filter("*.tata-game; Paket game Tata")
 	file_dialog.file_selected.connect(_on_file_selected)
 	add_child(file_dialog)
 
@@ -170,7 +170,7 @@ func _refresh_library() -> void:
 		empty_title.add_theme_color_override("font_color", MAIN)
 		empty_content.add_child(empty_title)
 		var empty_desc := Label.new()
-		empty_desc.text = "Import paket .ZIP atau .TATA-GAME untuk mulai bermain."
+		empty_desc.text = "Import paket .TATA-GAME untuk mulai bermain."
 		empty_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_desc.add_theme_font_size_override("font_size", 12)
 		empty_desc.add_theme_color_override("font_color", MUTED)
@@ -257,7 +257,7 @@ func _add_game_row(game: Dictionary) -> void:
 func _open_import_dialog() -> void:
 	if OS.has_feature("android"):
 		if android_picker != null and android_picker.is_available():
-			status_label.text = "PILIH FILE ZIP ATAU TATA-GAME..."
+			status_label.text = "PILIH FILE .TATA-GAME..."
 			android_picker.open_picker()
 		else:
 			status_label.text = "PEMILIH FILE ANDROID BELUM TERSEDIA."
@@ -267,7 +267,7 @@ func _open_import_dialog() -> void:
 
 func _on_android_file_selected(path: String) -> void:
 	status_label.text = "MEMERIKSA DAN MEMASANG PAKET..."
-	GameManager.install_from_zip(path)
+	GameManager.install_from_tata_game(path)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
 
