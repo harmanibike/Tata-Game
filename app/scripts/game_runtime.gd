@@ -1,0 +1,267 @@
+extends Node2D
+
+const GRAVITY := 1450.0
+const MOVE_SPEED := 330.0
+const JUMP_SPEED := -650.0
+const WORLD_COLOR := Color("#101629")
+const PLATFORM_COLOR := Color("#344c70")
+const COIN_COLOR := Color("#ffd166")
+
+var game_data: Dictionary = {}
+var player: CharacterBody2D
+var score := 0
+var total_coins := 0
+var touch_left := false
+var touch_right := false
+var jump_requested := false
+var finished := false
+var hud_score: Label
+var hud_message: Label
+var hud_layer: CanvasLayer
+
+func _ready() -> void:
+	_load_level()
+
+func _load_level() -> void:
+	var game_id := GameManager.current_game_id
+	if game_id.is_empty():
+		_show_error("Tidak ada game yang dipilih.")
+		return
+	var manifest_path := "user://games/%s/manifest.json" % game_id
+	var manifest_file := FileAccess.open(manifest_path, FileAccess.READ)
+	if manifest_file == null:
+		_show_error("Manifest game tidak ditemukan.")
+		return
+	var manifest_json := JSON.new()
+	if manifest_json.parse(manifest_file.get_as_text()) != OK:
+		_show_error("Manifest game rusak.")
+		return
+	var entry_file := "user://games/%s/%s" % [game_id, str(manifest_json.data.get("entry_scene", ""))]
+	var data_file := FileAccess.open(entry_file, FileAccess.READ)
+	if data_file == null:
+		_show_error("Data level tidak ditemukan.")
+		return
+	var parsed := JSON.new()
+	if parsed.parse(data_file.get_as_text()) != OK or not parsed.data is Dictionary:
+		_show_error("Format level tidak valid.")
+		return
+	game_data = parsed.data
+	_build_level()
+
+func _build_level() -> void:
+	var world_width := float(game_data.get("world_width", 2400))
+	var world_height := float(game_data.get("world_height", 720))
+	var spawn: Dictionary = game_data.get("player_start", {"x": 100, "y": 500})
+	player = CharacterBody2D.new()
+	player.name = "Player"
+	player.position = Vector2(float(spawn.get("x", 100)), float(spawn.get("y", 500)))
+	add_child(player)
+
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(34, 48)
+	collision.shape = shape
+	player.add_child(collision)
+
+	var sprite := Polygon2D.new()
+	sprite.polygon = PackedVector2Array([
+		Vector2(-15, -22), Vector2(15, -22), Vector2(17, 20),
+		Vector2(-17, 20)
+	])
+	sprite.color = Color("#55d6be")
+	player.add_child(sprite)
+
+	var camera := Camera2D.new()
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 6.0
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(world_width)
+	camera.limit_bottom = int(world_height)
+	player.add_child(camera)
+
+	for platform in game_data.get("platforms", []):
+		_add_platform(platform)
+	for coin in game_data.get("coins", []):
+		_add_coin(coin)
+	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
+	total_coins = game_data.get("coins", []).size()
+	_build_hud()
+	queue_redraw()
+
+func _add_platform(data: Dictionary) -> void:
+	var width := float(data.get("w", 120))
+	var height := float(data.get("h", 28))
+	var body := StaticBody2D.new()
+	body.position = Vector2(float(data.get("x", 0)) + width / 2.0, float(data.get("y", 0)) + height / 2.0)
+	add_child(body)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(width, height)
+	collision.shape = shape
+	body.add_child(collision)
+	var visual := Polygon2D.new()
+	visual.polygon = PackedVector2Array([
+		Vector2(-width / 2, -height / 2), Vector2(width / 2, -height / 2),
+		Vector2(width / 2, height / 2), Vector2(-width / 2, height / 2)
+	])
+	visual.color = PLATFORM_COLOR
+	body.add_child(visual)
+
+func _add_coin(data: Dictionary) -> void:
+	var coin := Area2D.new()
+	coin.position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
+	coin.add_to_group("coins")
+	add_child(coin)
+	var collision := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 13
+	collision.shape = shape
+	coin.add_child(collision)
+	var visual := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		points.append(Vector2(cos(angle), sin(angle)) * 12.0)
+	visual.polygon = points
+	visual.color = COIN_COLOR
+	coin.add_child(visual)
+	coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+
+func _add_goal(data: Dictionary) -> void:
+	var goal := Area2D.new()
+	goal.position = Vector2(float(data.get("x", 2200)), float(data.get("y", 540)))
+	add_child(goal)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(42, 100)
+	collision.shape = shape
+	goal.add_child(collision)
+	var flag := Polygon2D.new()
+	flag.polygon = PackedVector2Array([Vector2(-4, -48), Vector2(44, -34), Vector2(-4, -18)])
+	flag.color = Color("#ff6b6b")
+	goal.add_child(flag)
+	goal.body_entered.connect(_on_goal_entered)
+
+func _build_hud() -> void:
+	hud_layer = CanvasLayer.new()
+	add_child(hud_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_layer.add_child(root)
+
+	hud_score = Label.new()
+	hud_score.position = Vector2(28, 20)
+	hud_score.text = "KOIN: 0 / %d" % total_coins
+	hud_score.add_theme_font_size_override("font_size", 24)
+	hud_score.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(hud_score)
+
+	var back := Button.new()
+	back.text = "KELUAR"
+	back.position = Vector2(1080, 18)
+	back.custom_minimum_size = Vector2(150, 48)
+	back.pressed.connect(_exit_game)
+	root.add_child(back)
+
+	var left_button := Button.new()
+	left_button.text = "◀"
+	left_button.position = Vector2(28, 570)
+	left_button.custom_minimum_size = Vector2(92, 92)
+	left_button.button_down.connect(func(): touch_left = true)
+	left_button.button_up.connect(func(): touch_left = false)
+	root.add_child(left_button)
+
+	var right_button := Button.new()
+	right_button.text = "▶"
+	right_button.position = Vector2(132, 570)
+	right_button.custom_minimum_size = Vector2(92, 92)
+	right_button.button_down.connect(func(): touch_right = true)
+	right_button.button_up.connect(func(): touch_right = false)
+	root.add_child(right_button)
+
+	var jump_button := Button.new()
+	jump_button.text = "LOMPAT"
+	jump_button.position = Vector2(1040, 560)
+	jump_button.custom_minimum_size = Vector2(190, 100)
+	jump_button.button_down.connect(func(): jump_requested = true)
+	root.add_child(jump_button)
+
+func _physics_process(delta: float) -> void:
+	if player == null or finished:
+		return
+	var direction := 0.0
+	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A) or touch_left:
+		direction -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D) or touch_right:
+		direction += 1.0
+	player.velocity.x = direction * MOVE_SPEED
+	if not player.is_on_floor():
+		player.velocity.y += GRAVITY * delta
+	elif Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or jump_requested:
+		player.velocity.y = JUMP_SPEED
+	jump_requested = false
+	player.move_and_slide()
+	if player.position.y > 900:
+		_finish_level(false)
+
+func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
+	if body != player or not is_instance_valid(coin):
+		return
+	score += 1
+	hud_score.text = "KOIN: %d / %d" % [score, total_coins]
+	coin.queue_free()
+
+func _on_goal_entered(body: Node2D) -> void:
+	if body == player:
+		_finish_level(true)
+
+func _finish_level(won: bool) -> void:
+	if finished:
+		return
+	finished = true
+	var panel := ColorRect.new()
+	panel.color = Color(0.04, 0.07, 0.12, 0.92)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_layer.add_child(panel)
+	var message := Label.new()
+	message.text = ("LEVEL SELESAI!\nKoin: %d / %d" % [score, total_coins]) if won else "COBA LAGI!\nKamu terjatuh."
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	message.add_theme_font_size_override("font_size", 36)
+	message.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(message)
+	var back := Button.new()
+	back.text = "KEMBALI KE LIBRARY"
+	back.custom_minimum_size = Vector2(260, 56)
+	back.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	back.position = Vector2(-130, -90)
+	back.pressed.connect(_exit_game)
+	panel.add_child(back)
+
+func _exit_game() -> void:
+	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
+
+func _show_error(message: String) -> void:
+	var label := Label.new()
+	label.text = message + "\nKembali ke Game Library."
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 28)
+	add_child(label)
+	var button := Button.new()
+	button.text = "KEMBALI"
+	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	button.position = Vector2(-70, -70)
+	button.pressed.connect(_exit_game)
+	add_child(button)
+
+func _draw() -> void:
+	var width := float(game_data.get("world_width", 2400))
+	var height := float(game_data.get("world_height", 720))
+	draw_rect(Rect2(0, 0, width, height), WORLD_COLOR)
+	for x in range(0, int(width), 64):
+		for y in range(0, int(height), 64):
+			draw_circle(Vector2(x + 8, y + 8), 1.5, Color("#1b2942"))
