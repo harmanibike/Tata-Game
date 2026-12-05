@@ -14,6 +14,9 @@ from validate_game import validate
 def create_pack(source: Path, output: Path) -> int:
     source = source.resolve()
     output = output.resolve()
+    if output.suffix.lower() != ".tata-game":
+        print("Output file must use the .tata-game extension.")
+        return 1
     if validate(source) != 0:
         return 1
     output.parent.mkdir(parents=True, exist_ok=True)
