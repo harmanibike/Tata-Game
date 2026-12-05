@@ -260,7 +260,7 @@ func _add_game_row(game: Dictionary) -> void:
 	row.add_child(remove)
 
 
-func _open_level_picker(game: Dictionary, anchor: Control) -> void:
+func _open_level_picker(game: Dictionary, _anchor: Control) -> void:
 	var game_id := str(game.get("id", ""))
 	var levels: Array = game.get("levels", [])
 	if levels.is_empty():
@@ -273,8 +273,8 @@ func _open_level_picker(game: Dictionary, anchor: Control) -> void:
 	for index in range(levels.size()):
 		var level_info: Dictionary = levels[index]
 		var is_open := index <= unlocked
-		var prefix := "▶  " if is_open else "🔒  "
-		picker.add_item(prefix + str(level_info.get("title", "Level %d" % (index + 1))), index)
+		var state := "TERBUKA" if is_open else "TERKUNCI"
+		picker.add_item("LEVEL %d  •  %s  •  %s" % [index + 1, str(level_info.get("title", "Level %d" % (index + 1))), state], index)
 		picker.set_item_disabled(index, not is_open)
 	picker.id_pressed.connect(func(level_index: int):
 		GameManager.play_game(game_id, level_index)
