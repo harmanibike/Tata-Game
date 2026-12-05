@@ -55,12 +55,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.android"
           keytool -genkeypair -v -keystore "$GITHUB_WORKSPACE/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Install Android build template into project
-        run: |
-          mkdir -p app/android/build
-          unzip -q "$HOME/.local/share/godot/export_templates/4.5.1.stable/android_source.zip" -d app/android/build
-          test -f app/android/build/build.gradle
-
       - name: Import and validate Godot project
         run: |
           /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --editor --path app --quit
