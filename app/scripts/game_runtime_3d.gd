@@ -97,15 +97,31 @@ func _build_world() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(game_data.get("city_seed", 2026))
-	for z in range(-24, -int(road_length), -24):
-		for side in [-1.0, 1.0]:
-			var width := rng.randf_range(5.0, 9.0)
-			var depth := rng.randf_range(7.0, 13.0)
-			var height := rng.randf_range(5.0, 22.0)
-			var x: float = float(side) * rng.randf_range(12.0, 20.0)
-			var colors: Array[Color] = [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")]
-			var color: Color = colors[rng.randi_range(0, 3)]
-			_add_box(Vector3(x, height * 0.5, float(z)), Vector3(width, height, depth), color, true)
+	var world_type := str(game_data.get("world", "low_poly_city"))
+	if world_type == "low_poly_city":
+		for z in range(-24, -int(road_length), -24):
+			for side in [-1.0, 1.0]:
+				var width := rng.randf_range(5.0, 9.0)
+				var depth := rng.randf_range(7.0, 13.0)
+				var height := rng.randf_range(5.0, 22.0)
+				var x: float = float(side) * rng.randf_range(12.0, 20.0)
+				var colors: Array[Color] = [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")]
+				var color: Color = colors[rng.randi_range(0, 3)]
+				_add_box(Vector3(x, height * 0.5, float(z)), Vector3(width, height, depth), color, true)
+	
+	elif world_type == "coastal_highway":
+		_add_box(Vector3(-25.0, -0.25, -road_length * 0.5), Vector3(24.0, 0.15, road_length + 50.0), Color("#4aabd0"), false)
+		_add_box(Vector3(25.0, -0.25, -road_length * 0.5), Vector3(24.0, 0.15, road_length + 50.0), Color("#4aabd0"), false)
+		_add_box(Vector3(-9.0, -0.15, -road_length * 0.5), Vector3(2.5, 0.18, road_length + 50.0), Color("#d9c18b"), false)
+		_add_box(Vector3(9.0, -0.15, -road_length * 0.5), Vector3(2.5, 0.18, road_length + 50.0), Color("#d9c18b"), false)
+		for z in range(-45, -int(road_length), -70):
+			_add_scenery_hill(Vector3(-18.0, 1.0, float(z)), Vector3(7.0, 2.5, 9.0), Color("#6eae76"))
+			_add_scenery_hill(Vector3(18.0, 1.0, float(z) - 24.0), Vector3(7.0, 2.5, 9.0), Color("#78b77e"))
+	elif world_type == "mountain_pass":
+		for z in range(-35, -int(road_length), -48):
+			var ridge_height := rng.randf_range(9.0, 20.0)
+			_add_scenery_hill(Vector3(-18.0, ridge_height * 0.35, float(z)), Vector3(10.0, ridge_height, 15.0), Color("#71858a"))
+			_add_scenery_hill(Vector3(18.0, ridge_height * 0.4, float(z) - 18.0), Vector3(11.0, ridge_height * 1.1, 16.0), Color("#87999a"))
 
 	# Reusable full-body characters from the shared Asset Library.
 	var skin_tones: Array[Color] = [Color("#d9a078"), Color("#8b5e45"), Color("#efc6a2")]
@@ -169,6 +185,17 @@ func _add_car_visual(parent: Node3D) -> void:
 			wheel.position = Vector3(x, 0.0, z)
 			wheel.material_override = _material(Color("#202329"))
 			parent.add_child(wheel)
+
+func _add_scenery_hill(position: Vector3, scale: Vector3, color: Color) -> void:
+	var hill := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	hill.mesh = mesh
+	hill.position = position
+	hill.scale = scale
+	hill.material_override = _material(color)
+	add_child(hill)
 
 func _add_road_hazard(data: Dictionary) -> void:
 	var width := float(data.get("width", 1.8))
