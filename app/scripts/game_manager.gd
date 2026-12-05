@@ -15,6 +15,7 @@ var current_level_index := 0
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GAMES_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
 
 func get_installed_games() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -137,12 +138,35 @@ func play_game(game_id: String) -> bool:
 	if not FileAccess.file_exists(data_path):
 		return _finish(false, "Data level game tidak ditemukan.")
 	current_game_id = game_id
-	current_level_index = 0
+	current_level_index = get_unlocked_level(game_id)
 	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
 	var error := get_tree().change_scene_to_file(runtime)
 	if error != OK:
 		return _finish(false, "Runtime game gagal dibuka.")
 	return true
+
+func get_unlocked_level(game_id: String) -> int:
+	var save_path := "user://saves/%s.json" % game_id
+	if not FileAccess.file_exists(save_path):
+		return 0
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	if file == null:
+		return 0
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return 0
+	return maxi(0, int(parsed.data.get("unlocked_level", 0)))
+
+func save_campaign_progress(game_id: String, unlocked_level: int, completed: bool = false) -> void:
+	if not _is_valid_id(game_id):
+		return
+	var path := "user://saves/%s.json" % game_id
+	var current := get_unlocked_level(game_id)
+	var data := {"unlocked_level": maxi(current, unlocked_level), "completed": completed, "updated_at": Time.get_unix_time_from_system()}
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data, "  "))
+		file.close()
 
 func remove_game(game_id: String) -> bool:
 	if not _is_valid_id(game_id):
