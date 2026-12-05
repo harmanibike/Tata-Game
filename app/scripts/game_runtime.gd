@@ -1,5 +1,7 @@
 extends Node2D
 
+const AssetLibrary = preload("res://scripts/asset_library.gd")
+
 const GRAVITY := 1450.0
 const MOVE_SPEED := 330.0
 const JUMP_SPEED := -650.0
@@ -59,17 +61,11 @@ func _build_level() -> void:
 
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(34, 48)
+	shape.size = Vector2(38, 72)
 	collision.shape = shape
 	player.add_child(collision)
 
-	var sprite := Polygon2D.new()
-	sprite.polygon = PackedVector2Array([
-		Vector2(-15, -22), Vector2(15, -22), Vector2(17, 20),
-		Vector2(-17, 20)
-	])
-	sprite.color = Color("#55d6be")
-	player.add_child(sprite)
+	AssetLibrary.create_humanoid_2d(player)
 
 	var camera := Camera2D.new()
 	camera.position_smoothing_enabled = true
@@ -144,17 +140,7 @@ func _add_enemy(data: Dictionary) -> void:
 	shape.size = Vector2(34, 30)
 	collision.shape = shape
 	enemy.add_child(collision)
-	var body := Polygon2D.new()
-	body.polygon = PackedVector2Array([
-		Vector2(-17, -12), Vector2(-10, -18), Vector2(10, -18),
-		Vector2(17, -12), Vector2(15, 14), Vector2(-15, 14)
-	])
-	body.color = Color("#e76f51")
-	enemy.add_child(body)
-	var eye := Polygon2D.new()
-	eye.polygon = PackedVector2Array([Vector2(-7, -10), Vector2(-2, -10), Vector2(-2, -5), Vector2(-7, -5)])
-	eye.color = Color.WHITE
-	enemy.add_child(eye)
+	AssetLibrary.create_monster_2d(enemy)
 	enemy.body_entered.connect(_on_enemy_body_entered.bind(enemy))
 
 func _on_enemy_body_entered(body: Node2D, enemy: Area2D) -> void:
