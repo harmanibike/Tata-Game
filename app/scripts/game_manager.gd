@@ -133,7 +133,7 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 	if int(manifest["format_version"]) != FORMAT_VERSION:
 		return {"ok": false, "message": "Versi format paket belum didukung."}
 	var game_id := str(manifest["id"])
-	if not game_id.matches(ID_PATTERN):
+	if not _is_valid_id(game_id):
 		return {"ok": false, "message": "ID game hanya boleh huruf kecil, angka, dan tanda hubung."}
 	for field in ["title", "version", "engine_compatibility", "entry_scene"]:
 		if str(manifest[field]).strip_edges().is_empty():
