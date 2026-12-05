@@ -23,6 +23,16 @@
       "package": "game-packs/super-pixel-adventure/super-pixel-adventure.tata-game"
     },
     {
+      "id": "city-driver-3d",
+      "title": "City Driver 3D",
+      "genre": "driving-3d",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "playable-demo",
+      "package": "game-packs/city-driver-3d/city-driver-3d.tata-game"
+    },
+    {
       "id": "galaxy-war",
       "title": "Galaxy War",
       "genre": "shooter",
