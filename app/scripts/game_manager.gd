@@ -122,13 +122,15 @@ func play_game(game_id: String) -> bool:
 	if not manifest_result.get("ok", false):
 		return _finish(false, "Manifest game tidak dapat dibaca.")
 	var manifest: Dictionary = manifest_result["manifest"]
-	if str(manifest.get("content_type", "")) != "2d":
-		return _finish(false, "Runtime awal saat ini mendukung game 2D.")
+	var content_type := str(manifest.get("content_type", "2d"))
+	if content_type not in ["2d", "3d", "hybrid"]:
+		return _finish(false, "Jenis game tidak didukung.")
 	var data_path := game_path.path_join(str(manifest.get("entry_scene", "")))
 	if not FileAccess.file_exists(data_path):
 		return _finish(false, "Data level game tidak ditemukan.")
 	current_game_id = game_id
-	var error := get_tree().change_scene_to_file("res://scenes/game_center/game_runtime.tscn")
+	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
+	var error := get_tree().change_scene_to_file(runtime)
 	if error != OK:
 		return _finish(false, "Runtime game gagal dibuka.")
 	return true
