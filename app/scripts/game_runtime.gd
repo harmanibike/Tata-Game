@@ -184,8 +184,12 @@ func _build_hud() -> void:
 
 	var back := Button.new()
 	back.text = "KELUAR"
-	back.position = Vector2(1080, 18)
-	back.custom_minimum_size = Vector2(150, 48)
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.offset_left = -178.0
+	back.offset_top = 18.0
+	back.offset_right = -28.0
+	back.offset_bottom = 66.0
 	back.pressed.connect(_exit_game)
 	root.add_child(back)
 
@@ -239,9 +243,9 @@ func _input(event: InputEvent) -> void:
 			var point: Vector2 = event.position
 			var action := ""
 			if point.y >= screen.y * 0.66:
-				if point.x <= screen.x * 0.14:
+				if point.x <= screen.x * 0.10:
 					action = "left"
-				elif point.x <= screen.x * 0.29:
+				elif point.x <= screen.x * 0.23:
 					action = "right"
 				elif point.x >= screen.x * 0.72:
 					action = "jump"
