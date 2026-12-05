@@ -78,3 +78,7 @@ The 3D runtime is an early prototype. A shared Asset Library now provides reusab
 - Built-in templates live once in Tata Game Core; individual `.tata-game` packs may include unique `.glb`/`.gltf`, textures, sprite sheets, and audio.
 - These procedural starter models establish the body-part and runtime contract. They are not intended to replace polished character art, rigged skeletal animation, or bespoke models in finished games.
 - Character templates are deliberately stylized/semi-realistic rather than photorealistic and should be optimized for mobile.
+
+## Multi-level campaigns
+
+The 2D Pixel Hero and 3D City Driver sample packs now define three ordered stages/routes each. The shared runtimes display the current stage, advance after completing a level, offer retry after failure, and show a campaign-complete screen at the end. Pack authors can add up to 100 level entries through the manifest `levels` array; older single-scene packs remain supported.
