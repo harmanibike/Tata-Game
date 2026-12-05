@@ -16,6 +16,7 @@ var quality_level := 0
 var speed_label: Label
 var quality_button: Button
 var world_environment: Environment
+var active_touches: Dictionary = {}
 var road_length := 520.0
 var max_speed := 34.0
 
@@ -192,23 +193,52 @@ func _build_hud() -> void:
 	speed_label.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(speed_label)
 
+	var viewport_size := get_viewport_rect().size
+	var control_size := clampf(viewport_size.y * 0.15, 76.0, 112.0)
+
 	var back := Button.new()
 	back.text = "KEMBALI"
-	back.position = Vector2(1080, 18)
-	back.custom_minimum_size = Vector2(160, 48)
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.offset_left = -174.0
+	back.offset_top = 18.0
+	back.offset_right = -18.0
+	back.offset_bottom = 66.0
 	back.pressed.connect(_exit_game)
 	root.add_child(back)
 
-	var left_button := _make_hold_button(root, "◀", Vector2(28, 565), Vector2(92, 92), "left")
-	var right_button := _make_hold_button(root, "▶", Vector2(130, 565), Vector2(92, 92), "right")
-	var brake_button := _make_hold_button(root, "REM", Vector2(900, 565), Vector2(100, 92), "brake")
-	var gas_button := _make_hold_button(root, "GAS", Vector2(1010, 545), Vector2(150, 112), "gas")
+	var left_button := _make_hold_button(root, "◀", Vector2.ZERO, Vector2(control_size, control_size), "left")
+	_place_bottom_control(left_button, 24.0, control_size, false)
+	var right_button := _make_hold_button(root, "▶", Vector2.ZERO, Vector2(control_size, control_size), "right")
+	_place_bottom_control(right_button, 24.0 + control_size + 12.0, control_size, false)
+	var brake_button := _make_hold_button(root, "REM", Vector2.ZERO, Vector2(control_size, control_size), "brake")
+	_place_bottom_control(brake_button, 24.0, control_size, true)
+	var gas_button := _make_hold_button(root, "GAS", Vector2.ZERO, Vector2(control_size * 1.25, control_size), "gas")
+	_place_bottom_control(gas_button, 24.0 + control_size + 12.0, control_size, true)
+
 	quality_button = Button.new()
 	quality_button.position = Vector2(28, 112)
 	quality_button.custom_minimum_size = Vector2(160, 42)
 	quality_button.pressed.connect(_cycle_quality)
 	root.add_child(quality_button)
 	_update_quality_label()
+
+func _place_bottom_control(button: Control, margin: float, size: float, from_right: bool) -> void:
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	if from_right:
+		button.anchor_left = 1.0
+		button.anchor_right = 1.0
+		button.offset_left = -margin - size
+		button.offset_right = -margin
+	else:
+		button.anchor_left = 0.0
+		button.anchor_right = 0.0
+		button.offset_left = margin
+		button.offset_right = margin + size
+	button.offset_top = -size - 24.0
+	button.offset_bottom = -24.0
+	button.custom_minimum_size = Vector2(size, size)
 
 func _make_hold_button(root: Control, caption: String, at: Vector2, size: Vector2, action: String) -> Button:
 	var button := Button.new()
@@ -226,6 +256,39 @@ func _set_control(action: String, pressed: bool) -> void:
 		"right": steer_right = pressed
 		"gas": throttle = pressed
 		"brake": braking = pressed
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var screen := get_viewport_rect().size
+			var point: Vector2 = event.position
+			var action := ""
+			if point.y >= screen.y * 0.64:
+				if point.x <= screen.x * 0.14:
+					action = "left"
+				elif point.x <= screen.x * 0.30:
+					action = "right"
+				elif point.x >= screen.x * 0.86:
+					action = "gas"
+				elif point.x >= screen.x * 0.70:
+					action = "brake"
+			if not action.is_empty():
+				active_touches[event.index] = action
+		else:
+			active_touches.erase(event.index)
+		_refresh_touch_controls()
+
+func _refresh_touch_controls() -> void:
+	steer_left = false
+	steer_right = false
+	throttle = false
+	braking = false
+	for action in active_touches.values():
+		match action:
+			"left": steer_left = true
+			"right": steer_right = true
+			"gas": throttle = true
+			"brake": braking = true
 
 func _physics_process(delta: float) -> void:
 	if car == null:
