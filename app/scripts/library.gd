@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	file_dialog.title = "Pilih paket game Tata"
 	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	file_dialog.add_filter("*.zip,*.tata-game", "Paket game Tata")
+	file_dialog.add_filter("*.zip,*.tata-game; Paket game Tata")
 	file_dialog.file_selected.connect(_on_file_selected)
 	add_child(file_dialog)
 
