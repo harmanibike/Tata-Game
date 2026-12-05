@@ -1,0 +1,193 @@
+extends Node
+## Local game-pack manager. Packages are validated before extraction.
+## Initial importer accepts declarative assets/data only; it never executes pack scripts.
+
+signal library_changed
+signal operation_finished(success: bool, message: String)
+
+const GAMES_DIR := "user://games"
+const FORMAT_VERSION := 1
+const MAX_PACKAGE_FILES := 2000
+const MAX_PACKAGE_BYTES := 128 * 1024 * 1024
+const ID_PATTERN := "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GAMES_DIR))
+
+func get_installed_games() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var dir := DirAccess.open(GAMES_DIR)
+	if dir == null:
+		return result
+	dir.list_dir_begin()
+	var item := dir.get_next()
+	while item != "":
+		if dir.current_is_dir() and not item.begins_with("."):
+			var manifest_path := GAMES_DIR.path_join(item).path_join("manifest.json")
+			if FileAccess.file_exists(manifest_path):
+				var parsed := _read_manifest(manifest_path)
+				if parsed.get("ok", false):
+					result.append(parsed["manifest"])
+		item = dir.get_next()
+	dir.list_dir_end()
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("title", a.get("id", ""))).to_lower() < str(b.get("title", b.get("id", ""))).to_lower()
+	)
+	return result
+
+func install_from_zip(zip_path: String) -> bool:
+	if not FileAccess.file_exists(zip_path):
+		return _finish(false, "File paket tidak ditemukan.")
+	var reader := ZIPReader.new()
+	var open_error := reader.open(zip_path)
+	if open_error != OK:
+		return _finish(false, "Paket ZIP tidak dapat dibuka.")
+	var files := reader.get_files()
+	if files.is_empty() or files.size() > MAX_PACKAGE_FILES:
+		reader.close()
+		return _finish(false, "Jumlah file paket tidak valid.")
+	if not files.has("manifest.json"):
+		reader.close()
+		return _finish(false, "manifest.json tidak ditemukan.")
+	var total_bytes := 0
+	for file_name in files:
+		if not _is_safe_relative_path(file_name):
+			reader.close()
+			return _finish(false, "Paket berisi jalur file yang tidak aman.")
+		if file_name.ends_with("/"):
+			continue
+		var bytes := reader.read_file(file_name)
+		total_bytes += bytes.size()
+		if total_bytes > MAX_PACKAGE_BYTES:
+			reader.close()
+			return _finish(false, "Ukuran paket melewati batas 128 MB.")
+	var manifest_bytes := reader.read_file("manifest.json")
+	var json := JSON.new()
+	if json.parse(manifest_bytes.get_string_from_utf8()) != OK or not json.data is Dictionary:
+		reader.close()
+		return _finish(false, "Manifest bukan JSON yang valid.")
+	var manifest: Dictionary = json.data
+	var validation := _validate_manifest(manifest)
+	if not validation["ok"]:
+		reader.close()
+		return _finish(false, validation["message"])
+	var game_id := str(manifest["id"])
+	var final_path := GAMES_DIR.path_join(game_id)
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(final_path)):
+		reader.close()
+		return _finish(false, "Game sudah terpasang. Hapus versi lama sebelum memasang ulang.")
+	var staging := GAMES_DIR.path_join("." + game_id + ".installing")
+	var staging_abs := ProjectSettings.globalize_path(staging)
+	_remove_directory(staging_abs)
+	var make_error := DirAccess.make_dir_recursive_absolute(staging_abs)
+	if make_error != OK:
+		reader.close()
+		return _finish(false, "Folder sementara tidak dapat dibuat.")
+	for file_name in files:
+		if file_name.ends_with("/"):
+			continue
+		var destination := staging.path_join(file_name)
+		var destination_abs := ProjectSettings.globalize_path(destination)
+		var parent_abs := destination_abs.get_base_dir()
+		if DirAccess.make_dir_recursive_absolute(parent_abs) != OK:
+			reader.close()
+			_remove_directory(staging_abs)
+			return _finish(false, "Folder isi paket gagal dibuat.")
+		var output := FileAccess.open(destination, FileAccess.WRITE)
+		if output == null:
+			reader.close()
+			_remove_directory(staging_abs)
+			return _finish(false, "File paket gagal ditulis.")
+		output.store_buffer(reader.read_file(file_name))
+		output.close()
+	reader.close()
+	var entry_path := staging.path_join(str(manifest["entry_scene"]))
+	if not FileAccess.file_exists(entry_path):
+		_remove_directory(staging_abs)
+		return _finish(false, "Scene utama yang tercantum di manifest tidak ditemukan.")
+	var rename_error := DirAccess.rename_absolute(staging_abs, ProjectSettings.globalize_path(final_path))
+	if rename_error != OK:
+		_remove_directory(staging_abs)
+		return _finish(false, "Pemasangan gagal saat memindahkan paket.")
+	library_changed.emit()
+	return _finish(true, "Game " + str(manifest["title"]) + " berhasil dipasang.")
+
+func remove_game(game_id: String) -> bool:
+	if not game_id.matches(ID_PATTERN):
+		return _finish(false, "ID game tidak valid.")
+	var target := GAMES_DIR.path_join(game_id)
+	var target_abs := ProjectSettings.globalize_path(target)
+	if not DirAccess.dir_exists_absolute(target_abs):
+		return _finish(false, "Game tidak ditemukan.")
+	var result := _remove_directory(target_abs)
+	if result != OK:
+		return _finish(false, "Game tidak dapat dihapus.")
+	library_changed.emit()
+	return _finish(true, "Game berhasil dihapus. Data simpanan akan dipisahkan dari folder paket pada sistem save mendatang.")
+
+func _validate_manifest(manifest: Dictionary) -> Dictionary:
+	var required := ["format_version", "id", "title", "version", "engine_compatibility", "entry_scene", "orientation", "content_type"]
+	for field in required:
+		if not manifest.has(field):
+			return {"ok": false, "message": "Manifest tidak memiliki field: " + field}
+	if int(manifest["format_version"]) != FORMAT_VERSION:
+		return {"ok": false, "message": "Versi format paket belum didukung."}
+	var game_id := str(manifest["id"])
+	if not game_id.matches(ID_PATTERN):
+		return {"ok": false, "message": "ID game hanya boleh huruf kecil, angka, dan tanda hubung."}
+	for field in ["title", "version", "engine_compatibility", "entry_scene"]:
+		if str(manifest[field]).strip_edges().is_empty():
+			return {"ok": false, "message": "Field " + field + " tidak boleh kosong."}
+	if not ["landscape", "portrait"].has(str(manifest["orientation"])):
+		return {"ok": false, "message": "Orientasi paket tidak didukung."}
+	if not ["2d", "3d", "hybrid"].has(str(manifest["content_type"])):
+		return {"ok": false, "message": "Jenis konten harus 2d, 3d, atau hybrid."}
+	if not _is_safe_relative_path(str(manifest["entry_scene"])):
+		return {"ok": false, "message": "Jalur scene utama tidak aman."}
+	return {"ok": true, "message": "OK"}
+
+func _is_safe_relative_path(path: String) -> bool:
+	if path.is_empty() or path.begins_with("/") or path.contains("\\") or path.contains(":"):
+		return false
+	for segment in path.split("/"):
+		if segment == ".." or segment == "." or segment.is_empty():
+			return false
+	return true
+
+func _read_manifest(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {"ok": false}
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+		return {"ok": false}
+	var manifest: Dictionary = json.data
+	var validation := _validate_manifest(manifest)
+	return {"ok": validation["ok"], "manifest": manifest}
+
+func _remove_directory(path: String) -> Error:
+	if not DirAccess.dir_exists_absolute(path):
+		return OK
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return ERR_CANT_OPEN
+	dir.list_dir_begin()
+	var item := dir.get_next()
+	while item != "":
+		if item != "." and item != "..":
+			var child := path.path_join(item)
+			var error: Error
+			if dir.current_is_dir():
+				error = _remove_directory(child)
+			else:
+				error = DirAccess.remove_absolute(child)
+			if error != OK:
+				dir.list_dir_end()
+				return error
+		item = dir.get_next()
+	dir.list_dir_end()
+	return DirAccess.remove_absolute(path)
+
+func _finish(success: bool, message: String) -> bool:
+	operation_finished.emit(success, message)
+	return success
