@@ -11,6 +11,7 @@ const MAX_PACKAGE_FILES := 2000
 const MAX_PACKAGE_BYTES := 128 * 1024 * 1024
 const ID_PATTERN := "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 var current_game_id := ""
+var current_level_index := 0
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GAMES_DIR))
@@ -131,6 +132,7 @@ func play_game(game_id: String) -> bool:
 	if not FileAccess.file_exists(data_path):
 		return _finish(false, "Data level game tidak ditemukan.")
 	current_game_id = game_id
+	current_level_index = 0
 	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
 	var error := get_tree().change_scene_to_file(runtime)
 	if error != OK:
