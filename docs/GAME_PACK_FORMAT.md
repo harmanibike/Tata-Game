@@ -1,6 +1,6 @@
-# Tata Game Pack Format (Draft v1)
+# Tata Game Pack Format v1
 
-A `.tata-game` file is planned as a ZIP archive with a different extension.
+A `.tata-game` file is the official and only user-facing Tata Game package extension. Internally, the file is a ZIP archive so the Core can validate and extract its contents. Rename a `.zip` file to `.tata-game` only when it was deliberately built to satisfy this package specification; ordinary ZIP archives are rejected by the importer.
 
 ## Required manifest
 
@@ -31,7 +31,9 @@ Every package contains `manifest.json` at its root:
 - IDs use lowercase letters, numbers, and hyphens.
 - The entry scene and every referenced asset must stay inside the package.
 - Reject absolute paths, parent-directory traversal (`..`), and symbolic links.
-- Initial packages contain scenes, images, audio, and declarative game data only.
+- Initial packages contain scenes, images, audio, 2D sprites, 3D models (`.glb`/`.gltf`), textures, and declarative game data only.
+- Packages may use shared built-in templates from Tata Game Core's Asset Library. Unique character models, animations, textures, and sounds belong inside the individual `.tata-game` package.
+- The shared Asset Library includes starter templates for complete humanoids, animals, and monsters in 2D/3D. Packs can select a visual style such as semi-realistic, cartoon, or pixel art.
 - Arbitrary GDScript or native executable code is not accepted by the initial importer.
 - A game requiring a new engine capability must declare a minimum Tata Game Core version.
 
@@ -45,4 +47,4 @@ Every package contains `manifest.json` at its root:
 6. Move the validated package into the local game library.
 7. Keep game saves separate from package files so updating or removing a game does not silently erase progress.
 
-This format is a draft and will be finalized with the first importable game pack.
+The `.tata-game` extension is enforced by the desktop and Android import flows and by the package build tool. ZIP is an internal container detail, not the file type shown to players.
