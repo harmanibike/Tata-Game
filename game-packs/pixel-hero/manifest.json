@@ -2,11 +2,28 @@
   "format_version": 1,
   "id": "pixel-hero",
   "title": "Pixel Hero",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engine_compatibility": ">=0.1.0",
   "entry_scene": "game.json",
   "orientation": "landscape",
   "content_type": "2d",
   "genre": "platformer",
-  "description": "Lompati rintangan, kumpulkan koin, dan capai bendera."
+  "description": "Lompati rintangan, kumpulkan koin, dan capai bendera.",
+  "levels": [
+    {
+      "id": "meadow-run",
+      "title": "Level 1 — Padang Awal",
+      "scene": "game.json"
+    },
+    {
+      "id": "ruins-crossing",
+      "title": "Level 2 — Reruntuhan",
+      "scene": "levels/level-02.json"
+    },
+    {
+      "id": "sky-fortress",
+      "title": "Level 3 — Benteng Langit",
+      "scene": "levels/level-03.json"
+    }
+  ]
 }
