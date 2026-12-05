@@ -234,6 +234,7 @@ func _build_hud() -> void:
 
 	var back := Button.new()
 	back.text = "KEMBALI"
+	_style_control_button(back, false, true)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.offset_left = -174.0
@@ -253,6 +254,7 @@ func _build_hud() -> void:
 	_place_bottom_control(gas_button, 24.0 + control_size + 12.0, control_size, true)
 
 	quality_button = Button.new()
+	_style_control_button(quality_button, false, true)
 	quality_button.position = Vector2(28, 112)
 	quality_button.custom_minimum_size = Vector2(160, 42)
 	quality_button.pressed.connect(_cycle_quality)
@@ -279,12 +281,43 @@ func _place_bottom_control(button: Control, margin: float, size: float, from_rig
 func _make_hold_button(root: Control, caption: String, at: Vector2, size: Vector2, action: String) -> Button:
 	var button := Button.new()
 	button.text = caption
+	_style_control_button(button, action == "gas", action == "gas" or action == "brake")
+	button.add_theme_font_size_override("font_size", 24 if action == "left" or action == "right" else 19)
+	button.focus_mode = Control.FOCUS_NONE
 	button.position = at
 	button.custom_minimum_size = size
 	button.button_down.connect(func(): _set_control(action, true))
 	button.button_up.connect(func(): _set_control(action, false))
 	root.add_child(button)
 	return button
+
+func _style_control_button(button: Button, accent: bool = false, pill: bool = false) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.flat = false
+	button.add_theme_color_override("font_color", Color("#f8fbff"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_outline_color", Color("#102033"))
+	button.add_theme_constant_override("outline_size", 2)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#17324d") if not accent else Color("#087fca")
+	normal.bg_color.a = 0.9
+	normal.set_corner_radius_all(24 if pill else 48)
+	normal.set_border_width_all(2)
+	normal.border_color = Color("#8bc8ee", 0.92)
+	normal.shadow_color = Color(0, 0, 0, 0.38)
+	normal.shadow_size = 7
+	normal.shadow_offset = Vector2(0, 3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#245477") if not accent else Color("#159eea")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#0b2034") if not accent else Color("#0565a5")
+	pressed.border_color = Color.WHITE
+	pressed.shadow_size = 2
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", hover)
 
 func _set_control(action: String, pressed: bool) -> void:
 	match action:
