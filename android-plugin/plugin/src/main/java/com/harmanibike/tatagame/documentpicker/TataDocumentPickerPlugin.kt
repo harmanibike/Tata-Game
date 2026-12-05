@@ -51,7 +51,7 @@ class TataDocumentPickerPlugin(godot: Godot) : GodotPlugin(godot) {
 
         try {
             activity.runOnUiThread {
-                getGodot().startActivityForResult(intent, REQUEST_PICK_PACKAGE)
+                activity.startActivityForResult(intent, REQUEST_PICK_PACKAGE)
             }
         } catch (exception: Exception) {
             Log.e("TataDocumentPicker", "Unable to open document picker", exception)
