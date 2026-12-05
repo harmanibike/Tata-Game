@@ -84,6 +84,8 @@ func _build_level() -> void:
 		_add_platform(platform)
 	for coin in game_data.get("coins", []):
 		_add_coin(coin)
+	for enemy in game_data.get("enemies", []):
+		_add_enemy(enemy)
 	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
 	total_coins = game_data.get("coins", []).size()
 	_build_hud()
@@ -127,6 +129,42 @@ func _add_coin(data: Dictionary) -> void:
 	visual.color = COIN_COLOR
 	coin.add_child(visual)
 	coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+
+func _add_enemy(data: Dictionary) -> void:
+	var enemy := Area2D.new()
+	enemy.position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
+	enemy.set_meta("left_bound", float(data.get("left", enemy.position.x - 70.0)))
+	enemy.set_meta("right_bound", float(data.get("right", enemy.position.x + 70.0)))
+	enemy.set_meta("speed", float(data.get("speed", 85.0)))
+	enemy.set_meta("direction", -1.0)
+	enemy.add_to_group("enemies")
+	add_child(enemy)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(34, 30)
+	collision.shape = shape
+	enemy.add_child(collision)
+	var body := Polygon2D.new()
+	body.polygon = PackedVector2Array([
+		Vector2(-17, -12), Vector2(-10, -18), Vector2(10, -18),
+		Vector2(17, -12), Vector2(15, 14), Vector2(-15, 14)
+	])
+	body.color = Color("#e76f51")
+	enemy.add_child(body)
+	var eye := Polygon2D.new()
+	eye.polygon = PackedVector2Array([Vector2(-7, -10), Vector2(-2, -10), Vector2(-2, -5), Vector2(-7, -5)])
+	eye.color = Color.WHITE
+	enemy.add_child(eye)
+	enemy.body_entered.connect(_on_enemy_body_entered.bind(enemy))
+
+func _on_enemy_body_entered(body: Node2D, enemy: Area2D) -> void:
+	if body != player or not is_instance_valid(enemy) or finished:
+		return
+	if player.velocity.y > 80.0 and player.global_position.y < enemy.global_position.y - 8.0:
+		player.velocity.y = JUMP_SPEED * 0.48
+		enemy.queue_free()
+	else:
+		_finish_level(false)
 
 func _add_goal(data: Dictionary) -> void:
 	var goal := Area2D.new()
@@ -188,6 +226,15 @@ func _build_hud() -> void:
 	root.add_child(jump_button)
 
 func _physics_process(delta: float) -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		var direction := float(enemy.get_meta("direction", -1.0))
+		enemy.position.x += direction * float(enemy.get_meta("speed", 85.0)) * delta
+		if enemy.position.x < float(enemy.get_meta("left_bound", enemy.position.x - 1.0)):
+			enemy.set_meta("direction", 1.0)
+		elif enemy.position.x > float(enemy.get_meta("right_bound", enemy.position.x + 1.0)):
+			enemy.set_meta("direction", -1.0)
 	if player == null or finished:
 		return
 	var direction := 0.0
