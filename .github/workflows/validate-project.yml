@@ -22,12 +22,19 @@ jobs:
           test -f app/scripts/boot.gd
           test -f app/scripts/game_manager.gd
           test -f app/scripts/library.gd
+          test -f app/scripts/game_runtime.gd
+          test -f app/scenes/game_center/game_runtime.tscn
           test -f app/scenes/library/library.tscn
           test -f catalog/games.json
           test -f docs/GAME_PACK_FORMAT.md
           test -f tools/validate_game.py
+          test -f tools/pack_game.py
+          test -f game-packs/pixel-hero/manifest.json
+          test -f game-packs/pixel-hero/game.json
           grep -q 'config/name="Tata Game"' app/project.godot
           grep -q 'run/main_scene="res://scenes/boot/main.tscn"' app/project.godot
           python -m json.tool catalog/games.json > /dev/null
-          python -m py_compile tools/validate_game.py
+          python -m py_compile tools/validate_game.py tools/pack_game.py
+          python tools/validate_game.py game-packs/pixel-hero
+          python tools/pack_game.py game-packs/pixel-hero /tmp/pixel-hero.tata-game
           echo "Tata Game project structure and metadata are valid."
