@@ -1,10 +1,12 @@
 extends Control
 
-const BG := Color("#101629")
-const PANEL := Color("#1b2742")
-const ACCENT := Color("#55d6be")
-const MAIN := Color("#f4f7ff")
-const MUTED := Color("#aab6d3")
+const BG := Color("#080D1B")
+const PANEL := Color("#111B30")
+const PANEL_LIGHT := Color("#192744")
+const ACCENT := Color("#69F0D1")
+const MAIN := Color("#F4F7FF")
+const MUTED := Color("#91A0BC")
+const LINE := Color("#263653")
 
 var list_container: VBoxContainer
 var status_label: Label
@@ -14,6 +16,8 @@ var confirm_dialog: ConfirmationDialog
 var pending_delete_id := ""
 
 func _ready() -> void:
+	if OS.has_feature("android"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	_build_ui()
 	android_picker = AndroidDocumentPicker.new()
 	android_picker.file_selected.connect(_on_android_file_selected)
@@ -24,65 +28,98 @@ func _ready() -> void:
 	_refresh_library()
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	var background := ColorRect.new()
+	background.color = BG
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 48)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_right", 48)
-	margin.add_theme_constant_override("margin_bottom", 30)
+	margin.add_theme_constant_override("margin_left", 38)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_right", 38)
+	margin.add_theme_constant_override("margin_bottom", 20)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 16)
+	root.add_theme_constant_override("separation", 14)
 	margin.add_child(root)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
 	root.add_child(header)
+
+	var title_stack := VBoxContainer.new()
+	title_stack.add_theme_constant_override("separation", 1)
+	header.add_child(title_stack)
 	var title := Label.new()
 	title.text = "GAME LIBRARY"
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 27)
 	title.add_theme_color_override("font_color", MAIN)
-	header.add_child(title)
+	title_stack.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Kelola koleksi game di perangkatmu"
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", MUTED)
+	title_stack.add_child(subtitle)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+
+	var import_button := Button.new()
+	import_button.text = "＋  IMPORT GAME"
+	import_button.custom_minimum_size = Vector2(176, 44)
+	_style_button(import_button, ACCENT, BG)
+	import_button.pressed.connect(_open_import_dialog)
+	header.add_child(import_button)
+
 	var back := Button.new()
 	back.text = "KEMBALI"
+	back.custom_minimum_size = Vector2(112, 44)
+	_style_button(back, PANEL_LIGHT, MAIN)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/boot/main.tscn"))
 	header.add_child(back)
 
-	var description := Label.new()
-	description.text = "Game yang terpasang tersimpan di perangkat dan dapat dimainkan secara offline."
-	description.add_theme_font_size_override("font_size", 16)
-	description.add_theme_color_override("font_color", MUTED)
-	root.add_child(description)
+	var toolbar := PanelContainer.new()
+	var toolbar_style := _panel_style(PANEL, 15)
+	toolbar_style.set_content_margin(SIDE_LEFT, 16)
+	toolbar_style.set_content_margin(SIDE_RIGHT, 16)
+	toolbar_style.set_content_margin(SIDE_TOP, 11)
+	toolbar_style.set_content_margin(SIDE_BOTTOM, 11)
+	toolbar.add_theme_stylebox_override("panel", toolbar_style)
+	root.add_child(toolbar)
 
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 12)
-	root.add_child(actions)
-	var import_button := Button.new()
-	import_button.text = "IMPORT .TATA-GAME / ZIP"
-	import_button.custom_minimum_size = Vector2(230, 48)
-	import_button.pressed.connect(_open_import_dialog)
-	actions.add_child(import_button)
-	var refresh_button := Button.new()
-	refresh_button.text = "MUAT ULANG"
-	refresh_button.custom_minimum_size = Vector2(140, 48)
-	refresh_button.pressed.connect(_refresh_library)
-	actions.add_child(refresh_button)
-
+	var toolbar_row := HBoxContainer.new()
+	toolbar_row.add_theme_constant_override("separation", 12)
+	toolbar.add_child(toolbar_row)
 	status_label = Label.new()
-	status_label.text = "Memuat pustaka..."
+	status_label.text = "MEMUAT KOLEKSI..."
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_label.add_theme_font_size_override("font_size", 12)
 	status_label.add_theme_color_override("font_color", ACCENT)
-	root.add_child(status_label)
+	toolbar_row.add_child(status_label)
+	var offline := Label.new()
+	offline.text = "●  LOCAL LIBRARY"
+	offline.add_theme_font_size_override("font_size", 11)
+	offline.add_theme_color_override("font_color", MUTED)
+	toolbar_row.add_child(offline)
+	var refresh_button := Button.new()
+	refresh_button.text = "↻"
+	refresh_button.custom_minimum_size = Vector2(38, 34)
+	_style_button(refresh_button, PANEL_LIGHT, MAIN)
+	refresh_button.pressed.connect(_refresh_library)
+	toolbar_row.add_child(refresh_button)
+
+	var section := Label.new()
+	section.text = "KOLEKSI GAME"
+	section.add_theme_font_size_override("font_size", 13)
+	section.add_theme_color_override("font_color", MAIN)
+	root.add_child(section)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
 	list_container = VBoxContainer.new()
 	list_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -110,12 +147,41 @@ func _refresh_library() -> void:
 		child.queue_free()
 	var games: Array[Dictionary] = GameManager.get_installed_games()
 	if games.is_empty():
-		var empty := Label.new()
-		empty.text = "Belum ada game terpasang. Gunakan tombol IMPORT untuk memasang paket game."
-		empty.add_theme_font_size_override("font_size", 19)
-		empty.add_theme_color_override("font_color", MUTED)
-		list_container.add_child(empty)
-		status_label.text = "0 GAME TERPASANG"
+		status_label.text = "BELUM ADA GAME TERPASANG"
+		var empty_panel := PanelContainer.new()
+		var empty_style := _panel_style(PANEL, 20)
+		empty_style.set_content_margin_all(24)
+		empty_panel.add_theme_stylebox_override("panel", empty_style)
+		list_container.add_child(empty_panel)
+		var empty_content := VBoxContainer.new()
+		empty_content.alignment = BoxContainer.ALIGNMENT_CENTER
+		empty_content.add_theme_constant_override("separation", 8)
+		empty_panel.add_child(empty_content)
+		var icon := Label.new()
+		icon.text = "＋"
+		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon.add_theme_font_size_override("font_size", 36)
+		icon.add_theme_color_override("font_color", ACCENT)
+		empty_content.add_child(icon)
+		var empty_title := Label.new()
+		empty_title.text = "Koleksimu masih kosong"
+		empty_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_title.add_theme_font_size_override("font_size", 19)
+		empty_title.add_theme_color_override("font_color", MAIN)
+		empty_content.add_child(empty_title)
+		var empty_desc := Label.new()
+		empty_desc.text = "Import paket .ZIP atau .TATA-GAME untuk mulai bermain."
+		empty_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_desc.add_theme_font_size_override("font_size", 12)
+		empty_desc.add_theme_color_override("font_color", MUTED)
+		empty_content.add_child(empty_desc)
+		var empty_import := Button.new()
+		empty_import.text = "IMPORT GAME"
+		empty_import.custom_minimum_size = Vector2(160, 40)
+		empty_import.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_style_button(empty_import, ACCENT, BG)
+		empty_import.pressed.connect(_open_import_dialog)
+		empty_content.add_child(empty_import)
 		return
 	status_label.text = str(games.size()) + " GAME TERPASANG"
 	for game in games:
@@ -123,39 +189,64 @@ func _refresh_library() -> void:
 
 func _add_game_row(game: Dictionary) -> void:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(14)
+	var style := _panel_style(PANEL, 16)
+	style.set_content_margin(SIDE_LEFT, 16)
+	style.set_content_margin(SIDE_RIGHT, 16)
+	style.set_content_margin(SIDE_TOP, 12)
+	style.set_content_margin(SIDE_BOTTOM, 12)
 	panel.add_theme_stylebox_override("panel", style)
 	list_container.add_child(panel)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	panel.add_child(row)
+
+	var cover := PanelContainer.new()
+	cover.custom_minimum_size = Vector2(68, 68)
+	var cover_style := _panel_style(PANEL_LIGHT, 12)
+	cover.add_theme_stylebox_override("panel", cover_style)
+	row.add_child(cover)
+	var cover_label := Label.new()
+	cover_label.text = "▶"
+	cover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover_label.add_theme_font_size_override("font_size", 25)
+	cover_label.add_theme_color_override("font_color", ACCENT)
+	cover.add_child(cover_label)
+
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	details.add_theme_constant_override("separation", 4)
 	row.add_child(details)
 	var name := Label.new()
 	name.text = str(game.get("title", game.get("id", "Game")))
-	name.add_theme_font_size_override("font_size", 21)
+	name.add_theme_font_size_override("font_size", 18)
 	name.add_theme_color_override("font_color", MAIN)
 	details.add_child(name)
 	var info := Label.new()
-	info.text = str(game.get("genre", game.get("content_type", "Game"))) + "  •  v" + str(game.get("version", "1.0"))
+	info.text = str(game.get("genre", game.get("content_type", "Game"))).to_upper() + "  •  VERSION " + str(game.get("version", "1.0"))
+	info.add_theme_font_size_override("font_size", 11)
 	info.add_theme_color_override("font_color", MUTED)
 	details.add_child(info)
-	var play := Button.new()
-	play.text = "MAIN"
-	play.custom_minimum_size = Vector2(100, 44)
-	play.pressed.connect(func(): GameManager.play_game(str(game.get("id", ""))))
-	row.add_child(play)
+
 	var state := Label.new()
-	state.text = "TERPASANG"
+	state.text = "●  INSTALLED"
+	state.add_theme_font_size_override("font_size", 10)
 	state.add_theme_color_override("font_color", ACCENT)
 	row.add_child(state)
+
+	var play := Button.new()
+	play.text = "MAIN  ▶"
+	play.custom_minimum_size = Vector2(104, 42)
+	_style_button(play, ACCENT, BG)
+	play.pressed.connect(func(): GameManager.play_game(str(game.get("id", ""))))
+	row.add_child(play)
+
 	var remove := Button.new()
 	remove.text = "HAPUS"
+	remove.custom_minimum_size = Vector2(82, 42)
+	_style_button(remove, PANEL_LIGHT, MAIN)
 	remove.pressed.connect(func():
 		pending_delete_id = str(game.get("id", ""))
 		confirm_dialog.dialog_text = "Hapus " + str(game.get("title", "game ini")) + " dari perangkat?"
@@ -166,26 +257,26 @@ func _add_game_row(game: Dictionary) -> void:
 func _open_import_dialog() -> void:
 	if OS.has_feature("android"):
 		if android_picker != null and android_picker.is_available():
-			status_label.text = "Pilih file ZIP atau TATA-GAME dari penyimpanan perangkat."
+			status_label.text = "PILIH FILE ZIP ATAU TATA-GAME..."
 			android_picker.open_picker()
 		else:
-			status_label.text = "Pemilih file Android belum tersedia. Perbarui aplikasi ke build terbaru."
-			status_label.add_theme_color_override("font_color", Color("#ff8d8d"))
+			status_label.text = "PEMILIH FILE ANDROID BELUM TERSEDIA."
+			status_label.add_theme_color_override("font_color", Color("#FF8B9A"))
 		return
 	file_dialog.popup_centered_ratio(0.8)
 
 func _on_android_file_selected(path: String) -> void:
-	status_label.text = "Memeriksa dan memasang paket..."
+	status_label.text = "MEMERIKSA DAN MEMASANG PAKET..."
 	GameManager.install_from_zip(path)
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
 
 func _on_android_picker_error(message: String) -> void:
 	status_label.text = message
-	status_label.add_theme_color_override("font_color", Color("#ff8d8d"))
+	status_label.add_theme_color_override("font_color", Color("#FF8B9A"))
 
 func _on_android_picker_cancelled() -> void:
-	status_label.text = "Pemilihan file dibatalkan."
+	status_label.text = "PEMILIHAN FILE DIBATALKAN."
 
 func _on_file_selected(path: String) -> void:
 	GameManager.install_from_zip(path)
@@ -196,5 +287,30 @@ func _confirm_delete() -> void:
 	pending_delete_id = ""
 
 func _on_operation_finished(success: bool, message: String) -> void:
-	status_label.text = message
-	status_label.add_theme_color_override("font_color", ACCENT if success else Color("#ff8d8d"))
+	status_label.text = message.to_upper()
+	status_label.add_theme_color_override("font_color", ACCENT if success else Color("#FF8B9A"))
+
+func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	style.border_color = LINE
+	style.set_border_width_all(1)
+	return style
+
+func _style_button(button: Button, fill: Color, foreground: Color) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = fill
+	normal.set_corner_radius_all(11)
+	normal.set_content_margin_all(8)
+	var hover := normal.duplicate()
+	hover.bg_color = fill.lightened(0.08)
+	var pressed := normal.duplicate()
+	pressed.bg_color = fill.darkened(0.12)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", foreground)
+	button.add_theme_color_override("font_hover_color", foreground)
+	button.add_theme_color_override("font_pressed_color", foreground)
+	button.add_theme_font_size_override("font_size", 12)
