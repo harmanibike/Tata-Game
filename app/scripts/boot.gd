@@ -75,6 +75,13 @@ func _build_lobby() -> void:
 	footer.add_theme_color_override("font_color", TEXT_MUTED)
 	layout.add_child(footer)
 
+	var library_button := Button.new()
+	library_button.text = "BUKA GAME LIBRARY"
+	library_button.custom_minimum_size = Vector2(260, 48)
+	library_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	library_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/library/library.tscn"))
+	layout.add_child(library_button)
+
 func _add_game_tile(parent: HBoxContainer, title: String, genre: String, state: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
