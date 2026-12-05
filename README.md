@@ -34,3 +34,14 @@ The repository is at the starter-project stage. Android export presets, signing 
 ## Build
 
 Open the `app/` folder with Godot 4. Use an Android export preset and matching Godot export templates to produce an APK. Do not commit signing keys or passwords; configure them as GitHub Actions secrets when automated release signing is added.
+
+## Current implementation
+
+- Landscape launcher lobby with a link to Game Library.
+- Local Game Manager scans installed packs under the app's `user://games` storage.
+- ZIP / `.tata-game` importer validates the manifest, rejects unsafe relative paths, limits package file count and uncompressed size, and extracts through a staging folder.
+- Installed packs can be listed and removed from Game Library.
+- Game saves are not yet implemented.
+- The first runtime for actually launching imported games is not yet implemented; the current milestone covers library and package management only.
+
+The Android file picker and archive import flow still require testing on a real Android device.
