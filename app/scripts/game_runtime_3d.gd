@@ -13,6 +13,7 @@ var steer_right := false
 var quality_level := 0
 var speed_label: Label
 var quality_button: Button
+var world_environment: Environment
 var road_length := 520.0
 var max_speed := 34.0
 
@@ -55,7 +56,8 @@ func _build_world() -> void:
 	env.background_color = Color("#8fc5e8")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#ffffff")
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.55
+	world_environment = env
 	environment.environment = env
 	add_child(environment)
 
@@ -247,6 +249,10 @@ func _cycle_quality() -> void:
 	var sun := get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if sun != null:
 		sun.shadow_enabled = quality_level > 0
+	world_environment.ambient_light_energy = [0.55, 0.68, 0.78][quality_level]
+	world_environment.fog_enabled = quality_level == 2
+	world_environment.fog_light_color = Color("#a9cbe0")
+	world_environment.fog_density = 0.0015 if quality_level == 2 else 0.0
 
 func _update_quality_label() -> void:
 	if quality_button != null:
