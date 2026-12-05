@@ -5,6 +5,9 @@ const AssetLibrary = preload("res://scripts/asset_library.gd")
 
 const SAVE_DIR := "user://saves"
 var game_data: Dictionary = {}
+var campaign_levels: Array = []
+var current_level_title := ""
+var finished := false
 var car: CharacterBody3D
 var camera: Camera3D
 var speed := 0.0
@@ -36,7 +39,16 @@ func _load_game() -> void:
 	if manifest_json.parse(manifest_file.get_as_text()) != OK or not manifest_json.data is Dictionary:
 		_show_error("Manifest game tidak valid.")
 		return
-	var data_path := "user://games/%s/%s" % [game_id, str(manifest_json.data.get("entry_scene", ""))]
+	campaign_levels = manifest_json.data.get("levels", [])
+	var level_path := str(manifest_json.data.get("entry_scene", ""))
+	if not campaign_levels.is_empty():
+		GameManager.current_level_index = clampi(GameManager.current_level_index, 0, campaign_levels.size() - 1)
+		var level_info: Dictionary = campaign_levels[GameManager.current_level_index]
+		level_path = str(level_info.get("scene", level_path))
+		current_level_title = str(level_info.get("title", "Level %d" % (GameManager.current_level_index + 1)))
+	else:
+		current_level_title = "Level 1"
+	var data_path := "user://games/%s/%s" % [game_id, level_path]
 	var data_file := FileAccess.open(data_path, FileAccess.READ)
 	if data_file == null:
 		_show_error("Data game tidak ditemukan.")
@@ -182,7 +194,7 @@ func _build_hud() -> void:
 	layer.add_child(root)
 
 	var title := Label.new()
-	title.text = "CITY DRIVER 3D"
+	title.text = "CITY DRIVER 3D  •  %s  •  LEVEL %d/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1)]
 	title.position = Vector2(28, 20)
 	title.add_theme_font_size_override("font_size", 25)
 	title.add_theme_color_override("font_color", Color.WHITE)
@@ -291,7 +303,7 @@ func _refresh_touch_controls() -> void:
 			"brake": braking = true
 
 func _physics_process(delta: float) -> void:
-	if car == null:
+	if car == null or finished:
 		return
 	var accelerating := throttle or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 	var slowing := braking or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
@@ -313,12 +325,52 @@ func _physics_process(delta: float) -> void:
 	elif car.global_position.x < -5.4:
 		car.global_position.x = -5.4
 	if car.global_position.z < -road_length + 8.0:
-		car.global_position.z = 8.0
 		speed = 0.0
+		_finish_level()
 	var camera_target := car.global_position + car.global_transform.basis.z * 10.5 + Vector3(0, 5.2, 0)
 	camera.global_position = camera.global_position.lerp(camera_target, minf(1.0, delta * 4.0))
 	camera.look_at(car.global_position + Vector3(0, 1.0, -4.0), Vector3.UP)
 	speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+
+func _finish_level() -> void:
+	if finished:
+		return
+	finished = true
+	var has_next := GameManager.current_level_index + 1 < campaign_levels.size()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := ColorRect.new()
+	panel.color = Color(0.03, 0.06, 0.11, 0.94)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(panel)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	content.position = Vector2(-220, -100)
+	content.custom_minimum_size = Vector2(440, 200)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+	var label := Label.new()
+	label.text = ("LEVEL %d SELESAI!\nRute berikutnya lebih menantang." % (GameManager.current_level_index + 1)) if has_next else "KAMPANYE CITY DRIVER SELESAI!\nSemua rute berhasil ditaklukkan."
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 27)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	content.add_child(label)
+	if has_next:
+		var next_button := Button.new()
+		next_button.text = "RUTE BERIKUTNYA  ▶"
+		next_button.custom_minimum_size = Vector2(300, 54)
+		next_button.pressed.connect(_advance_level)
+		content.add_child(next_button)
+	var back := Button.new()
+	back.text = "KEMBALI KE LIBRARY"
+	back.custom_minimum_size = Vector2(300, 48)
+	back.pressed.connect(_exit_game)
+	content.add_child(back)
+
+func _advance_level() -> void:
+	GameManager.current_level_index += 1
+	get_tree().reload_current_scene()
 
 func _cycle_quality() -> void:
 	quality_level = (quality_level + 1) % 3
