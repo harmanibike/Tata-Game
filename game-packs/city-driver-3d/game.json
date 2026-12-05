@@ -1,0 +1,21 @@
+{
+  "genre": "driving",
+  "world": "low_poly_city",
+  "road_length": 520,
+  "road_width": 12,
+  "max_speed": 34,
+  "default_quality": 0,
+  "city_seed": 2026,
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "features": [
+    "follow_camera",
+    "touch_steering",
+    "accelerate",
+    "brake",
+    "low_medium_high_graphics",
+    "offline"
+  ]
+}
