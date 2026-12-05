@@ -110,6 +110,11 @@ func install_from_tata_game(tata_path: String) -> bool:
 	if not FileAccess.file_exists(entry_path):
 		_remove_directory(staging_abs)
 		return _finish(false, "Scene utama yang tercantum di manifest tidak ditemukan.")
+	for level_info in manifest.get("levels", []):
+		var level_scene := staging.path_join(str(level_info.get("scene", "")))
+		if not FileAccess.file_exists(level_scene):
+			_remove_directory(staging_abs)
+			return _finish(false, "File level kampanye tidak ditemukan: " + str(level_info.get("scene", "")))
 	var rename_error := DirAccess.rename_absolute(staging_abs, ProjectSettings.globalize_path(final_path))
 	if rename_error != OK:
 		_remove_directory(staging_abs)
@@ -171,6 +176,15 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 		return {"ok": false, "message": "Jenis konten harus 2d, 3d, atau hybrid."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
+	if manifest.has("levels"):
+		if not manifest["levels"] is Array or manifest["levels"].is_empty() or manifest["levels"].size() > 100:
+			return {"ok": false, "message": "Daftar level kampanye tidak valid (maksimal 100 level)."}
+		for level_info in manifest["levels"]:
+			if not level_info is Dictionary or str(level_info.get("title", "")).strip_edges().is_empty():
+				return {"ok": false, "message": "Setiap level harus memiliki judul."}
+			var scene_path := str(level_info.get("scene", ""))
+			if not _is_safe_relative_path(scene_path):
+				return {"ok": false, "message": "Jalur scene level kampanye tidak aman."}
 	return {"ok": true, "message": "OK"}
 
 func _is_valid_id(value: String) -> bool:
