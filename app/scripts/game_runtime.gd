@@ -201,6 +201,7 @@ func _build_hud() -> void:
 
 	var back := Button.new()
 	back.text = "KELUAR"
+	_style_control_button(back, false, true)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.offset_left = -178.0
@@ -239,8 +240,8 @@ func _place_bottom_button(button: Control, margin: Vector2, size: Vector2, from_
 func _make_touch_button(root: Control, caption: String, action: String) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 20)
+	_style_control_button(button, action == "jump", action == "jump")
+	button.add_theme_font_size_override("font_size", 25 if action != "jump" else 19)
 	button.button_down.connect(func():
 		if action == "left": touch_left = true
 		elif action == "right": touch_right = true
@@ -252,6 +253,34 @@ func _make_touch_button(root: Control, caption: String, action: String) -> Butto
 	)
 	root.add_child(button)
 	return button
+
+func _style_control_button(button: Button, accent: bool = false, pill: bool = false) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.flat = false
+	button.add_theme_color_override("font_color", Color("#f8fbff"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_outline_color", Color("#102033"))
+	button.add_theme_constant_override("outline_size", 2)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#17324d") if not accent else Color("#087fca")
+	normal.bg_color.a = 0.88
+	normal.set_corner_radius_all(24 if pill else 48)
+	normal.set_border_width_all(2)
+	normal.border_color = Color("#8bc8ee", 0.9)
+	normal.shadow_color = Color(0, 0, 0, 0.35)
+	normal.shadow_size = 7
+	normal.shadow_offset = Vector2(0, 3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#245477") if not accent else Color("#159eea")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#0b2034") if not accent else Color("#0565a5")
+	pressed.border_color = Color.WHITE
+	pressed.shadow_size = 2
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", hover)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
