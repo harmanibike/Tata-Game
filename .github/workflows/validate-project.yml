@@ -20,6 +20,14 @@ jobs:
           test -f app/project.godot
           test -f app/scenes/boot/main.tscn
           test -f app/scripts/boot.gd
+          test -f app/scripts/game_manager.gd
+          test -f app/scripts/library.gd
+          test -f app/scenes/library/library.tscn
+          test -f catalog/games.json
+          test -f docs/GAME_PACK_FORMAT.md
+          test -f tools/validate_game.py
           grep -q 'config/name="Tata Game"' app/project.godot
           grep -q 'run/main_scene="res://scenes/boot/main.tscn"' app/project.godot
-          echo "Tata Game starter structure is valid."
+          python -m json.tool catalog/games.json > /dev/null
+          python -m py_compile tools/validate_game.py
+          echo "Tata Game project structure and metadata are valid."
