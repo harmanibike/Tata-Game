@@ -1,0 +1,275 @@
+extends Node3D
+## Built-in lightweight 3D runtime for declarative .tata-game packages.
+
+const SAVE_DIR := "user://saves"
+var game_data: Dictionary = {}
+var car: CharacterBody3D
+var camera: Camera3D
+var speed := 0.0
+var throttle := false
+var braking := false
+var steer_left := false
+var steer_right := false
+var quality_level := 0
+var speed_label: Label
+var quality_button: Button
+var road_length := 520.0
+var max_speed := 34.0
+
+func _ready() -> void:
+	_load_game()
+
+func _load_game() -> void:
+	var game_id := GameManager.current_game_id
+	if game_id.is_empty():
+		_show_error("Tidak ada game yang dipilih.")
+		return
+	var manifest_file := FileAccess.open("user://games/%s/manifest.json" % game_id, FileAccess.READ)
+	if manifest_file == null:
+		_show_error("Manifest game tidak ditemukan.")
+		return
+	var manifest_json := JSON.new()
+	if manifest_json.parse(manifest_file.get_as_text()) != OK or not manifest_json.data is Dictionary:
+		_show_error("Manifest game tidak valid.")
+		return
+	var data_path := "user://games/%s/%s" % [game_id, str(manifest_json.data.get("entry_scene", ""))]
+	var data_file := FileAccess.open(data_path, FileAccess.READ)
+	if data_file == null:
+		_show_error("Data game tidak ditemukan.")
+		return
+	var parsed := JSON.new()
+	if parsed.parse(data_file.get_as_text()) != OK or not parsed.data is Dictionary:
+		_show_error("Format data game tidak valid.")
+		return
+	game_data = parsed.data
+	road_length = float(game_data.get("road_length", 520.0))
+	max_speed = float(game_data.get("max_speed", 34.0))
+	quality_level = clampi(int(game_data.get("default_quality", 0)), 0, 2)
+	_build_world()
+	_build_hud()
+
+func _build_world() -> void:
+	var environment := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#8fc5e8")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#ffffff")
+	env.ambient_light_energy = 0.65
+	environment.environment = env
+	add_child(environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_energy = 1.0
+	sun.shadow_enabled = quality_level > 0
+	add_child(sun)
+
+	_add_box(Vector3(0, -0.7, -road_length * 0.5), Vector3(100, 1, road_length + 80), Color("#5d9b54"), true)
+	_add_box(Vector3(0, -0.12, -road_length * 0.5), Vector3(12, 0.2, road_length + 40), Color("#30343b"), false)
+	_add_box(Vector3(-6.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
+	_add_box(Vector3(6.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
+	for z in range(-10, -int(road_length), -18):
+		_add_box(Vector3(0, 0.015, float(z)), Vector3(0.16, 0.04, 7), Color("#f6d66b"), false)
+	_add_box(Vector3(-7.2, 0.7, -road_length * 0.5), Vector3(0.45, 1.4, road_length + 40), Color("#aab4bd"), true)
+	_add_box(Vector3(7.2, 0.7, -road_length * 0.5), Vector3(0.45, 1.4, road_length + 40), Color("#aab4bd"), true)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(game_data.get("city_seed", 2026))
+	for z in range(-24, -int(road_length), -24):
+		for side in [-1.0, 1.0]:
+			var width := rng.randf_range(5.0, 9.0)
+			var depth := rng.randf_range(7.0, 13.0)
+			var height := rng.randf_range(5.0, 22.0)
+			var x := side * rng.randf_range(12.0, 20.0)
+			var color := [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")][rng.randi_range(0, 3)]
+			_add_box(Vector3(x, height * 0.5, float(z)), Vector3(width, height, depth), color, true)
+
+	car = CharacterBody3D.new()
+	car.name = "PlayerCar"
+	car.position = Vector3(0, 0.8, 8)
+	add_child(car)
+	var body_shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(1.65, 0.9, 3.0)
+	body_shape.shape = box_shape
+	body_shape.position.y = 0.35
+	car.add_child(body_shape)
+	_add_car_visual(car)
+
+	camera = Camera3D.new()
+	camera.current = true
+	camera.fov = 70.0
+	add_child(camera)
+	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
+	camera.look_at(car.global_position + Vector3(0, 1.0, -3.5), Vector3.UP)
+
+func _add_car_visual(parent: Node3D) -> void:
+	var paint := Color("#e34f4f")
+	var body := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.6, 0.55, 2.8)
+	body.mesh = mesh
+	body.position.y = 0.35
+	body.material_override = _material(paint)
+	parent.add_child(body)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.2, 0.55, 1.25)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0, 0.88, -0.18)
+	cabin.material_override = _material(Color("#b9dce9"))
+	parent.add_child(cabin)
+	for x in [-0.83, 0.83]:
+		for z in [-0.92, 0.92]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.34
+			wheel_mesh.bottom_radius = 0.34
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90
+			wheel.position = Vector3(x, 0.0, z)
+			wheel.material_override = _material(Color("#202329"))
+			parent.add_child(wheel)
+
+func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = position
+	visual.material_override = _material(color)
+	add_child(visual)
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = position
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	return material
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+
+	var title := Label.new()
+	title.text = "CITY DRIVER 3D"
+	title.position = Vector2(28, 20)
+	title.add_theme_font_size_override("font_size", 25)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(title)
+	speed_label = Label.new()
+	speed_label.position = Vector2(30, 58)
+	speed_label.add_theme_font_size_override("font_size", 22)
+	speed_label.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(speed_label)
+
+	var back := Button.new()
+	back.text = "KEMBALI"
+	back.position = Vector2(1080, 18)
+	back.custom_minimum_size = Vector2(160, 48)
+	back.pressed.connect(_exit_game)
+	root.add_child(back)
+
+	var left_button := _make_hold_button(root, "◀", Vector2(28, 565), Vector2(92, 92), "left")
+	var right_button := _make_hold_button(root, "▶", Vector2(130, 565), Vector2(92, 92), "right")
+	var brake_button := _make_hold_button(root, "REM", Vector2(900, 565), Vector2(100, 92), "brake")
+	var gas_button := _make_hold_button(root, "GAS", Vector2(1010, 545), Vector2(150, 112), "gas")
+	quality_button = Button.new()
+	quality_button.position = Vector2(28, 112)
+	quality_button.custom_minimum_size = Vector2(160, 42)
+	quality_button.pressed.connect(_cycle_quality)
+	root.add_child(quality_button)
+	_update_quality_label()
+
+func _make_hold_button(root: Control, caption: String, at: Vector2, size: Vector2, action: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.position = at
+	button.custom_minimum_size = size
+	button.button_down.connect(func(): _set_control(action, true))
+	button.button_up.connect(func(): _set_control(action, false))
+	root.add_child(button)
+	return button
+
+func _set_control(action: String, pressed: bool) -> void:
+	match action:
+		"left": steer_left = pressed
+		"right": steer_right = pressed
+		"gas": throttle = pressed
+		"brake": braking = pressed
+
+func _physics_process(delta: float) -> void:
+	if car == null:
+		return
+	var accelerating := throttle or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+	var slowing := braking or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	var steer := float(steer_right or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(steer_left or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	if accelerating:
+		speed = move_toward(speed, max_speed, 15.0 * delta)
+	elif slowing:
+		speed = move_toward(speed, 0.0, 28.0 * delta)
+	else:
+		speed = move_toward(speed, 0.0, 5.0 * delta)
+	if absf(speed) > 0.5:
+		car.rotation.y += steer * 1.15 * signf(speed) * delta
+	car.velocity.x = -sin(car.rotation.y) * speed
+	car.velocity.z = -cos(car.rotation.y) * speed
+	car.velocity.y = -9.8
+	car.move_and_slide()
+	if car.global_position.x > 5.4:
+		car.global_position.x = 5.4
+	elif car.global_position.x < -5.4:
+		car.global_position.x = -5.4
+	if car.global_position.z < -road_length + 8.0:
+		car.global_position.z = 8.0
+		speed = 0.0
+	var camera_target := car.global_position + car.global_transform.basis.z * 10.5 + Vector3(0, 5.2, 0)
+	camera.global_position = camera.global_position.lerp(camera_target, minf(1.0, delta * 4.0))
+	camera.look_at(car.global_position + Vector3(0, 1.0, -4.0), Vector3.UP)
+	speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+
+func _cycle_quality() -> void:
+	quality_level = (quality_level + 1) % 3
+	_update_quality_label()
+	var sun := get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	if sun != null:
+		sun.shadow_enabled = quality_level > 0
+
+func _update_quality_label() -> void:
+	if quality_button != null:
+		quality_button.text = "GRAFIS: " + ["LOW", "MEDIUM", "HIGH"][quality_level]
+
+func _process(_delta: float) -> void:
+	if car != null and speed_label != null:
+		speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+
+func _exit_game() -> void:
+	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
+
+func _show_error(message: String) -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var label := Label.new()
+	label.text = message
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	label.add_theme_font_size_override("font_size", 28)
+	layer.add_child(label)
+	var button := Button.new()
+	button.text = "KEMBALI"
+	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	button.position = Vector2(-70, -70)
+	button.pressed.connect(_exit_game)
+	layer.add_child(button)
