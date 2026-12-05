@@ -22,6 +22,10 @@ var world_environment: Environment
 var active_touches: Dictionary = {}
 var road_length := 520.0
 var max_speed := 34.0
+var checkpoint_z := 8.0
+var checkpoint_x := 0.0
+var crashes_remaining := 3
+var route_status_label: Label
 
 func _ready() -> void:
 	_load_game()
@@ -115,6 +119,8 @@ func _build_world() -> void:
 	roadside_dog.position = Vector3(9.0, 0.0, -28.0)
 	for hazard in game_data.get("hazards", []):
 		_add_road_hazard(hazard)
+	for checkpoint in game_data.get("checkpoints", []):
+		_add_road_checkpoint(checkpoint)
 
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
@@ -186,6 +192,49 @@ func _add_road_hazard(data: Dictionary) -> void:
 	body.add_child(collision)
 	add_child(body)
 
+func _add_road_checkpoint(data: Dictionary) -> void:
+	var checkpoint := Node3D.new()
+	var x := float(data.get("x", 0.0))
+	var z := float(data.get("z", -240.0))
+	checkpoint.position = Vector3(x, 0.0, z)
+	add_child(checkpoint)
+	var pole := MeshInstance3D.new()
+	var pole_mesh := BoxMesh.new()
+	pole_mesh.size = Vector3(0.16, 3.4, 0.16)
+	pole.mesh = pole_mesh
+	pole.position = Vector3(0.0, 1.7, 0.0)
+	pole.material_override = _material(Color("#e6edf5"))
+	checkpoint.add_child(pole)
+	var flag := MeshInstance3D.new()
+	var flag_mesh := BoxMesh.new()
+	flag_mesh.size = Vector3(1.3, 0.7, 0.12)
+	flag.mesh = flag_mesh
+	flag.position = Vector3(0.62, 3.0, 0.0)
+	flag.material_override = _material(Color("#ffbd4a"))
+	checkpoint.add_child(flag)
+	checkpoint.set_meta("checkpoint_z", z)
+	checkpoint.set_meta("checkpoint_x", x)
+	checkpoint.add_to_group("route_checkpoints")
+
+func _activate_route_checkpoint(checkpoint: Node3D) -> void:
+	checkpoint_z = float(checkpoint.get_meta("checkpoint_z", checkpoint_z))
+	checkpoint_x = float(checkpoint.get_meta("checkpoint_x", 0.0))
+	route_status_label.text = "CHECKPOINT AKTIF  •  BENTURAN: %d" % crashes_remaining
+	route_status_label.add_theme_color_override("font_color", Color("#7df0bd"))
+	checkpoint.queue_free()
+
+func _handle_hazard_collision() -> void:
+	crashes_remaining -= 1
+	if crashes_remaining <= 0:
+		_finish_level(false)
+		return
+	car.global_position = Vector3(checkpoint_x, 0.8, checkpoint_z + 8.0)
+	car.rotation = Vector3.ZERO
+	car.velocity = Vector3.ZERO
+	speed = 0.0
+	route_status_label.text = "TERTABRAK!  •  SISA: %d" % crashes_remaining
+	route_status_label.add_theme_color_override("font_color", Color("#ffcc75"))
+
 func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> void:
 	var visual := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -228,6 +277,12 @@ func _build_hud() -> void:
 	speed_label.add_theme_font_size_override("font_size", 22)
 	speed_label.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(speed_label)
+	route_status_label = Label.new()
+	route_status_label.position = Vector2(30, 88)
+	route_status_label.text = "BENTURAN TERSISA: %d" % crashes_remaining
+	route_status_label.add_theme_font_size_override("font_size", 17)
+	route_status_label.add_theme_color_override("font_color", Color("#ffe0a3"))
+	root.add_child(route_status_label)
 
 	var viewport_size := get_viewport_rect().size
 	var control_size := clampf(viewport_size.y * 0.15, 76.0, 112.0)
@@ -380,8 +435,11 @@ func _physics_process(delta: float) -> void:
 	for collision_index in range(car.get_slide_collision_count()):
 		var hit := car.get_slide_collision(collision_index).get_collider() as Node
 		if hit != null and hit.is_in_group("hazards"):
-			_finish_level(false)
+			_handle_hazard_collision()
 			return
+	for checkpoint in get_tree().get_nodes_in_group("route_checkpoints"):
+		if is_instance_valid(checkpoint) and car.global_position.z <= float(checkpoint.get_meta("checkpoint_z", 0.0)):
+			_activate_route_checkpoint(checkpoint as Node3D)
 	if car.global_position.x > 5.4:
 		car.global_position.x = 5.4
 	elif car.global_position.x < -5.4:
