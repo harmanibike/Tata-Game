@@ -113,7 +113,7 @@ func install_from_zip(zip_path: String) -> bool:
 	return _finish(true, "Game " + str(manifest["title"]) + " berhasil dipasang.")
 
 func remove_game(game_id: String) -> bool:
-	if not game_id.matches(ID_PATTERN):
+	if not _is_valid_id(game_id):
 		return _finish(false, "ID game tidak valid.")
 	var target := GAMES_DIR.path_join(game_id)
 	var target_abs := ProjectSettings.globalize_path(target)
@@ -145,6 +145,11 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
 	return {"ok": true, "message": "OK"}
+
+func _is_valid_id(value: String) -> bool:
+	var regex := RegEx.new()
+	regex.compile(ID_PATTERN)
+	return regex.search(value) != null
 
 func _is_safe_relative_path(path: String) -> bool:
 	if path.is_empty() or path.begins_with("/") or path.contains("\\") or path.contains(":"):
