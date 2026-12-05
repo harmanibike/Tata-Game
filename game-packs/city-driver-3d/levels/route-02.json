@@ -1,0 +1,21 @@
+{
+  "genre": "driving",
+  "world": "coastal_highway",
+  "road_length": 760,
+  "road_width": 12,
+  "max_speed": 38,
+  "default_quality": 0,
+  "city_seed": 3817,
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "features": [
+    "follow_camera",
+    "touch_steering",
+    "accelerate",
+    "brake",
+    "traffic_route",
+    "offline"
+  ]
+}
