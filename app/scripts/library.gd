@@ -18,6 +18,7 @@ func _ready() -> void:
 	android_picker = AndroidDocumentPicker.new()
 	android_picker.file_selected.connect(_on_android_file_selected)
 	android_picker.picker_error.connect(_on_android_picker_error)
+	android_picker.picker_cancelled.connect(_on_android_picker_cancelled)
 	GameManager.library_changed.connect(_refresh_library)
 	GameManager.operation_finished.connect(_on_operation_finished)
 	_refresh_library()
