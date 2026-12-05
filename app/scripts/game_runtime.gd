@@ -20,6 +20,7 @@ var finished := false
 var hud_score: Label
 var hud_message: Label
 var hud_layer: CanvasLayer
+var active_touches: Dictionary = {}
 
 func _ready() -> void:
 	_load_level()
@@ -188,28 +189,75 @@ func _build_hud() -> void:
 	back.pressed.connect(_exit_game)
 	root.add_child(back)
 
-	var left_button := Button.new()
-	left_button.text = "◀"
-	left_button.position = Vector2(28, 570)
-	left_button.custom_minimum_size = Vector2(92, 92)
-	left_button.button_down.connect(func(): touch_left = true)
-	left_button.button_up.connect(func(): touch_left = false)
-	root.add_child(left_button)
+	var viewport_size := get_viewport_rect().size
+	var button_size := clampf(viewport_size.y * 0.145, 76.0, 112.0)
+	var left_button := _make_touch_button(root, "◀", "left")
+	_place_bottom_button(left_button, Vector2(24, -24), Vector2(button_size, button_size), false)
+	var right_button := _make_touch_button(root, "▶", "right")
+	_place_bottom_button(right_button, Vector2(24.0 + button_size + 12.0, -24), Vector2(button_size, button_size), false)
+	var jump_button := _make_touch_button(root, "LOMPAT", "jump")
+	_place_bottom_button(jump_button, Vector2(-24, -24), Vector2(button_size * 1.85, button_size), true)
 
-	var right_button := Button.new()
-	right_button.text = "▶"
-	right_button.position = Vector2(132, 570)
-	right_button.custom_minimum_size = Vector2(92, 92)
-	right_button.button_down.connect(func(): touch_right = true)
-	right_button.button_up.connect(func(): touch_right = false)
-	root.add_child(right_button)
+func _place_bottom_button(button: Control, margin: Vector2, size: Vector2, from_right: bool) -> void:
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	if from_right:
+		button.anchor_left = 1.0
+		button.anchor_right = 1.0
+		button.offset_left = margin.x - size.x
+		button.offset_right = margin.x
+	else:
+		button.anchor_left = 0.0
+		button.anchor_right = 0.0
+		button.offset_left = margin.x
+		button.offset_right = margin.x + size.x
+	button.offset_top = margin.y - size.y
+	button.offset_bottom = margin.y
+	button.custom_minimum_size = size
 
-	var jump_button := Button.new()
-	jump_button.text = "LOMPAT"
-	jump_button.position = Vector2(1040, 560)
-	jump_button.custom_minimum_size = Vector2(190, 100)
-	jump_button.button_down.connect(func(): jump_requested = true)
-	root.add_child(jump_button)
+func _make_touch_button(root: Control, caption: String, action: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 20)
+	button.button_down.connect(func():
+		if action == "left": touch_left = true
+		elif action == "right": touch_right = true
+		elif action == "jump": jump_requested = true
+	)
+	button.button_up.connect(func():
+		if action == "left": touch_left = false
+		elif action == "right": touch_right = false
+	)
+	root.add_child(button)
+	return button
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var screen := get_viewport_rect().size
+			var point: Vector2 = event.position
+			var action := ""
+			if point.y >= screen.y * 0.66:
+				if point.x <= screen.x * 0.14:
+					action = "left"
+				elif point.x <= screen.x * 0.29:
+					action = "right"
+				elif point.x >= screen.x * 0.72:
+					action = "jump"
+			if not action.is_empty():
+				active_touches[event.index] = action
+		else:
+			active_touches.erase(event.index)
+		_refresh_touch_controls()
+
+func _refresh_touch_controls() -> void:
+	touch_left = false
+	touch_right = false
+	for action in active_touches.values():
+		if action == "left": touch_left = true
+		elif action == "right": touch_right = true
+		elif action == "jump": jump_requested = true
 
 func _physics_process(delta: float) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
