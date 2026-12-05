@@ -1,5 +1,4 @@
 ; Tata Game - Godot 4 project
-; Initial launcher foundation. Android export settings will be added after device testing.
 
 config_version=5
 
@@ -7,6 +6,10 @@ config_version=5
 
 config/name="Tata Game"
 run/main_scene="res://scenes/boot/main.tscn"
+
+[autoload]
+
+GameManager="*res://scripts/game_manager.gd"
 
 [display]
 
