@@ -188,10 +188,9 @@ func _add_checkpoint(data: Dictionary) -> void:
 	shape.size = Vector2(34, 100)
 	collision.shape = shape
 	checkpoint.add_child(collision)
-	var pole := ColorRect.new()
+	var pole := Polygon2D.new()
+	pole.polygon = PackedVector2Array([Vector2(-3, -48), Vector2(3, -48), Vector2(3, 48), Vector2(-3, 48)])
 	pole.color = Color("#d8e5f2")
-	pole.position = Vector2(-3, -48)
-	pole.size = Vector2(6, 96)
 	checkpoint.add_child(pole)
 	var flag := Polygon2D.new()
 	flag.polygon = PackedVector2Array([Vector2(0, -46), Vector2(38, -34), Vector2(0, -22)])
