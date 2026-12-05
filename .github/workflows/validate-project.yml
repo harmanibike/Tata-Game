@@ -23,6 +23,7 @@ jobs:
           test -f app/scripts/game_manager.gd
           test -f app/scripts/library.gd
           test -f app/scripts/game_runtime.gd
+          test -f app/scripts/asset_library.gd
           test -f app/scripts/game_runtime_3d.gd
           test -f app/scenes/game_center/game_runtime.tscn
           test -f app/scenes/game_center/game_runtime_3d.tscn
@@ -41,6 +42,7 @@ jobs:
           grep -q 'run/main_scene="res://scenes/boot/main.tscn"' app/project.godot
           python -m json.tool catalog/games.json > /dev/null
           python -m py_compile tools/validate_game.py tools/pack_game.py
+          ! python tools/pack_game.py game-packs/pixel-hero /tmp/pixel-hero.zip
           python tools/validate_game.py game-packs/pixel-hero
           python tools/pack_game.py game-packs/pixel-hero /tmp/pixel-hero.tata-game
           python tools/validate_game.py game-packs/super-pixel-adventure
