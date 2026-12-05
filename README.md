@@ -62,3 +62,9 @@ GitHub Actions validates the Pixel Hero manifest and builds a downloadable `.tat
 ## Android debug build
 
 The `Build Tata Game Android APK` GitHub Actions workflow exports an arm64 debug APK using Godot 4.5.1 and Android SDK build tools. It uses a temporary Android debug keystore in the CI runner; no personal release signing key is stored in the repository. The APK artifact is intended for installation testing only.
+
+## 3D Runtime (prototype)
+
+The Core now routes packages with `content_type: "3d"` to a built-in lightweight 3D runtime. The first sample package is City Driver 3D (`game-packs/city-driver-3d`): low-poly city road, a controllable car, follow camera, touch/keyboard controls, and Low/Medium/High graphics selection. The game pack is declarative JSON and does not contain executable scripts.
+
+The 3D runtime is an early prototype. Validate it through GitHub Actions and test on a physical Android device before treating performance or gameplay as production-ready.
