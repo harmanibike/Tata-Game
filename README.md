@@ -45,3 +45,16 @@ Open the `app/` folder with Godot 4. Use an Android export preset and matching G
 - The first runtime for actually launching imported games is not yet implemented; the current milestone covers library and package management only.
 
 The Android file picker and archive import flow still require testing on a real Android device.
+
+## First playable game milestone
+
+Pixel Hero is the first data-driven 2D platformer demo. Its level is described in JSON and is loaded by the shared Tata Game runtime. The pack contains declarative data, not executable game scripts.
+
+The runtime currently provides:
+- left / right movement and jump
+- keyboard controls for desktop testing
+- touch buttons for Android
+- coin collection and a finish flag
+- a return path to Game Library
+
+GitHub Actions validates the Pixel Hero manifest and builds a downloadable `.tata-game` artifact. Import and runtime behavior still need real-device testing; this repository update does not yet represent a tested Android APK.
