@@ -83,8 +83,9 @@ func _build_world() -> void:
 			var width := rng.randf_range(5.0, 9.0)
 			var depth := rng.randf_range(7.0, 13.0)
 			var height := rng.randf_range(5.0, 22.0)
-			var x := side * rng.randf_range(12.0, 20.0)
-			var color := [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")][rng.randi_range(0, 3)]
+			var x: float = float(side) * rng.randf_range(12.0, 20.0)
+			var colors: Array[Color] = [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")]
+			var color: Color = colors[rng.randi_range(0, 3)]
 			_add_box(Vector3(x, height * 0.5, float(z)), Vector3(width, height, depth), color, true)
 
 	car = CharacterBody3D.new()
