@@ -72,7 +72,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path app --export-debug "Android" build/TataGame-debug.apk
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path app --export-debug "Android" ../build/TataGame-debug.apk
           test -s build/TataGame-debug.apk
 
       - name: Upload Android debug APK
