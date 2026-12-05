@@ -336,6 +336,8 @@ func _finish_level(won: bool) -> void:
 		return
 	finished = true
 	var has_next := won and GameManager.current_level_index + 1 < campaign_levels.size()
+	if won:
+		GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
 	var panel := ColorRect.new()
 	panel.color = Color(0.04, 0.07, 0.12, 0.94)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
