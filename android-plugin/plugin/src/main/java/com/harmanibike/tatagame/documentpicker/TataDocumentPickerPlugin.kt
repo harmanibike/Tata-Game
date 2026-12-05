@@ -80,8 +80,11 @@ class TataDocumentPickerPlugin(godot: Godot) : GodotPlugin(godot) {
 
         try {
             val displayName = queryDisplayName(uri)
-            val suffix = if (displayName.endsWith(".tata-game", true)) ".tata-game" else ".zip"
-            val destination = File(activity.cacheDir, "tata_import_${System.currentTimeMillis()}$suffix")
+            if (!displayName.endsWith(".tata-game", true)) {
+                emitSignal("picker_error", "Format harus .tata-game. File ZIP biasa tidak diterima.")
+                return
+            }
+            val destination = File(activity.cacheDir, "tata_import_${System.currentTimeMillis()}.tata-game")
             val input = activity.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Dokumen tidak dapat dibaca.")
 
