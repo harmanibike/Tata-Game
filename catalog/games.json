@@ -9,8 +9,8 @@
       "version": "0.1.0",
       "engine": "godot-4",
       "orientation": "landscape",
-      "status": "planned",
-      "package": null
+      "status": "playable-demo",
+      "package": "game-packs/pixel-hero/pixel-hero.tata-game"
     },
     {
       "id": "galaxy-war",
