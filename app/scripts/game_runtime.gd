@@ -14,6 +14,8 @@ const PLATFORM_COLOR := Color("#344c70")
 const COIN_COLOR := Color("#ffd166")
 
 var game_data: Dictionary = {}
+var campaign_levels: Array = []
+var current_level_title := ""
 var player: CharacterBody2D
 var score := 0
 var total_coins := 0
@@ -45,7 +47,16 @@ func _load_level() -> void:
 	if manifest_json.parse(manifest_file.get_as_text()) != OK:
 		_show_error("Manifest game rusak.")
 		return
-	var entry_file := "user://games/%s/%s" % [game_id, str(manifest_json.data.get("entry_scene", ""))]
+	campaign_levels = manifest_json.data.get("levels", [])
+	var level_path := str(manifest_json.data.get("entry_scene", ""))
+	if not campaign_levels.is_empty():
+		GameManager.current_level_index = clampi(GameManager.current_level_index, 0, campaign_levels.size() - 1)
+		var level_info: Dictionary = campaign_levels[GameManager.current_level_index]
+		level_path = str(level_info.get("scene", level_path))
+		current_level_title = str(level_info.get("title", "Level %d" % (GameManager.current_level_index + 1)))
+	else:
+		current_level_title = "Level 1"
+	var entry_file := "user://games/%s/%s" % [game_id, level_path]
 	var data_file := FileAccess.open(entry_file, FileAccess.READ)
 	if data_file == null:
 		_show_error("Data level tidak ditemukan.")
@@ -183,7 +194,7 @@ func _build_hud() -> void:
 
 	hud_score = Label.new()
 	hud_score.position = Vector2(28, 20)
-	hud_score.text = "KOIN: 0 / %d" % total_coins
+	hud_score.text = "%s  •  LEVEL %d/%d  •  KOIN: 0/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1), total_coins]
 	hud_score.add_theme_font_size_override("font_size", 24)
 	hud_score.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(hud_score)
@@ -313,7 +324,7 @@ func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
 	if body != player or not is_instance_valid(coin):
 		return
 	score += 1
-	hud_score.text = "KOIN: %d / %d" % [score, total_coins]
+	hud_score.text = "%s  •  LEVEL %d/%d  •  KOIN: %d/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1), score, total_coins]
 	coin.queue_free()
 
 func _on_goal_entered(body: Node2D) -> void:
@@ -324,25 +335,57 @@ func _finish_level(won: bool) -> void:
 	if finished:
 		return
 	finished = true
+	var has_next := won and GameManager.current_level_index + 1 < campaign_levels.size()
 	var panel := ColorRect.new()
-	panel.color = Color(0.04, 0.07, 0.12, 0.92)
+	panel.color = Color(0.04, 0.07, 0.12, 0.94)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud_layer.add_child(panel)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	content.position = Vector2(-230, -115)
+	content.custom_minimum_size = Vector2(460, 230)
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
 	var message := Label.new()
-	message.text = ("LEVEL SELESAI!\nKoin: %d / %d" % [score, total_coins]) if won else "COBA LAGI!\nKamu terjatuh."
+	if won:
+		message.text = ("LEVEL %d SELESAI!\nKoin: %d / %d\nBersiap untuk tantangan berikutnya." % [GameManager.current_level_index + 1, score, total_coins]) if has_next else ("KAMPANYE SELESAI!\nKoin terakhir: %d / %d" % [score, total_coins])
+	else:
+		message.text = "COBA LAGI!\nKamu terjatuh. Ulangi level ini."
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	message.add_theme_font_size_override("font_size", 36)
+	message.add_theme_font_size_override("font_size", 27)
 	message.add_theme_color_override("font_color", Color.WHITE)
-	panel.add_child(message)
-	var back := Button.new()
-	back.text = "KEMBALI KE LIBRARY"
-	back.custom_minimum_size = Vector2(260, 56)
-	back.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	back.position = Vector2(-130, -90)
-	back.pressed.connect(_exit_game)
-	panel.add_child(back)
+	content.add_child(message)
+	if has_next:
+		var next_button := Button.new()
+		next_button.text = "LEVEL BERIKUTNYA  ▶"
+		next_button.custom_minimum_size = Vector2(300, 54)
+		next_button.pressed.connect(_advance_level)
+		content.add_child(next_button)
+	elif won:
+		var library_button := Button.new()
+		library_button.text = "KEMBALI KE LIBRARY"
+		library_button.custom_minimum_size = Vector2(300, 54)
+		library_button.pressed.connect(_exit_game)
+		content.add_child(library_button)
+	else:
+		var retry_button := Button.new()
+		retry_button.text = "ULANGI LEVEL"
+		retry_button.custom_minimum_size = Vector2(300, 54)
+		retry_button.pressed.connect(_restart_level)
+		content.add_child(retry_button)
+	var back_button := Button.new()
+	back_button.text = "KELUAR KE LIBRARY"
+	back_button.custom_minimum_size = Vector2(300, 46)
+	back_button.pressed.connect(_exit_game)
+	content.add_child(back_button)
+
+func _advance_level() -> void:
+	GameManager.current_level_index += 1
+	get_tree().reload_current_scene()
+
+func _restart_level() -> void:
+	get_tree().reload_current_scene()
 
 func _exit_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
