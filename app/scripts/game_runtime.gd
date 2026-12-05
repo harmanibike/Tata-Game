@@ -29,6 +29,10 @@ var hud_layer: CanvasLayer
 var active_touches: Dictionary = {}
 var jump_buffer_time := 0.0
 var coyote_time := 0.0
+var player_start_position := Vector2.ZERO
+var checkpoint_position := Vector2.ZERO
+var lives := 3
+var checkpoint_label: Label
 
 func _ready() -> void:
 	_load_level()
@@ -75,6 +79,8 @@ func _build_level() -> void:
 	player = CharacterBody2D.new()
 	player.name = "Player"
 	player.position = Vector2(float(spawn.get("x", 100)), float(spawn.get("y", 500)))
+	player_start_position = player.position
+	checkpoint_position = player_start_position
 	add_child(player)
 
 	var collision := CollisionShape2D.new()
@@ -100,6 +106,8 @@ func _build_level() -> void:
 		_add_coin(coin)
 	for enemy in game_data.get("enemies", []):
 		_add_enemy(enemy)
+	for checkpoint in game_data.get("checkpoints", []):
+		_add_checkpoint(checkpoint)
 	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
 	total_coins = game_data.get("coins", []).size()
 	_build_hud()
@@ -168,7 +176,50 @@ func _on_enemy_body_entered(body: Node2D, enemy: Area2D) -> void:
 		player.velocity.y = JUMP_SPEED * 0.48
 		enemy.queue_free()
 	else:
+		_lose_life()
+
+func _add_checkpoint(data: Dictionary) -> void:
+	var checkpoint := Area2D.new()
+	checkpoint.position = Vector2(float(data.get("x", 0)), float(data.get("y", 560)))
+	checkpoint.add_to_group("checkpoints")
+	add_child(checkpoint)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(34, 100)
+	collision.shape = shape
+	checkpoint.add_child(collision)
+	var pole := ColorRect.new()
+	pole.color = Color("#d8e5f2")
+	pole.position = Vector2(-3, -48)
+	pole.size = Vector2(6, 96)
+	checkpoint.add_child(pole)
+	var flag := Polygon2D.new()
+	flag.polygon = PackedVector2Array([Vector2(0, -46), Vector2(38, -34), Vector2(0, -22)])
+	flag.color = Color("#ffb547")
+	checkpoint.add_child(flag)
+	checkpoint.body_entered.connect(_on_checkpoint_entered.bind(checkpoint))
+
+func _on_checkpoint_entered(body: Node2D, checkpoint: Area2D) -> void:
+	if body != player or not is_instance_valid(checkpoint):
+		return
+	checkpoint_position = checkpoint.global_position + Vector2(0, -42)
+	checkpoint_label.text = "CHECKPOINT AKTIF"
+	checkpoint_label.add_theme_color_override("font_color", Color("#7df0bd"))
+	checkpoint.queue_free()
+
+func _lose_life() -> void:
+	if finished:
+		return
+	lives -= 1
+	if lives <= 0:
 		_finish_level(false)
+		return
+	player.global_position = checkpoint_position
+	player.velocity = Vector2.ZERO
+	jump_buffer_time = 0.0
+	coyote_time = 0.0
+	checkpoint_label.text = "NYAWA: %d" % lives
+	checkpoint_label.add_theme_color_override("font_color", Color("#ffcc75"))
 
 func _add_goal(data: Dictionary) -> void:
 	var goal := Area2D.new()
@@ -198,6 +249,12 @@ func _build_hud() -> void:
 	hud_score.add_theme_font_size_override("font_size", 24)
 	hud_score.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(hud_score)
+	checkpoint_label = Label.new()
+	checkpoint_label.position = Vector2(28, 54)
+	checkpoint_label.text = "NYAWA: %d" % lives
+	checkpoint_label.add_theme_font_size_override("font_size", 16)
+	checkpoint_label.add_theme_color_override("font_color", Color("#ffcc75"))
+	root.add_child(checkpoint_label)
 
 	var back := Button.new()
 	back.text = "KELUAR"
@@ -347,7 +404,7 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	player.move_and_slide()
 	if player.position.y > 900:
-		_finish_level(false)
+		_lose_life()
 
 func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
 	if body != player or not is_instance_valid(coin):
