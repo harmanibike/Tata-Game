@@ -36,13 +36,15 @@ func get_installed_games() -> Array[Dictionary]:
 	)
 	return result
 
-func install_from_zip(zip_path: String) -> bool:
-	if not FileAccess.file_exists(zip_path):
+func install_from_tata(tata_path: String) -> bool:
+	if tata_path.get_extension().to_lower() != "tata":
+		return _finish(false, "Format tidak didukung. Pilih file .tata.")
+	if not FileAccess.file_exists(tata_path):
 		return _finish(false, "File paket tidak ditemukan.")
 	var reader := ZIPReader.new()
-	var open_error := reader.open(zip_path)
+	var open_error := reader.open(tata_path)
 	if open_error != OK:
-		return _finish(false, "Paket ZIP tidak dapat dibuka.")
+		return _finish(false, "File .tata tidak valid atau rusak.")
 	var files := reader.get_files()
 	if files.is_empty() or files.size() > MAX_PACKAGE_FILES:
 		reader.close()
