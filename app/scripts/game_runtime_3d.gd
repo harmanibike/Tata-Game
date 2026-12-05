@@ -113,6 +113,8 @@ func _build_world() -> void:
 
 	var roadside_dog := AssetLibrary.create_animal_3d(self, Color("#b77a45"))
 	roadside_dog.position = Vector3(9.0, 0.0, -28.0)
+	for hazard in game_data.get("hazards", []):
+		_add_road_hazard(hazard)
 
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
@@ -161,6 +163,28 @@ func _add_car_visual(parent: Node3D) -> void:
 			wheel.position = Vector3(x, 0.0, z)
 			wheel.material_override = _material(Color("#202329"))
 			parent.add_child(wheel)
+
+func _add_road_hazard(data: Dictionary) -> void:
+	var width := float(data.get("width", 1.8))
+	var height := float(data.get("height", 1.0))
+	var depth := float(data.get("depth", 1.4))
+	var position := Vector3(float(data.get("x", 0.0)), height * 0.5, float(data.get("z", -120.0)))
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, height, depth)
+	visual.mesh = mesh
+	visual.position = position
+	visual.material_override = _material(Color("#f28c28"))
+	add_child(visual)
+	var body := StaticBody3D.new()
+	body.position = position
+	body.add_to_group("hazards")
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(width, height, depth)
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
 
 func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> void:
 	var visual := MeshInstance3D.new()
@@ -320,6 +344,11 @@ func _physics_process(delta: float) -> void:
 	car.velocity.z = -cos(car.rotation.y) * speed
 	car.velocity.y = -9.8
 	car.move_and_slide()
+	for collision_index in range(car.get_slide_collision_count()):
+		var hit := car.get_slide_collision(collision_index).get_collider() as Node
+		if hit != null and hit.is_in_group("hazards"):
+			_finish_level(false)
+			return
 	if car.global_position.x > 5.4:
 		car.global_position.x = 5.4
 	elif car.global_position.x < -5.4:
@@ -332,12 +361,13 @@ func _physics_process(delta: float) -> void:
 	camera.look_at(car.global_position + Vector3(0, 1.0, -4.0), Vector3.UP)
 	speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
 
-func _finish_level() -> void:
+func _finish_level(success: bool = true) -> void:
 	if finished:
 		return
 	finished = true
-	var has_next := GameManager.current_level_index + 1 < campaign_levels.size()
-	GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
+	var has_next := success and GameManager.current_level_index + 1 < campaign_levels.size()
+	if success:
+		GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := ColorRect.new()
@@ -357,7 +387,13 @@ func _finish_level() -> void:
 	label.add_theme_font_size_override("font_size", 27)
 	label.add_theme_color_override("font_color", Color.WHITE)
 	content.add_child(label)
-	if has_next:
+	if not success:
+		var retry := Button.new()
+		retry.text = "ULANGI RUTE"
+		retry.custom_minimum_size = Vector2(300, 54)
+		retry.pressed.connect(func(): get_tree().reload_current_scene())
+		content.add_child(retry)
+	elif has_next:
 		var next_button := Button.new()
 		next_button.text = "RUTE BERIKUTNYA  ▶"
 		next_button.custom_minimum_size = Vector2(300, 54)
