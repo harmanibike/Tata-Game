@@ -10,6 +10,7 @@ const FORMAT_VERSION := 1
 const MAX_PACKAGE_FILES := 2000
 const MAX_PACKAGE_BYTES := 128 * 1024 * 1024
 const ID_PATTERN := "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+var current_game_id := ""
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GAMES_DIR))
@@ -51,7 +52,8 @@ func install_from_zip(zip_path: String) -> bool:
 		return _finish(false, "manifest.json tidak ditemukan.")
 	var total_bytes := 0
 	for file_name in files:
-		if not _is_safe_relative_path(file_name):
+		var normalized_name := file_name.trim_suffix("/")
+		if not _is_safe_relative_path(normalized_name):
 			reader.close()
 			return _finish(false, "Paket berisi jalur file yang tidak aman.")
 		if file_name.ends_with("/"):
@@ -111,6 +113,25 @@ func install_from_zip(zip_path: String) -> bool:
 		return _finish(false, "Pemasangan gagal saat memindahkan paket.")
 	library_changed.emit()
 	return _finish(true, "Game " + str(manifest["title"]) + " berhasil dipasang.")
+
+func play_game(game_id: String) -> bool:
+	if not _is_valid_id(game_id):
+		return _finish(false, "ID game tidak valid.")
+	var game_path := GAMES_DIR.path_join(game_id)
+	var manifest_result := _read_manifest(game_path.path_join("manifest.json"))
+	if not manifest_result.get("ok", false):
+		return _finish(false, "Manifest game tidak dapat dibaca.")
+	var manifest: Dictionary = manifest_result["manifest"]
+	if str(manifest.get("content_type", "")) != "2d":
+		return _finish(false, "Runtime awal saat ini mendukung game 2D.")
+	var data_path := game_path.path_join(str(manifest.get("entry_scene", "")))
+	if not FileAccess.file_exists(data_path):
+		return _finish(false, "Data level game tidak ditemukan.")
+	current_game_id = game_id
+	var error := get_tree().change_scene_to_file("res://scenes/game_center/game_runtime.tscn")
+	if error != OK:
+		return _finish(false, "Runtime game gagal dibuka.")
+	return true
 
 func remove_game(game_id: String) -> bool:
 	if not _is_valid_id(game_id):
