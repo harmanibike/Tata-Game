@@ -264,14 +264,14 @@ func _input(event: InputEvent) -> void:
 			var point: Vector2 = event.position
 			var action := ""
 			if point.y >= screen.y * 0.64:
-				if point.x <= screen.x * 0.14:
+				if point.x <= screen.x * 0.11:
 					action = "left"
-				elif point.x <= screen.x * 0.30:
+				elif point.x <= screen.x * 0.23:
 					action = "right"
-				elif point.x >= screen.x * 0.86:
-					action = "gas"
-				elif point.x >= screen.x * 0.70:
+				elif point.x >= screen.x * 0.88:
 					action = "brake"
+				elif point.x >= screen.x * 0.76:
+					action = "gas"
 			if not action.is_empty():
 				active_touches[event.index] = action
 		else:
