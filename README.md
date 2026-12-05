@@ -1,6 +1,6 @@
 # Tata Game
 
-Tata Game is a landscape-oriented Android game launcher for original retro-style games made for the Tata Game platform.
+Tata Game is a landscape-oriented Android game launcher and shared game runtime for original 2D and 3D games.
 
 ## Project direction
 
@@ -25,7 +25,7 @@ Tata Game is a landscape-oriented Android game launcher for original retro-style
 
 ## Game packs
 
-The planned `.tata-game` package is a ZIP-based content bundle containing a manifest and game assets/data. Initial packs will use validated declarative content rather than arbitrary executable scripts. New gameplay systems that require engine changes may require a Tata Game Core update.
+A `.tata-game` package is the only user-facing game-pack format. Internally it is a ZIP container with a manifest and game assets/data. Initial packs use validated declarative content rather than arbitrary executable scripts. New gameplay systems that require engine changes may require a Tata Game Core update.
 
 ## Development status
 
@@ -39,7 +39,7 @@ Open the `app/` folder with Godot 4.5.1. The repository includes an Android arm6
 
 - Landscape launcher lobby with a link to Game Library.
 - Local Game Manager scans installed packs under the app's `user://games` storage.
-- ZIP / `.tata-game` importer validates the manifest, rejects unsafe relative paths, limits package file count and uncompressed size, and extracts through a staging folder.
+- `.tata-game` importer validates the manifest, rejects unsafe relative paths, limits package file count and uncompressed size, and extracts through a staging folder. Ordinary `.zip` files are not accepted by the app.
 - Installed packs can be listed and removed from Game Library.
 - Game saves are not yet implemented.
 - A first data-driven 2D runtime prototype is implemented for Pixel Hero; it still requires physical-device testing.
@@ -67,4 +67,14 @@ The `Build Tata Game Android APK` GitHub Actions workflow exports an arm64 debug
 
 The Core now routes packages with `content_type: "3d"` to a built-in lightweight 3D runtime. The first sample package is City Driver 3D (`game-packs/city-driver-3d`): low-poly city road, a controllable car, follow camera, touch/keyboard controls, and Low/Medium/High graphics selection. The game pack is declarative JSON and does not contain executable scripts.
 
-The 3D runtime is an early prototype. Validate it through GitHub Actions and test on a physical Android device before treating performance or gameplay as production-ready.
+The 3D runtime is an early prototype. A shared Asset Library now provides reusable full-body 2D humanoid/monster shapes and 3D humanoid, animal, and monster templates; the 3D city sample uses full-body pedestrians and an animal model. These are starter procedural models, not final high-detail imported art. Validate through GitHub Actions and test on a physical Android device before treating performance or gameplay as production-ready.
+
+
+## Shared Asset Library
+
+- `app/scripts/asset_library.gd` provides reusable character templates for 2D and 3D.
+- 2D templates: complete humanoid body parts and a creature/monster template.
+- 3D templates: humanoid, quadruped animal, and monster body-part assemblies.
+- Built-in templates live once in Tata Game Core; individual `.tata-game` packs may include unique `.glb`/`.gltf`, textures, sprite sheets, and audio.
+- These procedural starter models establish the body-part and runtime contract. They are not intended to replace polished character art, rigged skeletal animation, or bespoke models in finished games.
+- Character templates are deliberately stylized/semi-realistic rather than photorealistic and should be optimized for mobile.
