@@ -1,4 +1,6 @@
 extends Node3D
+
+const AssetLibrary = preload("res://scripts/asset_library.gd")
 ## Built-in lightweight 3D runtime for declarative .tata-game packages.
 
 const SAVE_DIR := "user://saves"
@@ -87,6 +89,17 @@ func _build_world() -> void:
 			var colors: Array[Color] = [Color("#d7a77b"), Color("#8da6bd"), Color("#c8c5a9"), Color("#a6b89a")]
 			var color: Color = colors[rng.randi_range(0, 3)]
 			_add_box(Vector3(x, height * 0.5, float(z)), Vector3(width, height, depth), color, true)
+
+	# Reusable full-body characters from the shared Asset Library.
+	var skin_tones: Array[Color] = [Color("#d9a078"), Color("#8b5e45"), Color("#efc6a2")]
+	var outfits: Array[Color] = [Color("#3976b8"), Color("#b94c4c"), Color("#477b58")]
+	for index in range(6):
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var pedestrian := AssetLibrary.create_humanoid_3d(self, skin_tones[index % skin_tones.size()], outfits[index % outfits.size()])
+		pedestrian.position = Vector3(side * 8.5, 0.0, -48.0 - float(index) * 62.0)
+
+	var roadside_dog := AssetLibrary.create_animal_3d(self, Color("#b77a45"))
+	roadside_dog.position = Vector3(9.0, 0.0, -28.0)
 
 	car = CharacterBody3D.new()
 	car.name = "PlayerCar"
