@@ -33,6 +33,18 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Tata Android document picker plugin
+        run: |
+          gradle --no-daemon -p android-plugin :plugin:assembleRelease
+          mkdir -p app/addons/tata_document_picker/bin/release
+          cp android-plugin/plugin/build/outputs/aar/plugin-release.aar app/addons/tata_document_picker/bin/release/TataDocumentPicker.aar
+          test -s app/addons/tata_document_picker/bin/release/TataDocumentPicker.aar
+
       - name: Install Godot 4.5.1 and export templates
         run: |
           curl -L --fail -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip
@@ -66,7 +78,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path app --export-debug "Android" ../build/TataGame-debug.apk
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path app --install-android-build-template --export-debug "Android" ../build/TataGame-debug.apk
           test -s build/TataGame-debug.apk
 
       - name: Upload Android debug APK
