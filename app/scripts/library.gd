@@ -225,7 +225,12 @@ func _add_game_row(game: Dictionary) -> void:
 	name.add_theme_color_override("font_color", MAIN)
 	details.add_child(name)
 	var info := Label.new()
-	info.text = str(game.get("genre", game.get("content_type", "Game"))).to_upper() + "  •  VERSION " + str(game.get("version", "1.0"))
+	var levels: Array = game.get("levels", [])
+	var unlocked := GameManager.get_unlocked_level(str(game.get("id", "")))
+	if not levels.is_empty():
+		info.text = str(game.get("genre", game.get("content_type", "Game"))).to_upper() + "  •  LEVEL " + str(mini(unlocked + 1, levels.size())) + "/" + str(levels.size()) + " TERBUKA"
+	else:
+		info.text = str(game.get("genre", game.get("content_type", "Game"))).to_upper() + "  •  VERSION " + str(game.get("version", "1.0"))
 	info.add_theme_font_size_override("font_size", 11)
 	info.add_theme_color_override("font_color", MUTED)
 	details.add_child(info)
@@ -240,7 +245,7 @@ func _add_game_row(game: Dictionary) -> void:
 	play.text = "MAIN  ▶"
 	play.custom_minimum_size = Vector2(104, 42)
 	_style_button(play, ACCENT, BG)
-	play.pressed.connect(func(): GameManager.play_game(str(game.get("id", ""))))
+	play.pressed.connect(func(): _open_level_picker(game, play))
 	row.add_child(play)
 
 	var remove := Button.new()
@@ -253,6 +258,30 @@ func _add_game_row(game: Dictionary) -> void:
 		confirm_dialog.popup_centered()
 	)
 	row.add_child(remove)
+
+
+func _open_level_picker(game: Dictionary, anchor: Control) -> void:
+	var game_id := str(game.get("id", ""))
+	var levels: Array = game.get("levels", [])
+	if levels.is_empty():
+		GameManager.play_game(game_id)
+		return
+	var unlocked := GameManager.get_unlocked_level(game_id)
+	var picker := PopupMenu.new()
+	picker.name = "LevelPicker"
+	picker.add_theme_font_size_override("font_size", 16)
+	for index in range(levels.size()):
+		var level_info: Dictionary = levels[index]
+		var is_open := index <= unlocked
+		var prefix := "▶  " if is_open else "🔒  "
+		picker.add_item(prefix + str(level_info.get("title", "Level %d" % (index + 1))), index)
+		picker.set_item_disabled(index, not is_open)
+	picker.id_pressed.connect(func(level_index: int):
+		GameManager.play_game(game_id, level_index)
+		picker.queue_free()
+	)
+	add_child(picker)
+	picker.popup_centered(Vector2i(440, mini(100 + levels.size() * 54, 560)))
 
 func _open_import_dialog() -> void:
 	if OS.has_feature("android"):
@@ -279,7 +308,7 @@ func _on_android_picker_cancelled() -> void:
 	status_label.text = "PEMILIHAN FILE DIBATALKAN."
 
 func _on_file_selected(path: String) -> void:
-	GameManager.install_from_zip(path)
+	GameManager.install_from_tata_game(path)
 
 func _confirm_delete() -> void:
 	if not pending_delete_id.is_empty():
