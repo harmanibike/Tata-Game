@@ -4,6 +4,10 @@ const AssetLibrary = preload("res://scripts/asset_library.gd")
 
 const GRAVITY := 1450.0
 const MOVE_SPEED := 330.0
+const MOVE_ACCELERATION := 1900.0
+const MOVE_FRICTION := 2300.0
+const JUMP_BUFFER_DURATION := 0.14
+const COYOTE_DURATION := 0.12
 const JUMP_SPEED := -650.0
 const WORLD_COLOR := Color("#101629")
 const PLATFORM_COLOR := Color("#344c70")
@@ -21,6 +25,8 @@ var hud_score: Label
 var hud_message: Label
 var hud_layer: CanvasLayer
 var active_touches: Dictionary = {}
+var jump_buffer_time := 0.0
+var coyote_time := 0.0
 
 func _ready() -> void:
 	_load_level()
@@ -280,11 +286,24 @@ func _physics_process(delta: float) -> void:
 		direction -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D) or touch_right:
 		direction += 1.0
-	player.velocity.x = direction * MOVE_SPEED
+	var target_speed := direction * MOVE_SPEED
+	var horizontal_rate := MOVE_ACCELERATION if not is_zero_approx(direction) else MOVE_FRICTION
+	player.velocity.x = move_toward(player.velocity.x, target_speed, horizontal_rate * delta)
+
+	if player.is_on_floor():
+		coyote_time = COYOTE_DURATION
+	else:
+		coyote_time = maxf(0.0, coyote_time - delta)
+	if jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP):
+		jump_buffer_time = JUMP_BUFFER_DURATION
+	else:
+		jump_buffer_time = maxf(0.0, jump_buffer_time - delta)
+	if jump_buffer_time > 0.0 and coyote_time > 0.0:
+		player.velocity.y = JUMP_SPEED
+		jump_buffer_time = 0.0
+		coyote_time = 0.0
 	if not player.is_on_floor():
 		player.velocity.y += GRAVITY * delta
-	elif Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or jump_requested:
-		player.velocity.y = JUMP_SPEED
 	jump_requested = false
 	player.move_and_slide()
 	if player.position.y > 900:
