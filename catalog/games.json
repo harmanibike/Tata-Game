@@ -13,6 +13,16 @@
       "package": "game-packs/pixel-hero/pixel-hero.tata-game"
     },
     {
+      "id": "super-pixel-adventure",
+      "title": "Super Pixel Adventure",
+      "genre": "platformer",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "playable-demo",
+      "package": "game-packs/super-pixel-adventure/super-pixel-adventure.tata-game"
+    },
+    {
       "id": "galaxy-war",
       "title": "Galaxy War",
       "genre": "shooter",
