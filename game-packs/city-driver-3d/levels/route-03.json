@@ -17,5 +17,35 @@
     "brake",
     "long_route",
     "offline"
+  ],
+  "hazards": [
+    {
+      "x": 2.8,
+      "z": -150,
+      "width": 2.2,
+      "height": 1,
+      "depth": 1.5
+    },
+    {
+      "x": -3,
+      "z": -330,
+      "width": 2,
+      "height": 0.9,
+      "depth": 1.4
+    },
+    {
+      "x": 3.1,
+      "z": -540,
+      "width": 2.4,
+      "height": 1.1,
+      "depth": 1.5
+    },
+    {
+      "x": -2.8,
+      "z": -760,
+      "width": 2.2,
+      "height": 1,
+      "depth": 1.4
+    }
   ]
 }
