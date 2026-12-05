@@ -2,9 +2,26 @@
   "format_version": 1,
   "id": "city-driver-3d",
   "title": "City Driver 3D",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engine_compatibility": "tata-game-core>=0.2.0",
   "entry_scene": "game.json",
   "orientation": "landscape",
-  "content_type": "3d"
+  "content_type": "3d",
+  "levels": [
+    {
+      "id": "city-loop",
+      "title": "Rute 1 — Pusat Kota",
+      "scene": "game.json"
+    },
+    {
+      "id": "coastal-highway",
+      "title": "Rute 2 — Jalan Pesisir",
+      "scene": "levels/route-02.json"
+    },
+    {
+      "id": "mountain-pass",
+      "title": "Rute 3 — Jalur Pegunungan",
+      "scene": "levels/route-03.json"
+    }
+  ]
 }
