@@ -33,6 +33,16 @@
       "package": "game-packs/city-driver-3d/city-driver-3d.tata-game"
     },
     {
+      "id": "tata-moba-solo",
+      "title": "Tata MOBA: Solo Arena",
+      "genre": "moba-3d-single-player",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "prototype",
+      "package": "game-packs/tata-moba-solo/tata-moba-solo.tata-game"
+    },
+    {
       "id": "galaxy-war",
       "title": "Galaxy War",
       "genre": "shooter",
