@@ -343,9 +343,9 @@ func _update_units(delta: float) -> void:
 				if player_hp <= 0.0:
 					_player_died()
 			continue
-		var target := _nearest_enemy(actor.position, bool(unit["blue"]))
+		var target := _nearest_enemy_on_lane(actor.position, bool(unit["blue"]), float(unit["lane"]))
 		if target.is_empty():
-			var enemy_base := red_base_position if bool(unit["blue"]) else blue_base_position
+			var enemy_base := Vector3(float(unit["lane"]), 0, -36) if bool(unit["blue"]) else Vector3(float(unit["lane"]), 0, 36)
 			var advance := (enemy_base - actor.position).normalized()
 			advance.y = 0
 			if actor.position.distance_to(enemy_base) > 5.0:
@@ -399,7 +399,7 @@ func _update_towers(delta: float) -> void:
 				if player_hp <= 0.0:
 					_player_died()
 			continue
-		var target := _nearest_enemy(tower["node"].position, bool(tower["blue"]))
+		var target := _nearest_enemy_on_lane(tower["node"].position, bool(tower["blue"]), float(tower["lane"]))
 		if not target.is_empty() and tower["node"].position.distance_to(target["node"].position) <= 10.0 and float(tower["attack"]) <= 0.0:
 			target["hp"] = float(target["hp"]) - 65.0
 			tower["attack"] = 1.0
@@ -415,6 +415,20 @@ func _player_died() -> void:
 	respawn_timer = 5.0
 	player.position = Vector3(0, -20, 27)
 	move_vector = Vector2.ZERO
+
+func _nearest_enemy_on_lane(at: Vector3, blue_team: bool, lane_x: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := 9999.0
+	for unit in units:
+		if bool(unit["blue"]) == blue_team or not is_instance_valid(unit["node"]):
+			continue
+		if absf(float(unit["lane"]) - lane_x) > 4.5:
+			continue
+		var distance := at.distance_to(unit["node"].position)
+		if distance < best_distance:
+			best_distance = distance
+			best = unit
+	return best
 
 func _nearest_enemy(at: Vector3, blue_team: bool) -> Dictionary:
 	var best: Dictionary = {}
