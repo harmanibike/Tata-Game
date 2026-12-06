@@ -38,9 +38,12 @@ var mission_reward := 0
 var mission_complete := false
 var mission_reward_earned := 0
 var mission_title := ""
+var startup_status_label: Label
 
 func _ready() -> void:
-	_load_game()
+	# Wait until the scene is fully attached to the active viewport before
+	# creating the 3D world. This avoids racing scene changes on Android.
+	call_deferred("_load_game")
 
 func _load_game() -> void:
 	var game_id := GameManager.current_game_id
@@ -88,15 +91,28 @@ func _load_game() -> void:
 	# Build the HUD first so a rendering/setup failure never leaves a completely
 	# blank screen; the player can still see the exit control and status text.
 	_build_hud()
+	if startup_status_label != null:
+		startup_status_label.text = "MENYIAPKAN DUNIA 3D..."
+	# Let Android present the HUD before the procedural world is constructed.
+	await get_tree().process_frame
 	_build_world()
 	if car == null or camera == null or not is_instance_valid(camera):
 		_show_error("Dunia 3D gagal disiapkan. Kembali ke koleksi lalu coba lagi.")
 		return
 	camera.near = 0.05
 	camera.far = 2000.0
+	call_deferred("_activate_runtime_camera")
+
+func _activate_runtime_camera() -> void:
+	if not is_instance_valid(camera) or not camera.is_inside_tree():
+		_show_error("Kamera 3D tidak masuk ke scene. Periksa log perangkat.")
+		return
 	camera.make_current()
 	if not camera.is_current():
 		_show_error("Kamera 3D tidak aktif. Periksa kompatibilitas grafis perangkat.")
+		return
+	if startup_status_label != null:
+		startup_status_label.text = "DUNIA SIAP — MULAI BERKENDARA"
 
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
@@ -587,6 +603,13 @@ func _build_hud() -> void:
 		race_position_label.add_theme_font_size_override("font_size", 20)
 		race_position_label.add_theme_color_override("font_color", Color("#ffffff"))
 		root.add_child(race_position_label)
+
+	startup_status_label = Label.new()
+	startup_status_label.position = Vector2(30, 142)
+	startup_status_label.text = "MEMUAT RUNTIME 3D..."
+	startup_status_label.add_theme_font_size_override("font_size", 16)
+	startup_status_label.add_theme_color_override("font_color", Color("#b9e8ff"))
+	root.add_child(startup_status_label)
 
 	var viewport_size := get_viewport_rect().size
 	var control_size := clampf(viewport_size.y * 0.15, 76.0, 112.0)
