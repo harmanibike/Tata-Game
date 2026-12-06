@@ -172,6 +172,7 @@
     "reward": 20
   },
   "theme": {
+    "scenery": "enchanted_forest",
     "background": "#c5a6e8",
     "platform": "#8064a8",
     "coin": "#ffe078",
