@@ -39,11 +39,40 @@ var mission_complete := false
 var mission_reward_earned := 0
 var mission_title := ""
 var startup_status_label: Label
+var startup_overlay: CanvasLayer
 
 func _ready() -> void:
+	# Show a visible boot marker immediately. If this marker never appears,
+	# the failure is before this runtime scene/script is entered.
+	_show_startup_overlay()
 	# Wait until the scene is fully attached to the active viewport before
-	# creating the 3D world. This avoids racing scene changes on Android.
+	# creating the 3D world.
 	call_deferred("_load_game")
+
+func _show_startup_overlay() -> void:
+	startup_overlay = CanvasLayer.new()
+	startup_overlay.layer = 100
+	add_child(startup_overlay)
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -260.0
+	panel.offset_top = -54.0
+	panel.offset_right = 260.0
+	panel.offset_bottom = 54.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#101d30")
+	style.set_corner_radius_all(16)
+	style.set_border_width_all(2)
+	style.border_color = Color("#69f0d1")
+	style.set_content_margin_all(20)
+	panel.add_theme_stylebox_override("panel", style)
+	startup_overlay.add_child(panel)
+	var label := Label.new()
+	label.text = "TATA GAME\\nRUNTIME 3D DIMULAI..."
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(label)
 
 func _load_game() -> void:
 	var game_id := GameManager.current_game_id
@@ -573,6 +602,9 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 func _build_hud() -> void:
+	if is_instance_valid(startup_overlay):
+		startup_overlay.queue_free()
+		startup_overlay = null
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
