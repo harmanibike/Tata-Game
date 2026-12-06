@@ -598,9 +598,46 @@ func _update_quality_label() -> void:
 	if quality_button != null:
 		quality_button.text = "GRAFIS: " + ["LOW", "MEDIUM", "HIGH"][quality_level]
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if car != null and speed_label != null:
 		speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+	_animate_3d_characters(delta)
+
+
+func _animate_3d_characters(delta: float) -> void:
+	for character in get_tree().get_nodes_in_group("animated_humanoids"):
+		if not is_instance_valid(character):
+			continue
+		var phase := float(character.get_meta("animation_phase", 0.0)) + delta * float(character.get_meta("walk_speed", 3.8))
+		character.set_meta("animation_phase", phase)
+		var left_leg := character.get_node_or_null("LegLeft") as Node3D
+		var right_leg := character.get_node_or_null("LegRight") as Node3D
+		var left_arm := character.get_node_or_null("ArmLeft") as Node3D
+		var right_arm := character.get_node_or_null("ArmRight") as Node3D
+		var gait := sin(phase) * 0.48
+		var stumble := float(character.get_meta("stumble_time", 0.0))
+		if car != null and stumble <= 0.0:
+			var distance := Vector2(character.global_position.x - car.global_position.x, character.global_position.z - car.global_position.z).length()
+			if distance < 3.25 and absf(speed) > 8.0:
+				stumble = 1.35
+				character.set_meta("stumble_time", stumble)
+		if stumble > 0.0:
+			stumble = maxf(0.0, stumble - delta)
+			character.set_meta("stumble_time", stumble)
+			var fall_amount := minf(1.0, stumble / 0.28) if stumble > 1.0 else maxf(0.0, 1.0 - stumble / 1.0)
+			character.rotation.z = lerpf(0.0, 1.05, fall_amount)
+			character.position.y = lerpf(0.0, -0.42, fall_amount)
+			if left_arm: left_arm.rotation.z = lerpf(0.0, -1.3, fall_amount)
+			if right_arm: right_arm.rotation.z = lerpf(0.0, 1.3, fall_amount)
+			if left_leg: left_leg.rotation.x = lerpf(gait, -0.35, fall_amount)
+			if right_leg: right_leg.rotation.x = lerpf(-gait, 0.35, fall_amount)
+		else:
+			character.rotation.z = 0.0
+			character.position.y = sin(phase * 2.0) * 0.035
+			if left_leg: left_leg.rotation.x = gait
+			if right_leg: right_leg.rotation.x = -gait
+			if left_arm: left_arm.rotation.x = -gait * 0.72
+			if right_arm: right_arm.rotation.x = gait * 0.72
 
 func _exit_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
