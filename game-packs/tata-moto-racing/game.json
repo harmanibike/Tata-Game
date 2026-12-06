@@ -1,0 +1,14 @@
+{
+  "genre": "motorcycle-racing",
+  "vehicle_type": "motorcycle",
+  "world": "race_circuit",
+  "road_length": 680,
+  "road_width": 14,
+  "max_speed": 48,
+  "default_quality": 0,
+  "city_seed": 202612,
+  "controls": ["touch", "keyboard"],
+  "features": ["third_person_follow_camera", "motorcycle_lean", "rider_model", "ai_racers", "accelerate", "brake", "offline", "championship"],
+  "mission": {"type":"pass_checkpoints","title":"Selesaikan putaran","target":2,"reward":30},
+  "checkpoints": [{"x":0,"z":-220},{"x":0,"z":-460}]
+}
