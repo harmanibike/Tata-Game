@@ -116,6 +116,14 @@ func install_from_tata_game(tata_path: String) -> bool:
 		if not FileAccess.file_exists(level_scene):
 			_remove_directory(staging_abs)
 			return _finish(false, "File level kampanye tidak ditemukan: " + str(level_info.get("scene", "")))
+	if manifest.has("banner") and not str(manifest.get("banner", "")).is_empty():
+		if not FileAccess.file_exists(staging.path_join(str(manifest["banner"]))):
+			_remove_directory(staging_abs)
+			return _finish(false, "File banner game tidak ditemukan.")
+	for preview_path in manifest.get("previews", []):
+		if not FileAccess.file_exists(staging.path_join(str(preview_path))):
+			_remove_directory(staging_abs)
+			return _finish(false, "File preview game tidak ditemukan: " + str(preview_path))
 	var rename_error := DirAccess.rename_absolute(staging_abs, ProjectSettings.globalize_path(final_path))
 	if rename_error != OK:
 		_remove_directory(staging_abs)
@@ -362,6 +370,16 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 			var scene_path := str(level_info.get("scene", ""))
 			if not _is_safe_relative_path(scene_path):
 				return {"ok": false, "message": "Jalur scene level kampanye tidak aman."}
+	if manifest.has("banner"):
+		var banner_path := str(manifest.get("banner", ""))
+		if not banner_path.is_empty() and not _is_safe_relative_path(banner_path):
+			return {"ok": false, "message": "Jalur banner tidak aman."}
+	if manifest.has("previews"):
+		if not manifest["previews"] is Array or manifest["previews"].size() > 8:
+			return {"ok": false, "message": "Daftar preview harus berupa array maksimal 8 gambar."}
+		for preview_path in manifest["previews"]:
+			if not preview_path is String or not _is_safe_relative_path(preview_path):
+				return {"ok": false, "message": "Jalur preview tidak aman."}
 	return {"ok": true, "message": "OK"}
 
 func _is_valid_id(value: String) -> bool:
