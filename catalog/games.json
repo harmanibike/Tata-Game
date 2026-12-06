@@ -61,6 +61,16 @@
       "orientation": "landscape",
       "status": "planned",
       "package": null
+    },
+    {
+      "id": "tata-moto-racing",
+      "title": "Tata Moto Racing",
+      "genre": "motorcycle-racing-3d",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "playable-demo",
+      "package": "game-packs/tata-moto-racing/tata-moto-racing.tata-game"
     }
   ]
 }
