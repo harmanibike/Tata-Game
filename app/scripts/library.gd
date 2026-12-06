@@ -155,11 +155,16 @@ func _open_coin_shop() -> void:
 	shop_dialog = AcceptDialog.new()
 	shop_dialog.title = "TOKO KOIN"
 	shop_dialog.dialog_text = ""
-	shop_dialog.min_size = Vector2i(520, 430)
+	shop_dialog.min_size = Vector2i(540, 460)
 	add_child(shop_dialog)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(500, 360)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_dialog.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 10)
-	shop_dialog.add_child(content)
+	scroll.add_child(content)
 	var balance := Label.new()
 	balance.name = "WalletBalance"
 	balance.text = "DOMPET: %d KOIN" % GameManager.get_wallet_coins()
@@ -178,7 +183,7 @@ func _open_coin_shop() -> void:
 	_add_shop_item(content, "gold", "Emas Premium", 120)
 	_add_shop_item(content, "purple", "Ungu Royal", 150)
 	var character_header := Label.new()
-	character_header.text = "KOSTUM KARAKTER 2D"
+	character_header.text = "KOSTUM KARAKTER 2D & 3D"
 	character_header.add_theme_font_size_override("font_size", 15)
 	character_header.add_theme_color_override("font_color", ACCENT)
 	content.add_child(character_header)
@@ -187,6 +192,12 @@ func _open_coin_shop() -> void:
 	_add_character_skin_item(content, "forest", "Penjaga Hutan", 90)
 	_add_character_skin_item(content, "royal", "Ksatria Royal", 140)
 	_add_character_skin_item(content, "sunset", "Pelari Senja", 180)
+	var footer := Label.new()
+	footer.text = "Kostum yang dipakai akan terlihat pada karakter pemain 2D dan karakter pilihan di lingkungan 3D."
+	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", MUTED)
+	content.add_child(footer)
 	shop_dialog.confirmed.connect(func(): shop_dialog.queue_free())
 	shop_dialog.popup_centered()
 
