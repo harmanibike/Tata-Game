@@ -16,7 +16,8 @@
     "accelerate",
     "brake",
     "traffic_route",
-    "offline"
+    "offline",
+    "checkpoint_mission"
   ],
   "hazards": [
     {
@@ -50,5 +51,11 @@
       "x": 0,
       "z": -520
     }
-  ]
+  ],
+  "mission": {
+    "type": "pass_checkpoints",
+    "title": "Jelajahi pesisir",
+    "target": 2,
+    "reward": 25
+  }
 }
