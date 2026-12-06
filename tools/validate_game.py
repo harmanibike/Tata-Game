@@ -9,7 +9,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-ALLOWED_CONTENT_TYPES = {"2d", "3d", "hybrid"}
+ALLOWED_CONTENT_TYPES = {"2d", "3d", "hybrid", "moba"}
 ALLOWED_ORIENTATIONS = {"landscape", "portrait"}
 
 
@@ -58,7 +58,7 @@ def validate(pack_dir: Path) -> int:
         return fail("orientation must be landscape or portrait")
 
     if manifest["content_type"] not in ALLOWED_CONTENT_TYPES:
-        return fail("content_type must be 2d, 3d, or hybrid")
+        return fail("content_type must be 2d, 3d, hybrid, or moba")
 
     entry = PurePosixPath(manifest["entry_scene"])
     if entry.is_absolute() or ".." in entry.parts or not entry.parts:
