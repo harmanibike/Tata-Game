@@ -166,11 +166,12 @@ func _build_world() -> void:
 	_add_car_visual(car)
 
 	camera = Camera3D.new()
-	camera.current = true
+	camera.name = "PlayerFollowCamera"
 	camera.fov = 70.0
 	add_child(camera)
 	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
 	camera.look_at(car.global_position + Vector3(0, 1.0, -3.5), Vector3.UP)
+	camera.make_current()
 
 
 func _get_equipped_character_outfit_3d() -> Color:
