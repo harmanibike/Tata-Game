@@ -11,6 +11,8 @@ var game_title := "CITY DRIVER 3D"
 var motorcycle_mode := false
 var motorcycle_visual: Node3D
 var road_width := 12.0
+var race_position_label: Label
+var race_elapsed := 0.0
 var finished := false
 var car: CharacterBody3D
 var camera: Camera3D
@@ -117,6 +119,8 @@ func _build_world() -> void:
 	rng.seed = int(game_data.get("city_seed", 2026))
 	var world_type := str(game_data.get("world", "low_poly_city"))
 	if world_type == "race_circuit":
+		_add_race_gate(-18.0, false)
+		_add_race_gate(-road_length + 10.0, true)
 		for z in range(-32, -int(road_length), -42):
 			for side in [-1.0, 1.0]:
 				_add_box(Vector3(float(side) * 9.0, 0.28, float(z)), Vector3(3.0, 0.55, 18.0), Color("#e7eaf0"), false)
@@ -218,6 +222,54 @@ func _get_equipped_car_paint() -> Color:
 			return Color("#9b68df")
 		_:
 			return Color("#e34f4f")
+
+func _add_race_gate(z_position: float, finish_line: bool) -> void:
+	var gate := Node3D.new()
+	gate.position = Vector3(0.0, 0.0, z_position)
+	add_child(gate)
+	var frame_material := _material(Color("#dce4ec"))
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.42, 5.0, 0.42)
+		post.mesh = post_mesh
+		post.position = Vector3(float(side) * (road_width * 0.5 - 0.35), 2.5, 0.0)
+		post.material_override = frame_material
+		gate.add_child(post)
+	var beam := MeshInstance3D.new()
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(road_width, 0.62, 0.5)
+	beam.mesh = beam_mesh
+	beam.position = Vector3(0.0, 4.7, 0.0)
+	beam.material_override = _material(Color("#e84d54") if finish_line else Color("#287fc0"))
+	gate.add_child(beam)
+	if finish_line:
+		for tile in range(14):
+			var stripe := MeshInstance3D.new()
+			var stripe_mesh := BoxMesh.new()
+			stripe_mesh.size = Vector3(road_width / 14.0, 0.035, 1.8)
+			stripe.mesh = stripe_mesh
+			stripe.position = Vector3(-road_width * 0.5 + road_width / 28.0 + float(tile) * road_width / 14.0, 0.015, 0.0)
+			stripe.material_override = _material(Color("#ffffff") if tile % 2 == 0 else Color("#252a31"))
+			gate.add_child(stripe)
+	var sign := Label3D.new()
+	sign.text = "FINISH" if finish_line else "START"
+	sign.font_size = 64
+	sign.position = Vector3(0.0, 5.5, 0.0)
+	sign.modulate = Color("#fff4d6")
+	gate.add_child(sign)
+
+func _update_race_hud() -> void:
+	if race_position_label == null:
+		return
+	var position := 1
+	for racer in get_tree().get_nodes_in_group("ai_racers"):
+		if is_instance_valid(racer) and racer.global_position.z < car.global_position.z:
+			position += 1
+	var minutes := int(race_elapsed / 60.0)
+	var seconds := int(fmod(race_elapsed, 60.0))
+	race_position_label.text = "POSISI %d/5  •  WAKTU %02d:%02d" % [position, minutes, seconds]
+	race_position_label.add_theme_color_override("font_color", Color("#7df0bd") if position == 1 else Color("#ffffff"))
 
 func _add_motorcycle_visual(parent: Node3D, paint: Color, with_rider: bool) -> Node3D:
 	var bike := Node3D.new()
@@ -518,6 +570,13 @@ func _build_hud() -> void:
 	route_status_label.add_theme_font_size_override("font_size", 17)
 	route_status_label.add_theme_color_override("font_color", Color("#ffe0a3"))
 	root.add_child(route_status_label)
+	if motorcycle_mode:
+		race_position_label = Label.new()
+		race_position_label.position = Vector2(30, 116)
+		race_position_label.text = "POSISI 5/5  •  WAKTU 00:00"
+		race_position_label.add_theme_font_size_override("font_size", 20)
+		race_position_label.add_theme_color_override("font_color", Color("#ffffff"))
+		root.add_child(race_position_label)
 
 	var viewport_size := get_viewport_rect().size
 	var control_size := clampf(viewport_size.y * 0.15, 76.0, 112.0)
@@ -654,6 +713,8 @@ func _refresh_touch_controls() -> void:
 func _physics_process(delta: float) -> void:
 	if car == null or finished:
 		return
+	if motorcycle_mode and (throttle or braking or steer_left or steer_right or absf(speed) > 0.5):
+		race_elapsed += delta
 	var accelerating := throttle or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 	var slowing := braking or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 	var steer := float(steer_right or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(steer_left or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
@@ -691,6 +752,8 @@ func _physics_process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(camera_target, minf(1.0, delta * 4.0))
 	camera.look_at(car.global_position + (Vector3(0, 1.0, -4.0) if motorcycle_mode else Vector3(0, 1.0, -4.0)), Vector3.UP)
 	speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+	if motorcycle_mode:
+		_update_race_hud()
 
 func _finish_level(success: bool = true) -> void:
 	if finished:
@@ -766,7 +829,7 @@ func _update_quality_label() -> void:
 func _process(delta: float) -> void:
 	if car != null and speed_label != null:
 		speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
-	if motorcycle_mode:
+	if motorcycle_mode and not finished:
 		_update_ai_racers(delta)
 	_animate_3d_characters(delta)
 
