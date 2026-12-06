@@ -1,0 +1,13 @@
+{
+  "arena": "Three Lane Valley",
+  "mode": "single_player",
+  "teams": {
+    "player_team": "blue",
+    "enemy_team": "red",
+    "all_units_ai_except_player": true
+  },
+  "lanes": 3,
+  "hero_roles": ["fighter", "tank", "mage", "assassin", "marksman"],
+  "win_condition": "destroy_enemy_base",
+  "lose_condition": "destroy_ally_base"
+}
