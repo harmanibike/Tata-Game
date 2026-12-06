@@ -68,6 +68,28 @@ def validate(pack_dir: Path) -> int:
     if root not in entry_file.parents or not entry_file.is_file():
         return fail("entry_scene does not exist inside the package")
 
+    image_extensions = {".png", ".jpg", ".jpeg", ".webp"}
+    media_paths: list[str] = []
+    if "banner" in manifest and manifest["banner"]:
+        if not isinstance(manifest["banner"], str):
+            return fail("banner must be a package-relative image path")
+        media_paths.append(manifest["banner"])
+    if "previews" in manifest:
+        if not isinstance(manifest["previews"], list) or len(manifest["previews"]) > 8:
+            return fail("previews must be an array of at most 8 image paths")
+        if not all(isinstance(item, str) for item in manifest["previews"]):
+            return fail("every preview path must be a string")
+        media_paths.extend(manifest["previews"])
+    for media_path in media_paths:
+        media = PurePosixPath(media_path)
+        if media.is_absolute() or ".." in media.parts or not media.parts:
+            return fail(f"unsafe image path: {media_path}")
+        if media.suffix.lower() not in image_extensions:
+            return fail(f"unsupported image format: {media_path}")
+        media_file = (root / Path(*media.parts)).resolve()
+        if root not in media_file.parents or not media_file.is_file():
+            return fail(f"image does not exist inside package: {media_path}")
+
     for item in root.rglob("*"):
         if item.is_symlink():
             return fail(f"symbolic links are not allowed: {item.relative_to(root)}")
