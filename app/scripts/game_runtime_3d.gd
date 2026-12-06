@@ -26,6 +26,11 @@ var checkpoint_z := 8.0
 var checkpoint_x := 0.0
 var crashes_remaining := 3
 var route_status_label: Label
+var mission_target := 0
+var mission_progress := 0
+var mission_reward := 0
+var mission_complete := false
+var mission_title := ""
 
 func _ready() -> void:
 	_load_game()
@@ -62,6 +67,11 @@ func _load_game() -> void:
 		_show_error("Format data game tidak valid.")
 		return
 	game_data = parsed.data
+	var mission: Dictionary = game_data.get("mission", {})
+	if str(mission.get("type", "")) == "pass_checkpoints":
+		mission_target = maxi(1, int(mission.get("target", 1)))
+		mission_reward = maxi(0, int(mission.get("reward", 0)))
+		mission_title = str(mission.get("title", "Lewati checkpoint"))
 	road_length = float(game_data.get("road_length", 520.0))
 	max_speed = float(game_data.get("max_speed", 34.0))
 	quality_level = clampi(int(game_data.get("default_quality", 0)), 0, 2)
@@ -244,9 +254,11 @@ func _add_road_checkpoint(data: Dictionary) -> void:
 	checkpoint.add_to_group("route_checkpoints")
 
 func _activate_route_checkpoint(checkpoint: Node3D) -> void:
+	mission_progress += 1
+	mission_complete = mission_target > 0 and mission_progress >= mission_target
 	checkpoint_z = float(checkpoint.get_meta("checkpoint_z", checkpoint_z))
 	checkpoint_x = float(checkpoint.get_meta("checkpoint_x", 0.0))
-	route_status_label.text = "CHECKPOINT AKTIF  •  BENTURAN: %d" % crashes_remaining
+	route_status_label.text = "CHECKPOINT %d/%d  •  BENTURAN: %d" % [mission_progress, mission_target, crashes_remaining] if mission_target > 0 else "CHECKPOINT AKTIF  •  BENTURAN: %d" % crashes_remaining
 	route_status_label.add_theme_color_override("font_color", Color("#7df0bd"))
 	checkpoint.queue_free()
 
@@ -306,7 +318,7 @@ func _build_hud() -> void:
 	root.add_child(speed_label)
 	route_status_label = Label.new()
 	route_status_label.position = Vector2(30, 88)
-	route_status_label.text = "BENTURAN TERSISA: %d" % crashes_remaining
+	route_status_label.text = ("MISI: %s 0/%d  •  BENTURAN: %d" % [mission_title, mission_target, crashes_remaining]) if mission_target > 0 else "BENTURAN TERSISA: %d" % crashes_remaining
 	route_status_label.add_theme_font_size_override("font_size", 17)
 	route_status_label.add_theme_color_override("font_color", Color("#ffe0a3"))
 	root.add_child(route_status_label)
@@ -484,6 +496,8 @@ func _finish_level(success: bool = true) -> void:
 		return
 	finished = true
 	var has_next := success and GameManager.current_level_index + 1 < campaign_levels.size()
+	if success and mission_complete and mission_reward > 0:
+		GameManager.claim_level_reward(GameManager.current_game_id, GameManager.current_level_index, mission_reward)
 	if success:
 		GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
 	var layer := CanvasLayer.new()
@@ -500,7 +514,8 @@ func _finish_level(success: bool = true) -> void:
 	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 	var label := Label.new()
-	label.text = ("LEVEL %d SELESAI!\nRute berikutnya lebih menantang." % (GameManager.current_level_index + 1)) if has_next else "KAMPANYE CITY DRIVER SELESAI!\nSemua rute berhasil ditaklukkan."
+	var mission_result := "\nMISI SELESAI! +%d KOIN" % mission_reward if mission_complete and mission_reward > 0 else ("\nMisi belum selesai: %d/%d checkpoint" % [mission_progress, mission_target] if mission_target > 0 else "")
+	label.text = (("LEVEL %d SELESAI!\nRute berikutnya lebih menantang." % (GameManager.current_level_index + 1)) if has_next else "KAMPANYE CITY DRIVER SELESAI!\nSemua rute berhasil ditaklukkan.") + mission_result
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 27)
 	label.add_theme_color_override("font_color", Color.WHITE)
