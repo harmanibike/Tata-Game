@@ -227,14 +227,31 @@ func _add_hazard(data: Dictionary) -> void:
 	var hazard := Area2D.new()
 	var width := float(data.get("w", 72.0))
 	var height := float(data.get("h", 24.0))
-	hazard.position = Vector2(float(data.get("x", 0.0)) + width * 0.5, float(data.get("y", 0.0)) + height * 0.5)
+	var hazard_x := float(data.get("x", 0.0))
+	var hazard_y := float(data.get("y", 0.0))
+	hazard.position = Vector2(hazard_x + width * 0.5, hazard_y + height * 0.5)
 	hazard.add_to_group("hazards")
 	add_child(hazard)
+
+	# Area damage dibuat sedikit lebih kecil dari gambar duri agar pemain
+	# tidak terkena sebelum benar-benar menyentuh bagian berbahaya.
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(width, height)
+	shape.size = Vector2(width * 0.82, height * 0.68)
 	collision.shape = shape
+	collision.position.y = height * 0.12
 	hazard.add_child(collision)
+
+	# Alas merah gelap dan duri merah-oranye dengan ujung kuning agar jelas.
+	var base := Polygon2D.new()
+	base.polygon = PackedVector2Array([
+		Vector2(-width * 0.5, height * 0.5),
+		Vector2(width * 0.5, height * 0.5),
+		Vector2(width * 0.5, height * 0.18),
+		Vector2(-width * 0.5, height * 0.18)
+	])
+	base.color = Color("#632f39")
+	hazard.add_child(base)
 	var spikes := Polygon2D.new()
 	var points := PackedVector2Array()
 	var count := maxi(2, int(width / 24.0))
@@ -245,8 +262,37 @@ func _add_hazard(data: Dictionary) -> void:
 		points.append(Vector2((left + right) * 0.5, -height * 0.5))
 		points.append(Vector2(right, height * 0.5))
 	spikes.polygon = points
-	spikes.color = Color("#f36b65")
+	spikes.color = Color("#ff765e")
 	hazard.add_child(spikes)
+
+	# Papan peringatan ditempatkan sebelum jebakan, terlihat dari arah datang.
+	var warning := Node2D.new()
+	warning.position = Vector2(hazard_x - 46.0, hazard_y - 48.0)
+	add_child(warning)
+	var sign := Polygon2D.new()
+	sign.polygon = PackedVector2Array([
+		Vector2(0, -25), Vector2(25, 18), Vector2(-25, 18)
+	])
+	sign.color = Color("#ffd34e")
+	warning.add_child(sign)
+	var sign_inner := Polygon2D.new()
+	sign_inner.polygon = PackedVector2Array([
+		Vector2(0, -17), Vector2(17, 12), Vector2(-17, 12)
+	])
+	sign_inner.color = Color("#392f20")
+	warning.add_child(sign_inner)
+	var exclamation := Label.new()
+	exclamation.text = "!"
+	exclamation.position = Vector2(-7, -16)
+	exclamation.add_theme_font_size_override("font_size", 25)
+	exclamation.add_theme_color_override("font_color", Color("#fff2b0"))
+	warning.add_child(exclamation)
+	var warning_text := Label.new()
+	warning_text.text = "AWAS! JEBakan"
+	warning_text.position = Vector2(-62, -58)
+	warning_text.add_theme_font_size_override("font_size", 14)
+	warning_text.add_theme_color_override("font_color", Color("#ffe18a"))
+	warning.add_child(warning_text)
 	hazard.body_entered.connect(_on_hazard_entered)
 
 func _on_hazard_entered(body: Node2D) -> void:
