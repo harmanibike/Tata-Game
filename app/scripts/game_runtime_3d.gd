@@ -136,9 +136,13 @@ func _build_world() -> void:
 	# Reusable full-body characters from the shared Asset Library.
 	var skin_tones: Array[Color] = [Color("#d9a078"), Color("#8b5e45"), Color("#efc6a2")]
 	var outfits: Array[Color] = [Color("#3976b8"), Color("#b94c4c"), Color("#477b58")]
+	var selected_style := GameManager.get_equipped_character_skin()
+	var selected_outfit := _get_equipped_character_outfit_3d()
 	for index in range(6):
 		var side := -1.0 if index % 2 == 0 else 1.0
-		var pedestrian := AssetLibrary.create_humanoid_3d(self, skin_tones[index % skin_tones.size()], outfits[index % outfits.size()])
+		var pedestrian_style := selected_style if index == 0 else "default"
+		var pedestrian_outfit := selected_outfit if index == 0 else outfits[index % outfits.size()]
+		var pedestrian := AssetLibrary.create_humanoid_3d(self, skin_tones[index % skin_tones.size()], pedestrian_outfit, pedestrian_style)
 		pedestrian.position = Vector3(side * 8.5, 0.0, -48.0 - float(index) * 62.0)
 
 	var roadside_dog := AssetLibrary.create_animal_3d(self, Color("#b77a45"))
@@ -167,6 +171,19 @@ func _build_world() -> void:
 	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
 	camera.look_at(car.global_position + Vector3(0, 1.0, -3.5), Vector3.UP)
 
+
+func _get_equipped_character_outfit_3d() -> Color:
+	match GameManager.get_equipped_character_skin():
+		"ocean":
+			return Color("#2588bd")
+		"forest":
+			return Color("#36865a")
+		"royal":
+			return Color("#7651a8")
+		"sunset":
+			return Color("#d87943")
+		_:
+			return Color("#3976b8")
 
 func _get_equipped_car_paint() -> Color:
 	match GameManager.get_equipped_car_color():
