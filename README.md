@@ -82,3 +82,8 @@ The 3D runtime is an early prototype. A shared Asset Library now provides reusab
 ## Multi-level campaigns
 
 The 2D Pixel Hero and 3D City Driver sample packs now define three ordered stages/routes each. The shared runtimes display the current stage, advance after completing a level, offer retry after failure, and show a campaign-complete screen at the end. Pack authors can add up to 100 level entries through the manifest `levels` array; older single-scene packs remain supported.
+
+
+## Tata Moto Racing
+
+A new standalone 3D motorcycle racing pack, `game-packs/tata-moto-racing`, uses the shared 3D runtime with a rear follow camera, procedural sport motorcycle and rider, rider lean while steering, touch acceleration/braking/steering, AI racers, and three championship circuits. The pack is data-only and distributed as `.tata-game`; the runtime update is part of Tata Game Core and requires an updated APK to support the motorcycle vehicle mode. The pack is built by the project validation workflow.
