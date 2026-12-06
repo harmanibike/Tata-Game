@@ -643,7 +643,7 @@ func _build_hud() -> void:
 	startup_status_label.add_theme_color_override("font_color", Color("#b9e8ff"))
 	root.add_child(startup_status_label)
 
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	var control_size := clampf(viewport_size.y * 0.15, 76.0, 112.0)
 
 	var back := Button.new()
@@ -745,7 +745,7 @@ func _set_control(action: String, pressed: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			var screen := get_viewport_rect().size
+			var screen := get_viewport().get_visible_rect().size
 			var point: Vector2 = event.position
 			var action := ""
 			if point.y >= screen.y * 0.64:
