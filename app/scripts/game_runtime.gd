@@ -97,7 +97,7 @@ func _build_level() -> void:
 	collision.shape = shape
 	player.add_child(collision)
 
-	AssetLibrary.create_humanoid_2d(player)
+	AssetLibrary.create_humanoid_2d(player, Color("#d9a078"), _get_equipped_character_outfit())
 
 	var camera := Camera2D.new()
 	camera.position_smoothing_enabled = true
@@ -120,6 +120,20 @@ func _build_level() -> void:
 	total_coins = game_data.get("coins", []).size()
 	_build_hud()
 	queue_redraw()
+
+
+func _get_equipped_character_outfit() -> Color:
+	match GameManager.get_equipped_character_skin():
+		"ocean":
+			return Color("#2588ff")
+		"forest":
+			return Color("#36a66a")
+		"royal":
+			return Color("#9561d8")
+		"sunset":
+			return Color("#e77c45")
+		_:
+			return Color("#3976b8")
 
 func _add_platform(data: Dictionary) -> void:
 	var width := float(data.get("w", 120))
