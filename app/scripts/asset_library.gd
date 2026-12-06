@@ -41,7 +41,7 @@ static func create_monster_2d(parent: Node, body_color: Color = Color("#8c5bc4")
 	_add_polygon(root, [Vector2(14, 3), Vector2(25, 9), Vector2(30, 5), Vector2(26, 15), Vector2(17, 13)], body_color)
 	return root
 
-static func create_humanoid_3d(parent: Node3D, skin: Color = Color("#d9a078"), outfit: Color = Color("#3976b8")) -> Node3D:
+static func create_humanoid_3d(parent: Node3D, skin: Color = Color("#d9a078"), outfit: Color = Color("#3976b8"), style: String = "default") -> Node3D:
 	var root := Node3D.new()
 	root.name = "HumanoidCharacter"
 	parent.add_child(root)
@@ -58,6 +58,22 @@ static func create_humanoid_3d(parent: Node3D, skin: Color = Color("#d9a078"), o
 	_add_box_mesh(root, Vector3(0.15, 0.08, -0.07), Vector3(0.22, 0.13, 0.38), Color("#202633"))
 	_add_sphere(root, Vector3(-0.085, 1.84, -0.19), Vector3(0.035, 0.045, 0.025), Color("#202633"))
 	_add_sphere(root, Vector3(0.085, 1.84, -0.19), Vector3(0.035, 0.045, 0.025), Color("#202633"))
+	# Distinct silhouette accessories for selectable 3D character outfits.
+	match style:
+		"ocean":
+			_add_box_mesh(root, Vector3(0, 1.2, 0.31), Vector3(0.42, 0.48, 0.2), Color("#174b79"))
+			_add_box_mesh(root, Vector3(0, 1.61, 0.02), Vector3(0.52, 0.12, 0.48), Color("#e9f5ff"))
+		"forest":
+			_add_sphere(root, Vector3(0, 2.12, 0), Vector3(0.31, 0.11, 0.29), Color("#285c3c"))
+			_add_box_mesh(root, Vector3(0, 1.17, 0.19), Vector3(0.48, 0.42, 0.18), Color("#6d5434"))
+		"royal":
+			_add_box_mesh(root, Vector3(0, 2.12, 0), Vector3(0.34, 0.13, 0.28), Color("#e2b94f"))
+			_add_sphere(root, Vector3(0, 2.23, -0.01), Vector3(0.07, 0.12, 0.07), Color("#b84f69"))
+			_add_box_mesh(root, Vector3(-0.43, 1.48, 0), Vector3(0.16, 0.36, 0.24), Color("#d9b65d"))
+			_add_box_mesh(root, Vector3(0.43, 1.48, 0), Vector3(0.16, 0.36, 0.24), Color("#d9b65d"))
+		"sunset":
+			_add_box_mesh(root, Vector3(0, 2.08, 0), Vector3(0.42, 0.09, 0.28), Color("#f0a04b"))
+			_add_box_mesh(root, Vector3(0, 1.95, -0.23), Vector3(0.42, 0.07, 0.08), Color("#8e3f37"))
 	return root
 
 static func create_animal_3d(parent: Node3D, fur: Color = Color("#b77a45")) -> Node3D:
