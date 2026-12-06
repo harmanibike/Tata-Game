@@ -494,10 +494,11 @@ func _physics_process(delta: float) -> void:
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	_update_projectiles(delta)
 	var direction := 0.0
-	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A) or touch_left:
-		direction -= 1.0
-	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D) or touch_right:
-		direction += 1.0
+	if control_actions.has("move"):
+		if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A) or touch_left:
+			direction -= 1.0
+		if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D) or touch_right:
+			direction += 1.0
 	if direction != 0.0:
 		facing_direction = signf(direction)
 	var target_speed := direction * MOVE_SPEED
