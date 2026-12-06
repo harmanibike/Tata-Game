@@ -85,8 +85,18 @@ func _load_game() -> void:
 	road_width = float(game_data.get("road_width", 12.0))
 	max_speed = float(game_data.get("max_speed", 34.0))
 	quality_level = clampi(int(game_data.get("default_quality", 0)), 0, 2)
-	_build_world()
+	# Build the HUD first so a rendering/setup failure never leaves a completely
+	# blank screen; the player can still see the exit control and status text.
 	_build_hud()
+	_build_world()
+	if car == null or camera == null or not is_instance_valid(camera):
+		_show_error("Dunia 3D gagal disiapkan. Kembali ke koleksi lalu coba lagi.")
+		return
+	camera.near = 0.05
+	camera.far = 2000.0
+	camera.make_current()
+	if not camera.is_current():
+		_show_error("Kamera 3D tidak aktif. Periksa kompatibilitas grafis perangkat.")
 
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
