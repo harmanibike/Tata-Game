@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "id": "tata-moto-racing",
+  "title": "Tata Moto Racing",
+  "version": "0.1.0",
+  "engine_compatibility": "tata-game-core>=0.3.0",
+  "entry_scene": "game.json",
+  "orientation": "landscape",
+  "content_type": "3d",
+  "description": "Balap motor 3D bergaya sirkuit profesional. Kendalikan motor, salip pembalap AI, dan taklukkan tiga seri kejuaraan.",
+  "controls": "Joystick kiri/kanan untuk mengarahkan motor, GAS untuk mempercepat, REM untuk memperlambat.",
+  "levels": [
+    {"id":"sunset-circuit","title":"Seri 1 — Sunset Circuit","scene":"game.json"},
+    {"id":"coastal-grand-prix","title":"Seri 2 — Coastal Grand Prix","scene":"levels/race-02.json"},
+    {"id":"mountain-challenge","title":"Seri 3 — Mountain Challenge","scene":"levels/race-03.json"}
+  ]
+}
