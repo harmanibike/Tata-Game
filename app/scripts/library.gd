@@ -325,18 +325,16 @@ func _add_game_row(game: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 14)
 	panel.add_child(row)
 
-	var cover := PanelContainer.new()
-	cover.custom_minimum_size = Vector2(68, 68)
-	var cover_style := _panel_style(PANEL_LIGHT, 12)
-	cover.add_theme_stylebox_override("panel", cover_style)
+	var cover := TextureRect.new()
+	cover.custom_minimum_size = Vector2(148, 82)
+	cover.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cover.texture = _load_pack_image(game, str(game.get("banner", "")))
+	if cover.texture == null:
+		var fallback := _panel_style(PANEL_LIGHT, 12)
+		cover.add_theme_stylebox_override("panel", fallback)
 	row.add_child(cover)
-	var cover_label := Label.new()
-	cover_label.text = "▶"
-	cover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cover_label.add_theme_font_size_override("font_size", 25)
-	cover_label.add_theme_color_override("font_color", ACCENT)
-	cover.add_child(cover_label)
 
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -365,12 +363,21 @@ func _add_game_row(game: Dictionary) -> void:
 	state.add_theme_color_override("font_color", ACCENT)
 	row.add_child(state)
 
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 6)
+	row.add_child(actions)
+	var detail_button := Button.new()
+	detail_button.text = "INFO"
+	detail_button.custom_minimum_size = Vector2(88, 36)
+	_style_button(detail_button, PANEL_LIGHT, MAIN)
+	detail_button.pressed.connect(func(): _open_game_details(game))
+	actions.add_child(detail_button)
 	var play := Button.new()
 	play.text = "MAIN  ▶"
 	play.custom_minimum_size = Vector2(104, 42)
 	_style_button(play, ACCENT, BG)
 	play.pressed.connect(func(): _open_level_picker(game, play))
-	row.add_child(play)
+	actions.add_child(play)
 
 	var remove := Button.new()
 	remove.text = "HAPUS"
@@ -382,6 +389,90 @@ func _add_game_row(game: Dictionary) -> void:
 		confirm_dialog.popup_centered()
 	)
 	row.add_child(remove)
+
+
+func _load_pack_image(game: Dictionary, relative_path: String) -> Texture2D:
+	if relative_path.is_empty():
+		return null
+	var game_id := str(game.get("id", ""))
+	var full_path := "user://games".path_join(game_id).path_join(relative_path)
+	if not FileAccess.file_exists(full_path):
+		return null
+	var image := Image.new()
+	if image.load(full_path) != OK:
+		return null
+	return ImageTexture.create_from_image(image)
+
+
+func _open_game_details(game: Dictionary) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = str(game.get("title", "Detail Game"))
+	dialog.dialog_text = ""
+	dialog.min_size = Vector2i(620, 560)
+	add_child(dialog)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 450)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
+	var banner := TextureRect.new()
+	banner.custom_minimum_size = Vector2(560, 190)
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner.texture = _load_pack_image(game, str(game.get("banner", "")))
+	if banner.texture != null:
+		content.add_child(banner)
+	var title := Label.new()
+	title.text = str(game.get("title", "Game"))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", MAIN)
+	content.add_child(title)
+	var meta := Label.new()
+	meta.text = "%s  •  %s  •  v%s" % [str(game.get("genre", game.get("content_type", "Game"))).to_upper(), str(game.get("content_type", "2D")).to_upper(), str(game.get("version", "1.0"))]
+	meta.add_theme_color_override("font_color", ACCENT)
+	meta.add_theme_font_size_override("font_size", 12)
+	content.add_child(meta)
+	var description := Label.new()
+	description.text = str(game.get("description", "Belum ada keterangan game."))
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_color_override("font_color", MAIN)
+	content.add_child(description)
+	var levels: Array = game.get("levels", [])
+	var level_info := Label.new()
+	level_info.text = "JUMLAH LEVEL: %d" % levels.size() if not levels.is_empty() else "MODE: %s" % str(game.get("content_type", "2D")).to_upper()
+	level_info.add_theme_color_override("font_color", MUTED)
+	content.add_child(level_info)
+	var controls := str(game.get("controls", ""))
+	if not controls.is_empty():
+		var control_label := Label.new()
+		control_label.text = "KONTROL: " + controls
+		control_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		control_label.add_theme_color_override("font_color", MUTED)
+		content.add_child(control_label)
+	var previews: Array = game.get("previews", [])
+	if not previews.is_empty():
+		var preview_title := Label.new()
+		preview_title.text = "SCREENSHOT / PREVIEW GAME"
+		preview_title.add_theme_color_override("font_color", ACCENT)
+		content.add_child(preview_title)
+		for preview_path in previews:
+			var texture := _load_pack_image(game, str(preview_path))
+			if texture == null:
+				continue
+			var preview := TextureRect.new()
+			preview.custom_minimum_size = Vector2(540, 220)
+			preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			preview.texture = texture
+			content.add_child(preview)
+	dialog.confirmed.connect(func(): dialog.queue_free())
+	dialog.canceled.connect(func(): dialog.queue_free())
+	dialog.popup_centered()
 
 
 func _open_level_picker(game: Dictionary, _anchor: Control) -> void:
