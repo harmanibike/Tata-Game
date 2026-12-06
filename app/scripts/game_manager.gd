@@ -7,6 +7,7 @@ signal operation_finished(success: bool, message: String)
 
 const GAMES_DIR := "user://games"
 const FORMAT_VERSION := 1
+const MOBA_RUNTIME_SCENE: PackedScene = preload("res://scenes/game_center/moba_runtime.tscn")
 const MAX_PACKAGE_FILES := 2000
 const MAX_PACKAGE_BYTES := 128 * 1024 * 1024
 const ID_PATTERN := "^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -148,10 +149,15 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 	current_game_id = game_id
 	var unlocked_level := get_unlocked_level(game_id)
 	current_level_index = unlocked_level if selected_level < 0 else clampi(selected_level, 0, unlocked_level)
-	var runtime := "res://scenes/game_center/moba_runtime.tscn" if content_type == "moba" else ("res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn")
-	var error := get_tree().change_scene_to_file(runtime)
-	if error != OK:
-		return _finish(false, "Runtime game gagal dibuka.")
+	if content_type == "moba":
+		var moba_error := get_tree().change_scene_to_packed(MOBA_RUNTIME_SCENE)
+		if moba_error != OK:
+			return _finish(false, "Runtime MOBA gagal dibuka: " + error_string(moba_error))
+		return true
+	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
+	var runtime_error := get_tree().change_scene_to_file(runtime)
+	if runtime_error != OK:
+		return _finish(false, "Runtime game gagal dibuka: " + error_string(runtime_error))
 	return true
 
 func get_unlocked_level(game_id: String) -> int:
@@ -358,7 +364,7 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 	if not ["landscape", "portrait"].has(str(manifest["orientation"])):
 		return {"ok": false, "message": "Orientasi paket tidak didukung."}
 	if not ["2d", "3d", "hybrid", "moba"].has(str(manifest["content_type"])):
-		return {"ok": false, "message": "Jenis konten harus 2d, 3d, atau hybrid."}
+		return {"ok": false, "message": "Jenis konten harus 2d, 3d, hybrid, atau moba."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
 	if manifest.has("levels"):
