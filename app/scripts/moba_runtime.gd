@@ -89,11 +89,15 @@ func _build_arena() -> void:
 	_add_health_bar(player, Color("#3bd18a"))
 
 	camera = Camera3D.new()
-	camera.current = true
+	camera.name = "MobaCamera"
 	camera.fov = 54
-	add_child(camera)
+	camera.near = 0.1
+	camera.far = 220.0
 	camera.position = Vector3(0, 48, 42)
+	add_child(camera)
 	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
+	# Activate the camera after it enters the active scene tree.
+	camera.make_current()
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -583,7 +587,20 @@ func _exit_match() -> void:
 	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
 
 func _show_error(message: String) -> void:
-	var label := Label.new()
-	label.text = message
-	label.add_theme_color_override("font_color", Color.WHITE)
-	add_child(label)
+	# Show startup errors in screen space, even if the 3D camera failed.
+	var error_layer := CanvasLayer.new()
+	error_layer.layer = 100
+	add_child(error_layer)
+	var panel := ColorRect.new()
+	panel.color = Color("#111827")
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	error_layer.add_child(panel)
+	var message_label := Label.new()
+	message_label.text = "TATA MOBA GAGAL DIMUAT\\n\\n" + message + "\\n\\nKembali ke koleksi lalu coba lagi."
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	message_label.add_theme_color_override("font_color", Color.WHITE)
+	message_label.add_theme_font_size_override("font_size", 24)
+	error_layer.add_child(message_label)
