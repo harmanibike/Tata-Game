@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "id": "tata-moba-solo",
+  "title": "Tata MOBA: Solo Arena",
+  "version": "0.1.0",
+  "engine_compatibility": "Godot 4.5",
+  "entry_scene": "moba.json",
+  "orientation": "landscape",
+  "content_type": "moba",
+  "description": "Pertarungan MOBA 3D single-player. Pemain mengendalikan satu hero, seluruh rekan dan lawan dikendalikan AI."
+}
