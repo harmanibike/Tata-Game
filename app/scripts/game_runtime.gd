@@ -45,6 +45,8 @@ var mission_reward := 0
 var mission_complete := false
 var reward_earned := 0
 var control_actions: Array = ["move", "jump"]
+var shield_active := false
+var boss_health_label: Label
 
 func _ready() -> void:
 	_load_level()
@@ -141,6 +143,10 @@ func _build_level() -> void:
 		_add_enemy(enemy)
 	for hazard in game_data.get("hazards", []):
 		_add_hazard(hazard)
+	for powerup in game_data.get("powerups", []):
+		_add_powerup(powerup)
+	if game_data.has("boss"):
+		_add_boss(game_data.get("boss", {}))
 	for checkpoint in game_data.get("checkpoints", []):
 		_add_checkpoint(checkpoint)
 	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
@@ -238,6 +244,81 @@ func _on_hazard_entered(body: Node2D) -> void:
 	if body == player and not finished:
 		_lose_life()
 
+func _add_powerup(data: Dictionary) -> void:
+	var item := Area2D.new()
+	item.position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
+	item.add_to_group("powerups")
+	item.set_meta("kind", str(data.get("kind", "shield")))
+	add_child(item)
+	var collision := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 18.0
+	collision.shape = shape
+	item.add_child(collision)
+	var visual := Polygon2D.new()
+	var points := PackedVector2Array()
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		points.append(Vector2(cos(angle), sin(angle)) * 17.0)
+	visual.polygon = points
+	visual.color = Color("#71f4e1")
+	item.add_child(visual)
+	item.body_entered.connect(_on_powerup_body_entered.bind(item))
+
+func _on_powerup_body_entered(body: Node2D, item: Area2D) -> void:
+	if body != player or not is_instance_valid(item):
+		return
+	if str(item.get_meta("kind", "shield")) == "shield":
+		shield_active = true
+		checkpoint_label.text = "SHIELD AKTIF  •  1x PERLINDUNGAN"
+		checkpoint_label.add_theme_color_override("font_color", Color("#71f4e1"))
+	item.queue_free()
+
+func _add_boss(data: Dictionary) -> void:
+	var boss := Area2D.new()
+	boss.name = "LevelBoss"
+	boss.position = Vector2(float(data.get("x", 3300)), float(data.get("y", 620)))
+	boss.set_meta("hp", int(data.get("hp", 3)))
+	boss.set_meta("left_bound", float(data.get("left", boss.position.x - 90.0)))
+	boss.set_meta("right_bound", float(data.get("right", boss.position.x + 90.0)))
+	boss.set_meta("speed", float(data.get("speed", 72.0)))
+	boss.set_meta("direction", -1.0)
+	boss.add_to_group("bosses")
+	add_child(boss)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(76, 62)
+	collision.shape = shape
+	boss.add_child(collision)
+	var body_visual := Polygon2D.new()
+	body_visual.polygon = PackedVector2Array([Vector2(-38, -25), Vector2(-25, -39), Vector2(25, -39), Vector2(38, -25), Vector2(34, 29), Vector2(-34, 29)])
+	body_visual.color = Color("#a34c83")
+	boss.add_child(body_visual)
+	for x in [-19.0, 7.0]:
+		var eye := Polygon2D.new()
+		eye.polygon = PackedVector2Array([Vector2(x, -18), Vector2(x + 12, -18), Vector2(x + 12, -6), Vector2(x, -6)])
+		eye.color = Color("#fff2a6")
+		boss.add_child(eye)
+	boss.body_entered.connect(_on_boss_body_entered.bind(boss))
+	if boss_health_label:
+		boss_health_label.text = "BOSS: %d HP" % int(boss.get_meta("hp"))
+
+func _on_boss_body_entered(body: Node2D, boss: Area2D) -> void:
+	if body != player or not is_instance_valid(boss) or finished:
+		return
+	if player.velocity.y > 70.0 and player.global_position.y < boss.global_position.y - 18.0:
+		var hp := int(boss.get_meta("hp", 3)) - 1
+		boss.set_meta("hp", hp)
+		player.velocity.y = JUMP_SPEED * 0.62
+		if hp <= 0:
+			boss.queue_free()
+			if boss_health_label:
+				boss_health_label.text = "BOSS DIKALAHKAN!"
+		elif boss_health_label:
+			boss_health_label.text = "BOSS: %d HP  •  LOMPATI LAGI!" % hp
+	else:
+		_lose_life()
+
 func _add_enemy(data: Dictionary) -> void:
 	var enemy := Area2D.new()
 	enemy.position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
@@ -295,6 +376,12 @@ func _on_checkpoint_entered(body: Node2D, checkpoint: Area2D) -> void:
 func _lose_life() -> void:
 	if finished:
 		return
+	if shield_active:
+		shield_active = false
+		checkpoint_label.text = "SHIELD PECAH! KAMU TERLINDUNGI"
+		checkpoint_label.add_theme_color_override("font_color", Color("#71f4e1"))
+		player.velocity = Vector2(0, JUMP_SPEED * 0.45)
+		return
 	lives -= 1
 	if lives <= 0:
 		_finish_level(false)
@@ -340,6 +427,13 @@ func _build_hud() -> void:
 	checkpoint_label.add_theme_font_size_override("font_size", 16)
 	checkpoint_label.add_theme_color_override("font_color", Color("#ffcc75"))
 	root.add_child(checkpoint_label)
+	if game_data.has("boss"):
+		boss_health_label = Label.new()
+		boss_health_label.position = Vector2(28, 82)
+		boss_health_label.text = "BOSS MENUNGGU DI AKHIR LEVEL"
+		boss_health_label.add_theme_font_size_override("font_size", 18)
+		boss_health_label.add_theme_color_override("font_color", Color("#ff9fba"))
+		root.add_child(boss_health_label)
 
 	var back := Button.new()
 	back.text = "KELUAR"
@@ -529,6 +623,15 @@ func _physics_process(delta: float) -> void:
 			enemy.set_meta("direction", 1.0)
 		elif enemy.position.x > float(enemy.get_meta("right_bound", enemy.position.x + 1.0)):
 			enemy.set_meta("direction", -1.0)
+	for boss in get_tree().get_nodes_in_group("bosses"):
+		if not is_instance_valid(boss):
+			continue
+		var boss_direction := float(boss.get_meta("direction", -1.0))
+		boss.position.x += boss_direction * float(boss.get_meta("speed", 72.0)) * delta
+		if boss.position.x < float(boss.get_meta("left_bound", boss.position.x - 1.0)):
+			boss.set_meta("direction", 1.0)
+		elif boss.position.x > float(boss.get_meta("right_bound", boss.position.x + 1.0)):
+			boss.set_meta("direction", -1.0)
 	if player == null or finished:
 		return
 	animation_clock += delta
@@ -580,8 +683,13 @@ func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
 	coin.queue_free()
 
 func _on_goal_entered(body: Node2D) -> void:
-	if body == player:
-		_finish_level(true)
+	if body != player:
+		return
+	if not get_tree().get_nodes_in_group("bosses").is_empty():
+		if boss_health_label:
+			boss_health_label.text = "KALAHKAN BOSS TERLEBIH DAHULU!"
+		return
+	_finish_level(true)
 
 func _finish_level(won: bool) -> void:
 	if finished:
