@@ -3,7 +3,7 @@
   "id": "tata-moto-racing",
   "title": "Tata Moto Racing",
   "version": "0.1.0",
-  "engine_compatibility": "tata-game-core>=0.3.0",
+  "engine_compatibility": "tata-game-core>=0.2.0",
   "entry_scene": "game.json",
   "orientation": "landscape",
   "content_type": "3d",
