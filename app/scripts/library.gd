@@ -14,6 +14,7 @@ var file_dialog: FileDialog
 var android_picker: AndroidDocumentPicker
 var confirm_dialog: ConfirmationDialog
 var pending_delete_id := ""
+var shop_dialog: AcceptDialog
 
 func _ready() -> void:
 	if OS.has_feature("android"):
@@ -66,6 +67,13 @@ func _build_ui() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+
+	var shop_button := Button.new()
+	shop_button.text = "★  TOKO KOIN"
+	shop_button.custom_minimum_size = Vector2(132, 44)
+	_style_button(shop_button, PANEL_LIGHT, ACCENT)
+	shop_button.pressed.connect(_open_coin_shop)
+	header.add_child(shop_button)
 
 	var import_button := Button.new()
 	import_button.text = "＋  IMPORT GAME"
@@ -139,6 +147,69 @@ func _build_ui() -> void:
 	confirm_dialog.dialog_text = "Game akan dihapus dari perangkat. Lanjutkan?"
 	confirm_dialog.confirmed.connect(_confirm_delete)
 	add_child(confirm_dialog)
+
+
+func _open_coin_shop() -> void:
+	if shop_dialog != null and is_instance_valid(shop_dialog):
+		shop_dialog.queue_free()
+	shop_dialog = AcceptDialog.new()
+	shop_dialog.title = "TOKO KOIN"
+	shop_dialog.dialog_text = ""
+	shop_dialog.min_size = Vector2i(520, 430)
+	add_child(shop_dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	shop_dialog.add_child(content)
+	var balance := Label.new()
+	balance.name = "WalletBalance"
+	balance.text = "DOMPET: %d KOIN" % GameManager.get_wallet_coins()
+	balance.add_theme_font_size_override("font_size", 19)
+	balance.add_theme_color_override("font_color", ACCENT)
+	content.add_child(balance)
+	var note := Label.new()
+	note.text = "Beli dan pasang warna mobil. Item yang sudah dibeli bisa dipakai lagi tanpa biaya."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 12)
+	note.add_theme_color_override("font_color", MUTED)
+	content.add_child(note)
+	_add_shop_item(content, "red", "Merah Sport", 0)
+	_add_shop_item(content, "blue", "Biru Elektrik", 50)
+	_add_shop_item(content, "green", "Hijau Neon", 75)
+	_add_shop_item(content, "gold", "Emas Premium", 120)
+	_add_shop_item(content, "purple", "Ungu Royal", 150)
+	shop_dialog.confirmed.connect(func(): shop_dialog.queue_free())
+	shop_dialog.popup_centered()
+
+func _add_shop_item(parent: VBoxContainer, item_id: String, item_name: String, price: int) -> void:
+	var owned := GameManager.get_owned_cosmetics()
+	var equipped := GameManager.get_equipped_car_color()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	var title := Label.new()
+	title.text = item_name
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color", MAIN)
+	row.add_child(title)
+	var button := Button.new()
+	if equipped == item_id:
+		button.text = "DIPAKAI"
+		button.disabled = true
+	elif owned.has(item_id):
+		button.text = "PAKAI"
+	else:
+		button.text = "GRATIS" if price == 0 else "%d KOIN" % price
+	button.custom_minimum_size = Vector2(116, 36)
+	_style_button(button, ACCENT if equipped != item_id else PANEL_LIGHT, BG if equipped != item_id else MUTED)
+	button.pressed.connect(func():
+		var success := GameManager.equip_cosmetic(item_id) if owned.has(item_id) else GameManager.purchase_cosmetic(item_id, price)
+		if success:
+			_open_coin_shop()
+		else:
+			button.text = "KOIN KURANG"
+			button.disabled = true
+	)
+	row.add_child(button)
 
 func _refresh_library() -> void:
 	if list_container == null:
