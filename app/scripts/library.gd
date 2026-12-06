@@ -471,7 +471,6 @@ func _open_game_details(game: Dictionary) -> void:
 			preview.texture = texture
 			content.add_child(preview)
 	dialog.confirmed.connect(func(): dialog.queue_free())
-	dialog.canceled.connect(func(): dialog.queue_free())
 	dialog.popup_centered()
 
 
