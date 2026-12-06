@@ -288,7 +288,7 @@ func _add_hazard(data: Dictionary) -> void:
 	exclamation.add_theme_color_override("font_color", Color("#fff2b0"))
 	warning.add_child(exclamation)
 	var warning_text := Label.new()
-	warning_text.text = "AWAS! JEBakan"
+	warning_text.text = "AWAS! JEBAKAN"
 	warning_text.position = Vector2(-62, -58)
 	warning_text.add_theme_font_size_override("font_size", 14)
 	warning_text.add_theme_color_override("font_color", Color("#ffe18a"))
