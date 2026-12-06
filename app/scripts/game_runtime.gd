@@ -86,9 +86,8 @@ func _load_level() -> void:
 	if str(mission.get("type", "")) == "collect_coins":
 		mission_target = clampi(int(mission.get("target", 0)), 0, 999)
 		mission_reward = clampi(int(mission.get("reward", 0)), 0, 100000)
-	_build_level()
-
 	control_actions = _resolve_control_actions(game_data, control_actions)
+	_build_level()
 
 func _resolve_control_actions(source: Dictionary, fallback: Array = ["move", "jump"]) -> Array:
 	var raw_actions: Variant = source.get("controls", fallback)
