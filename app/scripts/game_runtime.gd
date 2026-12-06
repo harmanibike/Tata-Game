@@ -225,7 +225,7 @@ func _lose_life() -> void:
 	player.velocity = Vector2.ZERO
 	jump_buffer_time = 0.0
 	coyote_time = 0.0
-	checkpoint_label.text = "NYAWA: %d" % lives
+	checkpoint_label.text = "NYAWA: %d  •  DOMPET: %d" % [lives, GameManager.get_wallet_coins()]
 	checkpoint_label.add_theme_color_override("font_color", Color("#ffcc75"))
 
 func _add_goal(data: Dictionary) -> void:
@@ -420,6 +420,8 @@ func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
 	if mission_target > 0 and score >= mission_target:
 		mission_complete = true
 	hud_score.text = "%s  •  LEVEL %d/%d  •  KOIN: %d/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1), score, total_coins]
+	if mission_target > 0:
+		checkpoint_label.text = "NYAWA: %d  •  MISI: %d/%d" % [lives, mini(score, mission_target), mission_target]
 	coin.queue_free()
 
 func _on_goal_entered(body: Node2D) -> void:
