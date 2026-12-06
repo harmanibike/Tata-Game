@@ -23,6 +23,8 @@ var wave_timer := 8.0
 var match_over := false
 var blue_base_hp := 5000.0
 var red_base_hp := 5000.0
+var blue_base_position := Vector3(0, 0, 36)
+var red_base_position := Vector3(0, 0, -36)
 var units: Array[Dictionary] = []
 var towers: Array[Dictionary] = []
 var lane_points := [-18.0, 0.0, 18.0]
@@ -236,6 +238,9 @@ func _add_sphere_to(parent: Node3D, at: Vector3, size: Vector3, color: Color) ->
 func _process(delta: float) -> void:
 	if match_over or player == null:
 		return
+	if red_base_hp <= 0: _finish_match(true)
+	elif blue_base_hp <= 0: _finish_match(false)
+	if match_over: return
 	elapsed += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	for i in range(skill_cooldowns.size()):
@@ -269,6 +274,16 @@ func _update_units(delta: float) -> void:
 		unit["attack"] = maxf(0.0, float(unit["attack"]) - delta)
 		var target := _nearest_enemy(actor.position, bool(unit["blue"]))
 		if target.is_empty():
+			var enemy_base := red_base_position if bool(unit["blue"]) else blue_base_position
+			var advance := (enemy_base - actor.position).normalized()
+			advance.y = 0
+			if actor.position.distance_to(enemy_base) > 5.0:
+				actor.position += advance * (2.0 if unit["hero"] else 1.35) * delta
+			else:
+				if float(unit["attack"]) <= 0:
+					if bool(unit["blue"]): red_base_hp = maxf(0.0, red_base_hp - 55.0)
+					else: blue_base_hp = maxf(0.0, blue_base_hp - 55.0)
+					unit["attack"] = 1.5
 			continue
 		var target_node: Node3D = target["node"]
 		var distance := actor.position.distance_to(target_node.position)
@@ -317,6 +332,8 @@ func _basic_attack() -> void:
 		target["hp"] = float(target["hp"]) - (100.0 + player_level * 18.0)
 		if float(target["hp"]) <= 0:
 			_remove_unit(target)
+	elif player.position.distance_to(red_base_position) <= 11.0:
+		red_base_hp = maxf(0.0, red_base_hp - (180.0 + player_level * 20.0))
 
 func _cast_skill(index: int) -> void:
 	if match_over or skill_cooldowns[index] > 0:
@@ -390,8 +407,31 @@ func _set_move_from_position(position: Vector2) -> void:
 	var center := Vector2(size.x * 0.22, size.y * 0.78)
 	move_vector = ((position - center) / 85.0).limit_length(1.0)
 
+func _finish_match(victory: bool) -> void:
+	if match_over: return
+	match_over = true
+	var panel := ColorRect.new()
+	panel.color = Color(0.02, 0.05, 0.1, 0.94)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(panel)
+	var result := Label.new()
+	result.text = "KEMENANGAN! BASE LAWAN HANCUR" if victory else "KALAH! BASE TIMMU HANCUR"
+	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	result.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result.add_theme_font_size_override("font_size", 30)
+	result.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(result)
+	var back := Button.new()
+	back.text = "KEMBALI KE LIBRARY"
+	back.custom_minimum_size = Vector2(260, 56)
+	back.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	back.position = Vector2(-130, -34)
+	back.pressed.connect(_exit_match)
+	panel.add_child(back)
+
 func _exit_match() -> void:
-	get_tree().change_scene_to_file("res://scenes/game_center/library.tscn")
+	get_tree().change_scene_to_file("res://scenes/library/library.tscn")
 
 func _show_error(message: String) -> void:
 	var label := Label.new()
