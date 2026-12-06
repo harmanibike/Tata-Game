@@ -30,6 +30,7 @@ var mission_target := 0
 var mission_progress := 0
 var mission_reward := 0
 var mission_complete := false
+var mission_reward_earned := 0
 var mission_title := ""
 
 func _ready() -> void:
@@ -528,7 +529,7 @@ func _finish_level(success: bool = true) -> void:
 	finished = true
 	var has_next := success and GameManager.current_level_index + 1 < campaign_levels.size()
 	if success and mission_complete and mission_reward > 0:
-		GameManager.claim_level_reward(GameManager.current_game_id, GameManager.current_level_index, mission_reward)
+		mission_reward_earned = GameManager.claim_level_reward(GameManager.current_game_id, GameManager.current_level_index, mission_reward)
 	if success:
 		GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
 	var layer := CanvasLayer.new()
@@ -545,7 +546,12 @@ func _finish_level(success: bool = true) -> void:
 	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 	var label := Label.new()
-	var mission_result := "\nMISI SELESAI! +%d KOIN" % mission_reward if mission_complete and mission_reward > 0 else ("\nMisi belum selesai: %d/%d checkpoint" % [mission_progress, mission_target] if mission_target > 0 else "")
+	var mission_result := ""
+	if mission_target > 0:
+		if mission_complete:
+			mission_result = "\nMISI SELESAI! +%d KOIN" % mission_reward_earned if mission_reward_earned > 0 else "\nMISI SELESAI! HADIAH SUDAH DIAMBIL"
+		else:
+			mission_result = "\nMisi belum selesai: %d/%d checkpoint" % [mission_progress, mission_target]
 	label.text = (("LEVEL %d SELESAI!\nRute berikutnya lebih menantang." % (GameManager.current_level_index + 1)) if has_next else "KAMPANYE CITY DRIVER SELESAI!\nSemua rute berhasil ditaklukkan.") + mission_result
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 27)
