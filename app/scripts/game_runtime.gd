@@ -1,6 +1,7 @@
 extends Node2D
 
 const AssetLibrary = preload("res://scripts/asset_library.gd")
+# Latar tiap level memakai lapisan pemandangan parallax sesuai tema level.
 
 const GRAVITY := 1450.0
 const MOVE_SPEED := 330.0
