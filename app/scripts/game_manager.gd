@@ -169,6 +169,45 @@ func save_campaign_progress(game_id: String, unlocked_level: int, completed: boo
 		file.store_string(JSON.stringify(data, "  "))
 		file.close()
 
+func get_wallet_coins() -> int:
+	var path := "user://saves/wallet.json"
+	if not FileAccess.file_exists(path):
+		return 0
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return 0
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return 0
+	return maxi(0, int(parsed.data.get("coins", 0)))
+
+func claim_level_reward(game_id: String, level_index: int, reward: int) -> int:
+	if not _is_valid_id(game_id) or reward <= 0:
+		return 0
+	var claims_path := "user://saves/reward_claims.json"
+	var claims: Dictionary = {}
+	if FileAccess.file_exists(claims_path):
+		var claims_file := FileAccess.open(claims_path, FileAccess.READ)
+		if claims_file != null:
+			var claims_json := JSON.new()
+			if claims_json.parse(claims_file.get_as_text()) == OK and claims_json.data is Dictionary:
+				claims = claims_json.data
+	var claim_id := "%s:%d" % [game_id, level_index]
+	if bool(claims.get(claim_id, false)):
+		return 0
+	claims[claim_id] = true
+	var claims_output := FileAccess.open(claims_path, FileAccess.WRITE)
+	if claims_output == null:
+		return 0
+	claims_output.store_string(JSON.stringify(claims, "  "))
+	claims_output.close()
+	var wallet_output := FileAccess.open("user://saves/wallet.json", FileAccess.WRITE)
+	if wallet_output == null:
+		return 0
+	wallet_output.store_string(JSON.stringify({"coins": get_wallet_coins() + reward}, "  "))
+	wallet_output.close()
+	return reward
+
 func remove_game(game_id: String) -> bool:
 	if not _is_valid_id(game_id):
 		return _finish(false, "ID game tidak valid.")
