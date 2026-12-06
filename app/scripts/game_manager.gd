@@ -240,6 +240,58 @@ func _save_cosmetics(owned: Array, equipped: String) -> bool:
 	file.close()
 	return true
 
+
+func get_owned_character_skins() -> Array:
+	var file := FileAccess.open("user://saves/character_skins.json", FileAccess.READ)
+	if file == null:
+		return ["default"]
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return ["default"]
+	var owned: Array = parsed.data.get("owned", ["default"])
+	if not owned.has("default"):
+		owned.append("default")
+	return owned
+
+func get_equipped_character_skin() -> String:
+	var file := FileAccess.open("user://saves/character_skins.json", FileAccess.READ)
+	if file == null:
+		return "default"
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return "default"
+	return str(parsed.data.get("equipped", "default"))
+
+func purchase_character_skin(item_id: String, price: int) -> bool:
+	var prices := {"ocean": 60, "forest": 90, "royal": 140, "sunset": 180}
+	if not prices.has(item_id) or int(prices[item_id]) != price:
+		return false
+	var owned := get_owned_character_skins()
+	if owned.has(item_id):
+		return equip_character_skin(item_id)
+	if get_wallet_coins() < price:
+		return false
+	var wallet := FileAccess.open("user://saves/wallet.json", FileAccess.WRITE)
+	if wallet == null:
+		return false
+	wallet.store_string(JSON.stringify({"coins": get_wallet_coins() - price}, "  "))
+	wallet.close()
+	owned.append(item_id)
+	return _save_character_skins(owned, item_id)
+
+func equip_character_skin(item_id: String) -> bool:
+	if not get_owned_character_skins().has(item_id):
+		return false
+	return _save_character_skins(get_owned_character_skins(), item_id)
+
+func _save_character_skins(owned: Array, equipped: String) -> bool:
+	var file := FileAccess.open("user://saves/character_skins.json", FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"owned": owned, "equipped": equipped}, "  "))
+	file.close()
+	return true
+
 func claim_level_reward(game_id: String, level_index: int, reward: int) -> int:
 	if not _is_valid_id(game_id) or reward <= 0:
 		return 0
