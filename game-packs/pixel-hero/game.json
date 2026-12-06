@@ -95,6 +95,7 @@
     "reward": 20
   },
   "theme": {
+    "scenery": "meadow",
     "background": "#9ad9ef",
     "platform": "#4b9b63",
     "coin": "#ffcf45",
