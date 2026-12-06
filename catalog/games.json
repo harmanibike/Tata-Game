@@ -39,7 +39,7 @@
       "version": "0.1.0",
       "engine": "godot-4",
       "orientation": "landscape",
-      "status": "prototype",
+      "status": "playable-demo",
       "package": "game-packs/tata-moba-solo/tata-moba-solo.tata-game"
     },
     {
