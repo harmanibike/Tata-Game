@@ -21,6 +21,9 @@ var skill_cooldowns := [0.0, 0.0, 0.0]
 var elapsed := 0.0
 var wave_timer := 8.0
 var match_over := false
+var respawn_timer := 0.0
+var player_invulnerable := 0.0
+var player_deaths := 0
 var blue_base_hp := 5000.0
 var red_base_hp := 5000.0
 var blue_base_position := Vector3(0, 0, 36)
@@ -166,7 +169,7 @@ func _add_tower(blue: bool, at: Vector3) -> void:
 	add_child(tower)
 	_add_cylinder_to(tower, Vector3(0, 1.0, 0), Vector2(0.9, 2.0), color)
 	_add_sphere_to(tower, Vector3(0, 2.25, 0), Vector3(0.65, 0.65, 0.65), Color("#f5d77d"))
-	towers.append({"node": tower, "blue": blue, "hp": 1200.0, "max_hp": 1200.0, "lane": at.x})
+	towers.append({"node": tower, "blue": blue, "hp": 1200.0, "max_hp": 1200.0, "lane": at.x, "z": at.z, "attack": 0.0})
 
 func _add_tree(at: Vector3) -> void:
 	_add_cylinder(at + Vector3(0, 1.1, 0), Vector2(0.35, 2.2), Color("#70513a"))
@@ -245,8 +248,16 @@ func _process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	for i in range(skill_cooldowns.size()):
 		skill_cooldowns[i] = maxf(0.0, skill_cooldowns[i] - delta)
+	player_invulnerable = maxf(0.0, player_invulnerable - delta)
+	if respawn_timer > 0.0:
+		respawn_timer = maxf(0.0, respawn_timer - delta)
+		if respawn_timer == 0.0:
+			player_hp = player_max_hp
+			player.position = Vector3(0, 0, 27)
+			player_invulnerable = 2.5
 	_update_player(delta)
 	_update_units(delta)
+	_update_towers(delta)
 	_update_waves(delta)
 	_update_camera(delta)
 	_update_hud()
@@ -272,6 +283,13 @@ func _update_units(delta: float) -> void:
 		if not is_instance_valid(actor):
 			continue
 		unit["attack"] = maxf(0.0, float(unit["attack"]) - delta)
+		if not bool(unit["blue"]) and player_invulnerable <= 0.0 and player != null and actor.position.distance_to(player.position) < 5.0:
+			if float(unit["attack"]) <= 0.0:
+				player_hp -= 45.0 if unit["hero"] else 22.0
+				unit["attack"] = 1.1
+				if player_hp <= 0.0:
+					_player_died()
+			continue
 		var target := _nearest_enemy(actor.position, bool(unit["blue"]))
 		if target.is_empty():
 			var enemy_base := red_base_position if bool(unit["blue"]) else blue_base_position
@@ -297,6 +315,53 @@ func _update_units(delta: float) -> void:
 			unit["attack"] = 1.25
 			if float(target["hp"]) <= 0:
 				_remove_unit(target)
+
+func _nearest_enemy_tower(at: Vector3, max_distance: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := max_distance
+	for tower in towers:
+		if bool(tower["blue"]) or not is_instance_valid(tower["node"]):
+			continue
+		var distance := at.distance_to(tower["node"].position)
+		if distance < best_distance:
+			best_distance = distance
+			best = tower
+	return best
+
+func _all_enemy_towers_destroyed() -> bool:
+	for tower in towers:
+		if not bool(tower["blue"]):
+			return false
+	return true
+
+func _update_towers(delta: float) -> void:
+	for tower in towers:
+		if not is_instance_valid(tower["node"]):
+			continue
+		tower["attack"] = maxf(0.0, float(tower["attack"]) - delta)
+		if not bool(tower["blue"]) and player != null and player_invulnerable <= 0.0 and tower["node"].position.distance_to(player.position) <= 10.0:
+			if float(tower["attack"]) <= 0.0:
+				player_hp -= 85.0
+				tower["attack"] = 1.0
+				if player_hp <= 0.0:
+					_player_died()
+			continue
+		var target := _nearest_enemy(tower["node"].position, bool(tower["blue"]))
+		if not target.is_empty() and tower["node"].position.distance_to(target["node"].position) <= 10.0 and float(tower["attack"]) <= 0.0:
+			target["hp"] = float(target["hp"]) - 65.0
+			tower["attack"] = 1.0
+			if float(target["hp"]) <= 0.0:
+				_remove_unit(target)
+
+func _player_died() -> void:
+	if respawn_timer > 0.0 or match_over:
+		return
+	player_deaths += 1
+	player_gold = maxi(0, player_gold - 50)
+	player_hp = 0.0
+	respawn_timer = 5.0
+	player.position = Vector3(0, -20, 27)
+	move_vector = Vector2.ZERO
 
 func _nearest_enemy(at: Vector3, blue_team: bool) -> Dictionary:
 	var best: Dictionary = {}
@@ -332,7 +397,17 @@ func _basic_attack() -> void:
 		target["hp"] = float(target["hp"]) - (100.0 + player_level * 18.0)
 		if float(target["hp"]) <= 0:
 			_remove_unit(target)
-	elif player.position.distance_to(red_base_position) <= 11.0:
+		return
+	var tower := _nearest_enemy_tower(player.position, 9.0)
+	if not tower.is_empty():
+		tower["hp"] = float(tower["hp"]) - (150.0 + player_level * 22.0)
+		if float(tower["hp"]) <= 0.0:
+			var tower_node: Node3D = tower["node"]
+			if is_instance_valid(tower_node): tower_node.queue_free()
+			towers.erase(tower)
+			player_gold += 100
+		return
+	if _all_enemy_towers_destroyed() and player.position.distance_to(red_base_position) <= 11.0:
 		red_base_hp = maxf(0.0, red_base_hp - (180.0 + player_level * 20.0))
 
 func _cast_skill(index: int) -> void:
@@ -346,6 +421,13 @@ func _cast_skill(index: int) -> void:
 			unit["hp"] = float(unit["hp"]) - damage
 			if float(unit["hp"]) <= 0:
 				_remove_unit(unit)
+	for tower in towers.duplicate():
+		if not bool(tower["blue"]) and is_instance_valid(tower["node"]) and player.position.distance_to(tower["node"].position) <= radius:
+			tower["hp"] = float(tower["hp"]) - damage * 0.45
+			if float(tower["hp"]) <= 0.0:
+				var tower_node: Node3D = tower["node"]
+				if is_instance_valid(tower_node): tower_node.queue_free()
+				towers.erase(tower)
 	# A short burst marker communicates skill impact.
 	_add_sphere(player.position + Vector3(0, 0.5, 0), Vector3(radius, 0.12, radius), [Color("#65dfff"), Color("#b17aff"), Color("#ffd36b")][index])
 
@@ -385,8 +467,8 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(player.position + Vector3(0, 0, -2), Vector3.UP)
 
 func _update_hud() -> void:
-	hp_label.text = "HP %d/%d  •  LV %d  •  GOLD %d" % [int(player_hp), int(player_max_hp), player_level, player_gold]
-	timer_label.text = "WAKTU %02d:%02d  •  BASE MUSUH %d%%" % [int(elapsed / 60), int(elapsed) % 60, int(red_base_hp / 50)]
+	hp_label.text = "HP %d/%d  •  LV %d  •  GOLD %d  •  MATI %d" % [int(player_hp), int(player_max_hp), player_level, player_gold, player_deaths]
+	timer_label.text = ("HIDUP LAGI %.1fs  •  " % respawn_timer if respawn_timer > 0.0 else "") + "WAKTU %02d:%02d  •  BASE MUSUH %d%%" % [int(elapsed / 60), int(elapsed) % 60, int(red_base_hp / 50)]
 	status_label.text = "SOLO ARENA  •  AI VS AI + KAMU"
 
 func _input(event: InputEvent) -> void:
