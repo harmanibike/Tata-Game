@@ -33,6 +33,10 @@ var player_start_position := Vector2.ZERO
 var checkpoint_position := Vector2.ZERO
 var lives := 3
 var checkpoint_label: Label
+var mission_target := 0
+var mission_reward := 0
+var mission_complete := false
+var reward_earned := 0
 
 func _ready() -> void:
 	_load_level()
@@ -70,6 +74,10 @@ func _load_level() -> void:
 		_show_error("Format level tidak valid.")
 		return
 	game_data = parsed.data
+	var mission: Dictionary = game_data.get("mission", {})
+	if str(mission.get("type", "")) == "collect_coins":
+		mission_target = clampi(int(mission.get("target", 0)), 0, 999)
+		mission_reward = clampi(int(mission.get("reward", 0)), 0, 100000)
 	_build_level()
 
 func _build_level() -> void:
@@ -409,6 +417,8 @@ func _on_coin_body_entered(body: Node2D, coin: Area2D) -> void:
 	if body != player or not is_instance_valid(coin):
 		return
 	score += 1
+	if mission_target > 0 and score >= mission_target:
+		mission_complete = true
 	hud_score.text = "%s  •  LEVEL %d/%d  •  KOIN: %d/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1), score, total_coins]
 	coin.queue_free()
 
@@ -423,6 +433,8 @@ func _finish_level(won: bool) -> void:
 	var has_next := won and GameManager.current_level_index + 1 < campaign_levels.size()
 	if won:
 		GameManager.save_campaign_progress(GameManager.current_game_id, GameManager.current_level_index + (1 if has_next else 0), not has_next)
+		if mission_complete and mission_reward > 0:
+			reward_earned = GameManager.claim_level_reward(GameManager.current_game_id, GameManager.current_level_index, mission_reward)
 	var panel := ColorRect.new()
 	panel.color = Color(0.04, 0.07, 0.12, 0.94)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
