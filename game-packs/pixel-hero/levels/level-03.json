@@ -199,6 +199,7 @@
     "reward": 20
   },
   "theme": {
+    "scenery": "moon_ruins",
     "background": "#172b58",
     "platform": "#456b9c",
     "coin": "#8ff5ed",
