@@ -181,6 +181,65 @@ func get_wallet_coins() -> int:
 		return 0
 	return maxi(0, int(parsed.data.get("coins", 0)))
 
+func get_owned_cosmetics() -> Array:
+	var path := "user://saves/cosmetics.json"
+	if not FileAccess.file_exists(path):
+		return ["red"]
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ["red"]
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return ["red"]
+	var owned: Array = parsed.data.get("owned", ["red"])
+	if not owned.has("red"):
+		owned.append("red")
+	return owned
+
+func get_equipped_car_color() -> String:
+	var path := "user://saves/cosmetics.json"
+	if not FileAccess.file_exists(path):
+		return "red"
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return "red"
+	var parsed := JSON.new()
+	if parsed.parse(file.get_as_text()) != OK or not parsed.data is Dictionary:
+		return "red"
+	return str(parsed.data.get("equipped", "red"))
+
+func purchase_cosmetic(item_id: String, price: int) -> bool:
+	var prices := {"blue": 50, "green": 75, "gold": 120, "purple": 150}
+	if not prices.has(item_id) or int(prices[item_id]) != price:
+		return false
+	var owned := get_owned_cosmetics()
+	if owned.has(item_id):
+		return equip_cosmetic(item_id)
+	if get_wallet_coins() < price:
+		return false
+	var wallet_path := "user://saves/wallet.json"
+	var wallet_file := FileAccess.open(wallet_path, FileAccess.WRITE)
+	if wallet_file == null:
+		return false
+	wallet_file.store_string(JSON.stringify({"coins": get_wallet_coins() - price}, "  "))
+	wallet_file.close()
+	owned.append(item_id)
+	return _save_cosmetics(owned, item_id)
+
+func equip_cosmetic(item_id: String) -> bool:
+	var owned := get_owned_cosmetics()
+	if not owned.has(item_id):
+		return false
+	return _save_cosmetics(owned, item_id)
+
+func _save_cosmetics(owned: Array, equipped: String) -> bool:
+	var file := FileAccess.open("user://saves/cosmetics.json", FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"owned": owned, "equipped": equipped}, "  "))
+	file.close()
+	return true
+
 func claim_level_reward(game_id: String, level_index: int, reward: int) -> int:
 	if not _is_valid_id(game_id) or reward <= 0:
 		return 0
@@ -195,17 +254,19 @@ func claim_level_reward(game_id: String, level_index: int, reward: int) -> int:
 	var claim_id := "%s:%d" % [game_id, level_index]
 	if bool(claims.get(claim_id, false)):
 		return 0
+	var wallet_path := "user://saves/wallet.json"
+	var new_balance := get_wallet_coins() + reward
+	var wallet_output := FileAccess.open(wallet_path, FileAccess.WRITE)
+	if wallet_output == null:
+		return 0
+	wallet_output.store_string(JSON.stringify({"coins": new_balance}, "  "))
+	wallet_output.close()
 	claims[claim_id] = true
 	var claims_output := FileAccess.open(claims_path, FileAccess.WRITE)
 	if claims_output == null:
 		return 0
 	claims_output.store_string(JSON.stringify(claims, "  "))
 	claims_output.close()
-	var wallet_output := FileAccess.open("user://saves/wallet.json", FileAccess.WRITE)
-	if wallet_output == null:
-		return 0
-	wallet_output.store_string(JSON.stringify({"coins": get_wallet_coins() + reward}, "  "))
-	wallet_output.close()
 	return reward
 
 func remove_game(game_id: String) -> bool:
