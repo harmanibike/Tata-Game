@@ -16,7 +16,8 @@
     "accelerate",
     "brake",
     "long_route",
-    "offline"
+    "offline",
+    "checkpoint_mission"
   ],
   "hazards": [
     {
@@ -61,5 +62,11 @@
       "x": 0,
       "z": -850
     }
-  ]
+  ],
+  "mission": {
+    "type": "pass_checkpoints",
+    "title": "Taklukkan pegunungan",
+    "target": 3,
+    "reward": 35
+  }
 }
