@@ -62,20 +62,41 @@ static func create_monster_2d(parent: Node, body_color: Color = Color("#8c5bc4")
 static func create_humanoid_3d(parent: Node3D, skin: Color = Color("#d9a078"), outfit: Color = Color("#3976b8"), style: String = "default") -> Node3D:
 	var root := Node3D.new()
 	root.name = "HumanoidCharacter"
+	root.add_to_group("animated_humanoids")
+	root.set_meta("animation_phase", randf() * TAU)
+	root.set_meta("walk_speed", randf_range(3.0, 4.6))
 	parent.add_child(root)
+	# Torso and head
 	_add_capsule(root, Vector3(0, 1.18, 0), 0.28, 0.72, outfit)
 	_add_sphere(root, Vector3(0, 1.82, 0), Vector3(0.23, 0.27, 0.22), skin)
 	_add_sphere(root, Vector3(0, 2.02, -0.015), Vector3(0.24, 0.12, 0.23), Color("#49352f"))
-	_add_capsule(root, Vector3(-0.39, 1.2, 0), 0.095, 0.68, outfit, Vector3(0, 0, -12))
-	_add_capsule(root, Vector3(0.39, 1.2, 0), 0.095, 0.68, outfit, Vector3(0, 0, 12))
-	_add_sphere(root, Vector3(-0.42, 0.82, 0), Vector3(0.11, 0.12, 0.11), skin)
-	_add_sphere(root, Vector3(0.42, 0.82, 0), Vector3(0.11, 0.12, 0.11), skin)
-	_add_capsule(root, Vector3(-0.15, 0.48, 0), 0.12, 0.82, Color("#26364f"))
-	_add_capsule(root, Vector3(0.15, 0.48, 0), 0.12, 0.82, Color("#26364f"))
-	_add_box_mesh(root, Vector3(-0.15, 0.08, -0.07), Vector3(0.22, 0.13, 0.38), Color("#202633"))
-	_add_box_mesh(root, Vector3(0.15, 0.08, -0.07), Vector3(0.22, 0.13, 0.38), Color("#202633"))
 	_add_sphere(root, Vector3(-0.085, 1.84, -0.19), Vector3(0.035, 0.045, 0.025), Color("#202633"))
 	_add_sphere(root, Vector3(0.085, 1.84, -0.19), Vector3(0.035, 0.045, 0.025), Color("#202633"))
+	# Pivoted limbs allow natural walking, running, jumping and fall reactions.
+	var left_arm := Node3D.new()
+	left_arm.name = "ArmLeft"
+	left_arm.position = Vector3(-0.39, 1.48, 0)
+	root.add_child(left_arm)
+	_add_capsule(left_arm, Vector3(0, -0.27, 0), 0.095, 0.62, outfit, Vector3(0, 0, -8))
+	_add_sphere(left_arm, Vector3(0, -0.58, -0.01), Vector3(0.11, 0.12, 0.11), skin)
+	var right_arm := Node3D.new()
+	right_arm.name = "ArmRight"
+	right_arm.position = Vector3(0.39, 1.48, 0)
+	root.add_child(right_arm)
+	_add_capsule(right_arm, Vector3(0, -0.27, 0), 0.095, 0.62, outfit, Vector3(0, 0, 8))
+	_add_sphere(right_arm, Vector3(0, -0.58, -0.01), Vector3(0.11, 0.12, 0.11), skin)
+	var left_leg := Node3D.new()
+	left_leg.name = "LegLeft"
+	left_leg.position = Vector3(-0.15, 0.82, 0)
+	root.add_child(left_leg)
+	_add_capsule(left_leg, Vector3(0, -0.25, 0), 0.12, 0.66, Color("#26364f"))
+	_add_box_mesh(left_leg, Vector3(0, -0.62, -0.08), Vector3(0.22, 0.13, 0.38), Color("#202633"))
+	var right_leg := Node3D.new()
+	right_leg.name = "LegRight"
+	right_leg.position = Vector3(0.15, 0.82, 0)
+	root.add_child(right_leg)
+	_add_capsule(right_leg, Vector3(0, -0.25, 0), 0.12, 0.66, Color("#26364f"))
+	_add_box_mesh(right_leg, Vector3(0, -0.62, -0.08), Vector3(0.22, 0.13, 0.38), Color("#202633"))
 	# Distinct silhouette accessories for selectable 3D character outfits.
 	match style:
 		"ocean":
