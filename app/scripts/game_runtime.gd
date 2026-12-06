@@ -102,6 +102,8 @@ func _build_level() -> void:
 	var camera := Camera2D.new()
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
+	# Geser area permainan ke atas agar karakter punya jarak dari kontrol bawah.
+	camera.offset = Vector2(0, 96)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = int(world_width)
