@@ -42,6 +42,10 @@ jobs:
           test -f game-packs/super-pixel-adventure/game.json
           test -f game-packs/city-driver-3d/manifest.json
           test -f game-packs/city-driver-3d/game.json
+          test -f game-packs/tata-moto-racing/manifest.json
+          test -f game-packs/tata-moto-racing/game.json
+          test -f game-packs/tata-moto-racing/levels/race-02.json
+          test -f game-packs/tata-moto-racing/levels/race-03.json
           grep -q 'config/name="Tata Game"' app/project.godot
           grep -q 'run/main_scene="res://scenes/boot/main.tscn"' app/project.godot
           python -m json.tool catalog/games.json > /dev/null
@@ -53,6 +57,8 @@ jobs:
           python tools/pack_game.py game-packs/super-pixel-adventure /tmp/super-pixel-adventure.tata-game
           python tools/validate_game.py game-packs/city-driver-3d
           python tools/pack_game.py game-packs/city-driver-3d /tmp/city-driver-3d.tata-game
+          python tools/validate_game.py game-packs/tata-moto-racing
+          python tools/pack_game.py game-packs/tata-moto-racing /tmp/tata-moto-racing.tata-game
           python tools/validate_game.py game-packs/tata-moba-solo
           python tools/pack_game.py game-packs/tata-moba-solo /tmp/tata-moba-solo.tata-game
           echo "Tata Game project structure and metadata are valid."
@@ -80,6 +86,14 @@ jobs:
         with:
           name: city-driver-3d-tata-game
           path: /tmp/city-driver-3d.tata-game
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Tata Moto Racing game pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tata-moto-racing-tata-game
+          path: /tmp/tata-moto-racing.tata-game
           if-no-files-found: error
           retention-days: 30
 
