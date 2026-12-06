@@ -43,6 +43,7 @@ var mission_target := 0
 var mission_reward := 0
 var mission_complete := false
 var reward_earned := 0
+var control_actions: Array = ["move", "jump"]
 
 func _ready() -> void:
 	_load_level()
@@ -61,6 +62,7 @@ func _load_level() -> void:
 	if manifest_json.parse(manifest_file.get_as_text()) != OK:
 		_show_error("Manifest game rusak.")
 		return
+	control_actions = _resolve_control_actions(manifest_json.data)
 	campaign_levels = manifest_json.data.get("levels", [])
 	var level_path := str(manifest_json.data.get("entry_scene", ""))
 	if not campaign_levels.is_empty():
@@ -85,6 +87,20 @@ func _load_level() -> void:
 		mission_target = clampi(int(mission.get("target", 0)), 0, 999)
 		mission_reward = clampi(int(mission.get("reward", 0)), 0, 100000)
 	_build_level()
+
+	control_actions = _resolve_control_actions(game_data, control_actions)
+
+func _resolve_control_actions(source: Dictionary, fallback: Array = ["move", "jump"]) -> Array:
+	var raw_actions: Variant = source.get("controls", fallback)
+	if not raw_actions is Array:
+		return fallback.duplicate()
+	var allowed := ["move", "jump", "fire"]
+	var resolved: Array = []
+	for action in raw_actions:
+		var action_name := str(action).to_lower()
+		if allowed.has(action_name) and not resolved.has(action_name):
+			resolved.append(action_name)
+	return resolved
 
 func _build_level() -> void:
 	var world_width := float(game_data.get("world_width", 2400))
@@ -299,14 +315,18 @@ func _build_hud() -> void:
 
 	var viewport_size := get_viewport_rect().size
 	var button_size := clampf(viewport_size.y * 0.145, 76.0, 112.0)
-	var left_button := _make_touch_button(root, "◀", "left")
-	_place_bottom_button(left_button, Vector2(24, -24), Vector2(button_size, button_size), false)
-	var right_button := _make_touch_button(root, "▶", "right")
-	_place_bottom_button(right_button, Vector2(24.0 + button_size + 12.0, -24), Vector2(button_size, button_size), false)
-	var fire_button := _make_touch_button(root, "TEMBAK", "fire")
-	_place_bottom_button(fire_button, Vector2(-button_size * 2.0 - 34.0, -24), Vector2(button_size * 1.35, button_size), true)
-	var jump_button := _make_touch_button(root, "LOMPAT", "jump")
-	_place_bottom_button(jump_button, Vector2(-24, -24), Vector2(button_size * 1.85, button_size), true)
+	if control_actions.has("move"):
+		var left_button := _make_touch_button(root, "◀", "left")
+		_place_bottom_button(left_button, Vector2(24, -24), Vector2(button_size, button_size), false)
+		var right_button := _make_touch_button(root, "▶", "right")
+		_place_bottom_button(right_button, Vector2(24.0 + button_size + 12.0, -24), Vector2(button_size, button_size), false)
+	if control_actions.has("fire"):
+		var fire_button := _make_touch_button(root, "TEMBAK", "fire")
+		_place_bottom_button(fire_button, Vector2(-button_size * 2.0 - 34.0, -24), Vector2(button_size * 1.35, button_size), true)
+	if control_actions.has("jump"):
+		var jump_button := _make_touch_button(root, "LOMPAT", "jump")
+		var jump_width := button_size * (1.85 if not control_actions.has("fire") else 1.25)
+		_place_bottom_button(jump_button, Vector2(-24, -24), Vector2(jump_width, button_size), true)
 
 func _place_bottom_button(button: Control, margin: Vector2, size: Vector2, from_right: bool) -> void:
 	button.anchor_top = 1.0
@@ -489,7 +509,7 @@ func _physics_process(delta: float) -> void:
 		coyote_time = COYOTE_DURATION
 	else:
 		coyote_time = maxf(0.0, coyote_time - delta)
-	if jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP):
+	if control_actions.has("jump") and (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP)):
 		jump_buffer_time = JUMP_BUFFER_DURATION
 	else:
 		jump_buffer_time = maxf(0.0, jump_buffer_time - delta)
@@ -502,7 +522,7 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	player.move_and_slide()
 	_update_hero_animation()
-	if touch_shoot or Input.is_key_pressed(KEY_F):
+	if control_actions.has("fire") and (touch_shoot or Input.is_key_pressed(KEY_F)):
 		_shoot_projectile()
 	if player.position.y > 900:
 		_lose_life()
