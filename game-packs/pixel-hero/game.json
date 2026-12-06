@@ -113,5 +113,32 @@
       "w": 72,
       "h": 24
     }
-  ]
+  ],
+  "bonus_room": {
+    "title": "Ruang Bawah Tanah",
+    "entrance_x": 1220,
+    "entrance_y": 455,
+    "room_x": 2750,
+    "room_y": 150,
+    "target": 4,
+    "reward": 35,
+    "coins": [
+      {
+        "x": 150,
+        "y": 245
+      },
+      {
+        "x": 225,
+        "y": 315
+      },
+      {
+        "x": 365,
+        "y": 210
+      },
+      {
+        "x": 465,
+        "y": 285
+      }
+    ]
+  }
 }
