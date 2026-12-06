@@ -1,6 +1,23 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/game_runtime_3d.gd" id="1_runtime"]
 
+[sub_resource type="Environment" id="Environment_runtime_fallback"]
+background_mode = 1
+background_color = Color(0.56, 0.77, 0.91, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.55
+
 [node name="GameRuntime3D" type="Node3D"]
 script = ExtResource("1_runtime")
+
+[node name="FallbackWorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_runtime_fallback")
+
+[node name="FallbackCamera3D" type="Camera3D" parent="."]
+position = Vector3(0, 5.2, 10.5)
+rotation_degrees = Vector3(-18, 0, 0)
+current = true
+near = 0.05
+far = 2000.0
