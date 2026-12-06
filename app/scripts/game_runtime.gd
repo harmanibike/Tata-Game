@@ -17,6 +17,11 @@ var game_data: Dictionary = {}
 var campaign_levels: Array = []
 var current_level_title := ""
 var player: CharacterBody2D
+var hero_visual: Node2D
+var animation_clock := 0.0
+var facing_direction := 1.0
+var shoot_cooldown := 0.0
+var touch_shoot := false
 var score := 0
 var total_coins := 0
 var touch_left := false
@@ -97,7 +102,7 @@ func _build_level() -> void:
 	collision.shape = shape
 	player.add_child(collision)
 
-	AssetLibrary.create_humanoid_2d(player, Color("#d9a078"), _get_equipped_character_outfit())
+	hero_visual = AssetLibrary.create_humanoid_2d(player, Color("#d9a078"), _get_equipped_character_outfit())
 
 	var camera := Camera2D.new()
 	camera.position_smoothing_enabled = true
@@ -297,6 +302,8 @@ func _build_hud() -> void:
 	_place_bottom_button(left_button, Vector2(24, -24), Vector2(button_size, button_size), false)
 	var right_button := _make_touch_button(root, "▶", "right")
 	_place_bottom_button(right_button, Vector2(24.0 + button_size + 12.0, -24), Vector2(button_size, button_size), false)
+	var fire_button := _make_touch_button(root, "TEMBAK", "fire")
+	_place_bottom_button(fire_button, Vector2(-button_size * 2.0 - 34.0, -24), Vector2(button_size * 1.35, button_size), true)
 	var jump_button := _make_touch_button(root, "LOMPAT", "jump")
 	_place_bottom_button(jump_button, Vector2(-24, -24), Vector2(button_size * 1.85, button_size), true)
 
@@ -326,10 +333,12 @@ func _make_touch_button(root: Control, caption: String, action: String) -> Butto
 		if action == "left": touch_left = true
 		elif action == "right": touch_right = true
 		elif action == "jump": jump_requested = true
+		elif action == "fire": touch_shoot = true
 	)
 	button.button_up.connect(func():
 		if action == "left": touch_left = false
 		elif action == "right": touch_right = false
+		elif action == "fire": touch_shoot = false
 	)
 	root.add_child(button)
 	return button
@@ -390,6 +399,62 @@ func _refresh_touch_controls() -> void:
 		if action == "left": touch_left = true
 		elif action == "right": touch_right = true
 		elif action == "jump": jump_requested = true
+		elif action == "fire": touch_shoot = true
+
+
+func _update_hero_animation() -> void:
+	if hero_visual == null or not is_instance_valid(hero_visual) or player == null:
+		return
+	var left_arm := hero_visual.get_node_or_null("LeftArm") as Node2D
+	var right_arm := hero_visual.get_node_or_null("RightArm") as Node2D
+	var left_leg := hero_visual.get_node_or_null("LeftLeg") as Node2D
+	var right_leg := hero_visual.get_node_or_null("RightLeg") as Node2D
+	var running := player.is_on_floor() and absf(player.velocity.x) > 35.0
+	var airborne := not player.is_on_floor()
+	var phase := animation_clock * (13.0 if running else 3.0)
+	var swing := sin(phase) * (0.62 if running else 0.035)
+	if left_leg: left_leg.rotation = swing if running else (0.25 if airborne else 0.0)
+	if right_leg: right_leg.rotation = -swing if running else (-0.25 if airborne else 0.0)
+	if left_arm: left_arm.rotation = -swing * 0.8 if running else (0.65 if airborne else 0.0)
+	if right_arm: right_arm.rotation = swing * 0.8 if running else (-0.65 if airborne else 0.0)
+	hero_visual.scale.y = 0.94 if airborne and player.velocity.y > 80.0 else (1.06 if airborne else 1.0)
+	hero_visual.rotation = clampf(player.velocity.y / 1800.0, -0.16, 0.22) if airborne else 0.0
+	hero_visual.scale.x = facing_direction
+
+
+func _shoot_projectile() -> void:
+	if shoot_cooldown > 0.0 or player == null or finished:
+		return
+	shoot_cooldown = 0.28
+	if hero_visual:
+		var arm := hero_visual.get_node_or_null("RightArm") as Node2D
+		if arm:
+			arm.rotation = -1.15 if facing_direction > 0.0 else 1.15
+	var shot := Node2D.new()
+	shot.name = "HeroProjectile"
+	shot.add_to_group("hero_projectiles")
+	shot.global_position = player.global_position + Vector2(25.0 * facing_direction, -20.0)
+	shot.set_meta("velocity", Vector2(760.0 * facing_direction, 0.0))
+	var glow := Polygon2D.new()
+	glow.polygon = PackedVector2Array([Vector2(-11, -4), Vector2(5, -4), Vector2(12, 0), Vector2(5, 4), Vector2(-11, 4)])
+	glow.color = Color("#fff08a")
+	shot.add_child(glow)
+	add_child(shot)
+
+
+func _update_projectiles(delta: float) -> void:
+	for shot in get_tree().get_nodes_in_group("hero_projectiles"):
+		if not is_instance_valid(shot):
+			continue
+		shot.position += shot.get_meta("velocity", Vector2.ZERO) * delta
+		var hit := false
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(enemy) and shot.global_position.distance_to(enemy.global_position) < 28.0:
+				enemy.queue_free()
+				hit = true
+				break
+		if hit or absf(shot.position.x - player.position.x) > 900.0:
+			shot.queue_free()
 
 func _physics_process(delta: float) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -403,11 +468,16 @@ func _physics_process(delta: float) -> void:
 			enemy.set_meta("direction", -1.0)
 	if player == null or finished:
 		return
+	animation_clock += delta
+	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
+	_update_projectiles(delta)
 	var direction := 0.0
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A) or touch_left:
 		direction -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D) or touch_right:
 		direction += 1.0
+	if direction != 0.0:
+		facing_direction = signf(direction)
 	var target_speed := direction * MOVE_SPEED
 	var horizontal_rate := MOVE_ACCELERATION if not is_zero_approx(direction) else MOVE_FRICTION
 	player.velocity.x = move_toward(player.velocity.x, target_speed, horizontal_rate * delta)
@@ -428,6 +498,9 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y += GRAVITY * delta
 	jump_requested = false
 	player.move_and_slide()
+	_update_hero_animation()
+	if touch_shoot or Input.is_key_pressed(KEY_F):
+		_shoot_projectile()
 	if player.position.y > 900:
 		_lose_life()
 
