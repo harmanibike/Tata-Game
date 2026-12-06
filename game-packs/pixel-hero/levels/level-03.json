@@ -261,5 +261,32 @@
     "left": 3250,
     "right": 3400,
     "speed": 78
+  },
+  "bonus_room": {
+    "title": "Kuil Tersembunyi",
+    "entrance_x": 2345,
+    "entrance_y": 465,
+    "room_x": 3850,
+    "room_y": 150,
+    "target": 4,
+    "reward": 60,
+    "coins": [
+      {
+        "x": 145,
+        "y": 250
+      },
+      {
+        "x": 230,
+        "y": 315
+      },
+      {
+        "x": 370,
+        "y": 205
+      },
+      {
+        "x": 475,
+        "y": 285
+      }
+    ]
   }
 }
