@@ -888,18 +888,90 @@ func _show_error(message: String) -> void:
 	button.pressed.connect(_exit_game)
 	add_child(button)
 
+func _process(delta: float) -> void:
+	scenery_clock += delta
+	if player != null and (absf(player.velocity.x) > 0.5 or absf(player.velocity.y) > 0.5):
+		queue_redraw()
+
 func _draw() -> void:
 	var width := float(game_data.get("world_width", 2400))
 	var bonus_room: Dictionary = game_data.get("bonus_room", {})
 	width = maxf(width, float(bonus_room.get("room_x", width)) + 760.0)
 	var height := float(game_data.get("world_height", 720))
 	draw_rect(Rect2(0, 0, width, height), world_color)
-	var sky_glow := accent_color
-	sky_glow.a = 0.16
-	draw_circle(Vector2(width * 0.78, height * 0.20), 76.0, sky_glow)
-	var ridge := Color(platform_color, 0.34)
-	for x in range(-160, int(width) + 240, 320):
-		draw_colored_polygon(PackedVector2Array([Vector2(x, height * 0.66), Vector2(x + 160, height * 0.42), Vector2(x + 320, height * 0.66)]), ridge)
-	for x in range(0, int(width), 64):
-		for y in range(0, int(height), 64):
-			draw_circle(Vector2(x + 8, y + 8), 1.5, Color("#1b2942"))
+	var style := str(game_data.get("theme", {}).get("scenery", "meadow"))
+	var travel := player.position.x if player != null else 0.0
+	var far_shift := travel * 0.16
+	var mid_shift := travel * 0.34
+	var near_shift := travel * 0.58
+	if style == "enchanted_forest":
+		_draw_forest_scenery(width, height, far_shift, mid_shift, near_shift)
+	elif style == "moon_ruins":
+		_draw_ruins_scenery(width, height, far_shift, mid_shift, near_shift)
+	else:
+		_draw_meadow_scenery(width, height, far_shift, mid_shift, near_shift)
+
+func _draw_meadow_scenery(width: float, height: float, far_shift: float, mid_shift: float, near_shift: float) -> void:
+	# Langit siang, matahari lembut, awan besar dan bukit berlapis.
+	draw_circle(Vector2(width * 0.76 - far_shift, height * 0.19), 54.0, Color("#fff3bd", 0.82))
+	for i in range(-1, int(width / 780.0) + 3):
+		var x := float(i) * 780.0 + 110.0 - far_shift
+		var cloud_y := 105.0 + float((i * 37) % 75)
+		var cloud := Color("#ffffff", 0.66)
+		draw_circle(Vector2(x, cloud_y), 27.0, cloud)
+		draw_circle(Vector2(x + 30, cloud_y - 12), 34.0, cloud)
+		draw_circle(Vector2(x + 66, cloud_y), 25.0, cloud)
+	for i in range(-1, int(width / 520.0) + 3):
+		var x := float(i) * 520.0 - far_shift
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 100, height * 0.67), Vector2(x + 145, height * 0.40), Vector2(x + 390, height * 0.67)]), Color("#83c5a0", 0.42))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 80, height * 0.74), Vector2(x + 190, height * 0.53), Vector2(x + 430, height * 0.74)]), Color("#579d78", 0.48))
+	for i in range(-1, int(width / 430.0) + 3):
+		var x := float(i) * 430.0 + 45.0 - mid_shift
+		var trunk := Color("#795b43", 0.78)
+		draw_rect(Rect2(x - 7, height * 0.48, 14, 115), trunk)
+		draw_circle(Vector2(x, height * 0.47), 39.0, Color("#347c59", 0.82))
+		draw_circle(Vector2(x - 24, height * 0.51), 25.0, Color("#4b9866", 0.86))
+		draw_circle(Vector2(x + 25, height * 0.51), 27.0, Color("#438d60", 0.86))
+	for i in range(-1, int(width / 190.0) + 3):
+		var x := float(i) * 190.0 + 20.0 - near_shift
+		draw_line(Vector2(x, height * 0.88), Vector2(x - 5, height * 0.84), Color("#c5e8a2", 0.52), 3.0)
+		draw_line(Vector2(x + 5, height * 0.89), Vector2(x + 12, height * 0.84), Color("#e5f2b2", 0.48), 2.0)
+
+func _draw_forest_scenery(width: float, height: float, far_shift: float, mid_shift: float, near_shift: float) -> void:
+	# Hutan fantasi ungu dengan pepohonan tinggi, kabut dan jamur bercahaya.
+	draw_circle(Vector2(width * 0.78 - far_shift, height * 0.20), 62.0, Color("#f4d9ff", 0.34))
+	for i in range(-1, int(width / 640.0) + 3):
+		var x := float(i) * 640.0 - far_shift
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 120, height * 0.70), Vector2(x + 170, height * 0.36), Vector2(x + 470, height * 0.70)]), Color("#8d72b2", 0.38))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 90, height * 0.76), Vector2(x + 210, height * 0.52), Vector2(x + 500, height * 0.76)]), Color("#684f91", 0.54))
+	for i in range(-1, int(width / 300.0) + 4):
+		var x := float(i) * 300.0 + 35.0 - mid_shift
+		draw_rect(Rect2(x - 13, height * 0.28, 26, height * 0.48), Color("#44385f", 0.86))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 82, height * 0.42), Vector2(x, height * 0.12), Vector2(x + 82, height * 0.42)]), Color("#5b477f", 0.9))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 67, height * 0.53), Vector2(x, height * 0.25), Vector2(x + 67, height * 0.53)]), Color("#8062a4", 0.88))
+	for i in range(-1, int(width / 230.0) + 4):
+		var x := float(i) * 230.0 + 55.0 - near_shift
+		draw_line(Vector2(x, height * 0.88), Vector2(x - 4, height * 0.81), Color("#d9b8f3", 0.62), 3.0)
+		draw_circle(Vector2(x + 18, height * 0.86), 7.0, Color("#d8a7f2", 0.72))
+		draw_circle(Vector2(x + 18, height * 0.86), 3.0, Color("#fff0c4", 0.9))
+
+func _draw_ruins_scenery(width: float, height: float, far_shift: float, mid_shift: float, near_shift: float) -> void:
+	# Langit malam, bulan, gugusan bintang, pegunungan dan reruntuhan kuno.
+	draw_circle(Vector2(width * 0.78 - far_shift, height * 0.19), 47.0, Color("#d9e9ff", 0.9))
+	draw_circle(Vector2(width * 0.80 - far_shift, height * 0.16), 43.0, world_color)
+	for i in range(22):
+		var sx := fposmod(float(i) * 173.0 + 61.0 - far_shift, width + 220.0) - 70.0
+		var sy := 45.0 + float((i * 47) % 240)
+		draw_circle(Vector2(sx, sy), 2.0 if i % 3 == 0 else 1.2, Color("#d9eaff", 0.78))
+	for i in range(-1, int(width / 560.0) + 3):
+		var x := float(i) * 560.0 - far_shift
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 120, height * 0.72), Vector2(x + 145, height * 0.35), Vector2(x + 420, height * 0.72)]), Color("#354d79", 0.72))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 70, height * 0.77), Vector2(x + 205, height * 0.51), Vector2(x + 470, height * 0.77)]), Color("#263e68", 0.82))
+	for i in range(-1, int(width / 620.0) + 3):
+		var x := float(i) * 620.0 + 150.0 - mid_shift
+		draw_rect(Rect2(x, height * 0.47, 25, height * 0.28), Color("#52668a", 0.62))
+		draw_rect(Rect2(x - 12, height * 0.44, 49, 13), Color("#8294b4", 0.7))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 15, height * 0.44), Vector2(x + 12, height * 0.34), Vector2(x + 38, height * 0.44)]), Color("#647b9f", 0.68))
+	for i in range(-1, int(width / 260.0) + 3):
+		var x := float(i) * 260.0 + 35.0 - near_shift
+		draw_line(Vector2(x, height * 0.91), Vector2(x + 7, height * 0.84), Color("#8fa7c9", 0.42), 3.0)
