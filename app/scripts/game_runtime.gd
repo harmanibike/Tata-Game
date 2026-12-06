@@ -335,26 +335,28 @@ func _make_touch_button(root: Control, caption: String, action: String) -> Butto
 func _style_control_button(button: Button, accent: bool = false, pill: bool = false) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.flat = false
-	button.add_theme_color_override("font_color", Color("#f8fbff"))
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_color", Color("#ffffff"))
+	button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+	button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
 	button.add_theme_color_override("font_outline_color", Color("#102033"))
 	button.add_theme_constant_override("outline_size", 2)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#17324d") if not accent else Color("#087fca")
-	normal.bg_color.a = 0.88
+	normal.bg_color.a = 0.34
 	normal.set_corner_radius_all(24 if pill else 48)
 	normal.set_border_width_all(2)
-	normal.border_color = Color("#8bc8ee", 0.9)
-	normal.shadow_color = Color(0, 0, 0, 0.35)
-	normal.shadow_size = 7
-	normal.shadow_offset = Vector2(0, 3)
+	normal.border_color = Color("#8bc8ee", 0.62)
+	normal.shadow_color = Color(0, 0, 0, 0.14)
+	normal.shadow_size = 3
+	normal.shadow_offset = Vector2(0, 2)
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color("#245477") if not accent else Color("#159eea")
+	hover.bg_color.a = 0.48
 	var pressed := normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = Color("#0b2034") if not accent else Color("#0565a5")
-	pressed.border_color = Color.WHITE
-	pressed.shadow_size = 2
+	pressed.bg_color.a = 0.62
+	pressed.border_color = Color("#ffffff", 0.85)
+	pressed.shadow_size = 1
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)
