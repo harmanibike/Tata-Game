@@ -64,7 +64,8 @@ static func create_humanoid_3d(parent: Node3D, skin: Color = Color("#d9a078"), o
 	root.name = "HumanoidCharacter"
 	root.add_to_group("animated_humanoids")
 	root.set_meta("animation_phase", randf() * TAU)
-	root.set_meta("walk_speed", randf_range(3.0, 4.6))
+	root.set_meta("animation_mode", "run" if randf() < 0.25 else "walk")
+	root.set_meta("walk_speed", randf_range(6.2, 7.4) if root.get_meta("animation_mode") == "run" else randf_range(3.0, 4.6))
 	parent.add_child(root)
 	# Torso and head
 	_add_capsule(root, Vector3(0, 1.18, 0), 0.28, 0.72, outfit)
