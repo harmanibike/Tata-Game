@@ -132,7 +132,7 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 		return _finish(false, "Manifest game tidak dapat dibaca.")
 	var manifest: Dictionary = manifest_result["manifest"]
 	var content_type := str(manifest.get("content_type", "2d"))
-	if content_type not in ["2d", "3d", "hybrid"]:
+	if content_type not in ["2d", "3d", "hybrid", "moba"]:
 		return _finish(false, "Jenis game tidak didukung.")
 	var data_path := game_path.path_join(str(manifest.get("entry_scene", "")))
 	if not FileAccess.file_exists(data_path):
@@ -140,7 +140,7 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 	current_game_id = game_id
 	var unlocked_level := get_unlocked_level(game_id)
 	current_level_index = unlocked_level if selected_level < 0 else clampi(selected_level, 0, unlocked_level)
-	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
+	var runtime := "res://scenes/game_center/moba_runtime.tscn" if content_type == "moba" else ("res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn")
 	var error := get_tree().change_scene_to_file(runtime)
 	if error != OK:
 		return _finish(false, "Runtime game gagal dibuka.")
@@ -349,7 +349,7 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 			return {"ok": false, "message": "Field " + field + " tidak boleh kosong."}
 	if not ["landscape", "portrait"].has(str(manifest["orientation"])):
 		return {"ok": false, "message": "Orientasi paket tidak didukung."}
-	if not ["2d", "3d", "hybrid"].has(str(manifest["content_type"])):
+	if not ["2d", "3d", "hybrid", "moba"].has(str(manifest["content_type"])):
 		return {"ok": false, "message": "Jenis konten harus 2d, 3d, atau hybrid."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
