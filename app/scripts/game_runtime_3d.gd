@@ -170,7 +170,8 @@ func _build_world() -> void:
 	camera.fov = 70.0
 	add_child(camera)
 	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
-	camera.look_at(car.global_position + Vector3(0, 1.0, -3.5), Vector3.UP)
+	# Arah pandang sedikit lebih rendah agar mobil tampak lebih tinggi dari kontrol bawah.
+	camera.look_at(car.global_position + Vector3(0, -0.5, -3.5), Vector3.UP)
 	camera.make_current()
 
 
