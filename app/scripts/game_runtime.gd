@@ -463,10 +463,16 @@ func _finish_level(won: bool) -> void:
 	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 	var message := Label.new()
+	var mission_result := ""
+	if mission_target > 0:
+		if mission_complete:
+			mission_result = "\\nMISI SELESAI! +%d KOIN" % reward_earned if reward_earned > 0 else "\\nMISI SELESAI! HADIAH SUDAH DIAMBIL"
+		else:
+			mission_result = "\\nMisi: kumpulkan %d/%d koin" % [mini(score, mission_target), mission_target]
 	if won:
-		message.text = ("LEVEL %d SELESAI!\nKoin: %d / %d\nBersiap untuk tantangan berikutnya." % [GameManager.current_level_index + 1, score, total_coins]) if has_next else ("KAMPANYE SELESAI!\nKoin terakhir: %d / %d" % [score, total_coins])
+		message.text = (("LEVEL %d SELESAI!\\nKoin: %d / %d\\nBersiap untuk tantangan berikutnya." % [GameManager.current_level_index + 1, score, total_coins]) if has_next else ("KAMPANYE SELESAI!\\nKoin terakhir: %d / %d" % [score, total_coins])) + mission_result
 	else:
-		message.text = "COBA LAGI!\nKamu terjatuh. Ulangi level ini."
+		message.text = "COBA LAGI!\\nKamu kehabisan nyawa. Ulangi level ini." + mission_result
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.add_theme_font_size_override("font_size", 27)
 	message.add_theme_color_override("font_color", Color.WHITE)
