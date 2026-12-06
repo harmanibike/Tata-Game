@@ -367,6 +367,12 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 		return {"ok": false, "message": "Jenis konten harus 2d, 3d, hybrid, atau moba."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
+	if manifest.has("controls"):
+		if not manifest["controls"] is Array or manifest["controls"].size() > 3:
+			return {"ok": false, "message": "Daftar kontrol harus berupa array maksimal 3 aksi."}
+		for action in manifest["controls"]:
+			if not ["move", "jump", "fire"].has(str(action).to_lower()):
+				return {"ok": false, "message": "Aksi kontrol tidak didukung: " + str(action)}
 	if manifest.has("levels"):
 		if not manifest["levels"] is Array or manifest["levels"].is_empty() or manifest["levels"].size() > 100:
 			return {"ok": false, "message": "Daftar level kampanye tidak valid (maksimal 100 level)."}
