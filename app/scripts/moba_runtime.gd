@@ -14,6 +14,9 @@ var player_max_hp := 1000.0
 var player_level := 1
 var player_xp := 0
 var player_gold := 300
+var attack_bonus := 0.0
+var skill_bonus := 0.0
+var armor_bonus := 0.0
 var move_vector := Vector2.ZERO
 var joystick_touch := -1
 var attack_cooldown := 0.0
@@ -118,6 +121,7 @@ func _build_hud() -> void:
 	_add_action_button("SKILL 1", Vector2(-230, -116), func(): _cast_skill(0))
 	_add_action_button("SKILL 2", Vector2(-130, -116), func(): _cast_skill(1))
 	_add_action_button("ULTI", Vector2(-30, -116), func(): _cast_skill(2))
+	_add_shop_button()
 	_update_hud()
 
 func _add_action_button(caption: String, offset: Vector2, action: Callable) -> void:
@@ -138,6 +142,55 @@ func _add_action_button(caption: String, offset: Vector2, action: Callable) -> v
 	pressed.bg_color = Color("#286b76")
 	button.add_theme_stylebox_override("pressed", pressed)
 	hud.add_child(button)
+
+func _add_shop_button() -> void:
+	var button := Button.new()
+	button.text = "TOKO ITEM"
+	button.position = Vector2(-150, 14)
+	button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	button.custom_minimum_size = Vector2(136, 48)
+	button.pressed.connect(_open_item_shop)
+	hud.add_child(button)
+
+func _open_item_shop() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "TOKO ITEM  •  GOLD %d" % player_gold
+	dialog.dialog_text = "Pilih peningkatan untuk hero. Setiap item hanya dibeli saat pertandingan."
+	dialog.ok_button_text = "TUTUP"
+	hud.add_child(dialog)
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(340, 180)
+	dialog.add_child(content)
+	_add_shop_item(content, "Pedang Baja", "Damage serangan +45", 100, 0)
+	_add_shop_item(content, "Baju Zirah", "HP maksimum +300 dan armor +12", 120, 1)
+	_add_shop_item(content, "Kristal Sihir", "Damage skill +80", 150, 2)
+	dialog.popup_centered()
+
+func _add_shop_item(parent: VBoxContainer, title: String, detail: String, price: int, kind: int) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = "%s  •  %s  •  %dG" % [title, detail, price]
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var button := Button.new()
+	button.text = "BELI"
+	button.disabled = player_gold < price
+	button.pressed.connect(func():
+		if player_gold < price: return
+		player_gold -= price
+		if kind == 0: attack_bonus += 45.0
+		elif kind == 1:
+			player_max_hp += 300.0
+			player_hp = minf(player_max_hp, player_hp + 300.0)
+			armor_bonus += 12.0
+		else: skill_bonus += 80.0
+		dialog_refresh_shop()
+	)
+	row.add_child(button)
+
+func dialog_refresh_shop() -> void:
+	_update_hud()
 
 func _spawn_initial_team() -> void:
 	_spawn_unit(true, Vector3(-18, 0, 28), true)
@@ -285,7 +338,7 @@ func _update_units(delta: float) -> void:
 		unit["attack"] = maxf(0.0, float(unit["attack"]) - delta)
 		if not bool(unit["blue"]) and player_invulnerable <= 0.0 and player != null and actor.position.distance_to(player.position) < 5.0:
 			if float(unit["attack"]) <= 0.0:
-				player_hp -= 45.0 if unit["hero"] else 22.0
+				player_hp -= maxf(8.0, (45.0 if unit["hero"] else 22.0) - armor_bonus)
 				unit["attack"] = 1.1
 				if player_hp <= 0.0:
 					_player_died()
@@ -341,7 +394,7 @@ func _update_towers(delta: float) -> void:
 		tower["attack"] = maxf(0.0, float(tower["attack"]) - delta)
 		if not bool(tower["blue"]) and player != null and player_invulnerable <= 0.0 and tower["node"].position.distance_to(player.position) <= 10.0:
 			if float(tower["attack"]) <= 0.0:
-				player_hp -= 85.0
+				player_hp -= maxf(15.0, 85.0 - armor_bonus)
 				tower["attack"] = 1.0
 				if player_hp <= 0.0:
 					_player_died()
@@ -394,7 +447,7 @@ func _basic_attack() -> void:
 	attack_cooldown = 0.65
 	var target := _nearest_enemy(player.position, true)
 	if not target.is_empty() and player.position.distance_to(target["node"].position) <= 8.0:
-		target["hp"] = float(target["hp"]) - (100.0 + player_level * 18.0)
+		target["hp"] = float(target["hp"]) - (100.0 + player_level * 18.0 + attack_bonus)
 		if float(target["hp"]) <= 0:
 			_remove_unit(target)
 		return
