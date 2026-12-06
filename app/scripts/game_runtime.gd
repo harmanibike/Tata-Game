@@ -39,7 +39,8 @@ var jump_buffer_time := 0.0
 var coyote_time := 0.0
 var player_start_position := Vector2.ZERO
 var checkpoint_position := Vector2.ZERO
-var lives := 3
+var lives := 4
+var damage_invulnerability_time := 0.0
 var checkpoint_label: Label
 var mission_target := 0
 var mission_reward := 0
@@ -481,7 +482,7 @@ func _on_checkpoint_entered(body: Node2D, checkpoint: Area2D) -> void:
 	checkpoint.queue_free()
 
 func _lose_life() -> void:
-	if finished:
+	if finished or damage_invulnerability_time > 0.0:
 		return
 	if shield_active:
 		shield_active = false
@@ -490,6 +491,7 @@ func _lose_life() -> void:
 		player.velocity = Vector2(0, JUMP_SPEED * 0.45)
 		return
 	lives -= 1
+	damage_invulnerability_time = 1.6
 	if lives <= 0:
 		_finish_level(false)
 		return
@@ -749,6 +751,9 @@ func _physics_process(delta: float) -> void:
 	if player == null or finished:
 		return
 	animation_clock += delta
+	damage_invulnerability_time = maxf(0.0, damage_invulnerability_time - delta)
+	if hero_visual and is_instance_valid(hero_visual):
+		hero_visual.modulate.a = 0.38 if damage_invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0 else 1.0
 	shoot_cooldown = maxf(0.0, shoot_cooldown - delta)
 	_update_projectiles(delta)
 	var direction := 0.0
