@@ -7,6 +7,10 @@ const SAVE_DIR := "user://saves"
 var game_data: Dictionary = {}
 var campaign_levels: Array = []
 var current_level_title := ""
+var game_title := "CITY DRIVER 3D"
+var motorcycle_mode := false
+var motorcycle_visual: Node3D
+var road_width := 12.0
 var finished := false
 var car: CharacterBody3D
 var camera: Camera3D
@@ -49,6 +53,7 @@ func _load_game() -> void:
 	if manifest_json.parse(manifest_file.get_as_text()) != OK or not manifest_json.data is Dictionary:
 		_show_error("Manifest game tidak valid.")
 		return
+	game_title = str(manifest_json.data.get("title", "TATA GAME")).to_upper()
 	campaign_levels = manifest_json.data.get("levels", [])
 	var level_path := str(manifest_json.data.get("entry_scene", ""))
 	if not campaign_levels.is_empty():
@@ -73,7 +78,9 @@ func _load_game() -> void:
 		mission_target = maxi(1, int(mission.get("target", 1)))
 		mission_reward = maxi(0, int(mission.get("reward", 0)))
 		mission_title = str(mission.get("title", "Lewati checkpoint"))
+	motorcycle_mode = str(game_data.get("vehicle_type", "")) == "motorcycle"
 	road_length = float(game_data.get("road_length", 520.0))
+	road_width = float(game_data.get("road_width", 12.0))
 	max_speed = float(game_data.get("max_speed", 34.0))
 	quality_level = clampi(int(game_data.get("default_quality", 0)), 0, 2)
 	_build_world()
@@ -98,9 +105,9 @@ func _build_world() -> void:
 	add_child(sun)
 
 	_add_box(Vector3(0, -0.7, -road_length * 0.5), Vector3(100, 1, road_length + 80), Color("#5d9b54"), true)
-	_add_box(Vector3(0, -0.12, -road_length * 0.5), Vector3(12, 0.2, road_length + 40), Color("#30343b"), false)
-	_add_box(Vector3(-6.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
-	_add_box(Vector3(6.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
+	_add_box(Vector3(0, -0.12, -road_length * 0.5), Vector3(road_width, 0.2, road_length + 40), Color("#30343b"), false)
+	_add_box(Vector3(-road_width * 0.5 + 0.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
+	_add_box(Vector3(road_width * 0.5 - 0.15, 0.0, -road_length * 0.5), Vector3(0.18, 0.12, road_length + 40), Color("#f4f0d0"), false)
 	for z in range(-10, -int(road_length), -18):
 		_add_box(Vector3(0, 0.015, float(z)), Vector3(0.16, 0.04, 7), Color("#f6d66b"), false)
 	_add_box(Vector3(-7.2, 0.7, -road_length * 0.5), Vector3(0.45, 1.4, road_length + 40), Color("#aab4bd"), true)
@@ -109,7 +116,15 @@ func _build_world() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(game_data.get("city_seed", 2026))
 	var world_type := str(game_data.get("world", "low_poly_city"))
-	if world_type == "low_poly_city":
+	if world_type == "race_circuit":
+		for z in range(-32, -int(road_length), -42):
+			for side in [-1.0, 1.0]:
+				_add_box(Vector3(float(side) * 9.0, 0.28, float(z)), Vector3(3.0, 0.55, 18.0), Color("#e7eaf0"), false)
+				_add_box(Vector3(float(side) * 9.0, 0.58, float(z)), Vector3(3.0, 0.12, 1.0), Color("#e84c55"), false)
+				_add_box(Vector3(float(side) * 15.0, 1.6, float(z)), Vector3(0.7, 3.2, 18.0), Color("#9ba9b6"), true)
+				for row in range(3):
+					_add_box(Vector3(float(side) * (17.0 + float(row) * 0.55), 2.3 + float(row) * 0.65, float(z)), Vector3(0.5, 0.18, 16.0), [Color("#df4c58"), Color("#f1bd4b"), Color("#387bc2")][row], false)
+	elif world_type == "low_poly_city":
 		for z in range(-24, -int(road_length), -24):
 			for side in [-1.0, 1.0]:
 				var width := rng.randf_range(5.0, 9.0)
@@ -154,24 +169,27 @@ func _build_world() -> void:
 		_add_road_checkpoint(checkpoint)
 
 	car = CharacterBody3D.new()
-	car.name = "PlayerCar"
+	car.name = "PlayerMotorcycle" if motorcycle_mode else "PlayerCar"
 	car.position = Vector3(0, 0.8, 8)
 	add_child(car)
 	var body_shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
-	box_shape.size = Vector3(1.65, 0.9, 3.0)
+	box_shape.size = Vector3(0.9, 1.35, 2.35) if motorcycle_mode else Vector3(1.65, 0.9, 3.0)
 	body_shape.shape = box_shape
-	body_shape.position.y = 0.35
+	body_shape.position.y = 0.45 if motorcycle_mode else 0.35
 	car.add_child(body_shape)
-	_add_car_visual(car)
+	if motorcycle_mode:
+		motorcycle_visual = _add_motorcycle_visual(car, Color("#e34f4f"), true)
+		_add_ai_racers()
+	else:
+		_add_car_visual(car)
 
 	camera = Camera3D.new()
 	camera.name = "PlayerFollowCamera"
-	camera.fov = 70.0
+	camera.fov = 74.0 if motorcycle_mode else 70.0
 	add_child(camera)
-	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
-	# Arah pandang sedikit lebih rendah agar mobil tampak lebih tinggi dari kontrol bawah.
-	camera.look_at(car.global_position + Vector3(0, -0.5, -3.5), Vector3.UP)
+	camera.global_position = car.global_position + (Vector3(0, 4.4, 8.6) if motorcycle_mode else Vector3(0, 5.2, 10.5))
+	camera.look_at(car.global_position + (Vector3(0, 1.0, -4.0) if motorcycle_mode else Vector3(0, -0.5, -3.5)), Vector3.UP)
 	camera.make_current()
 
 
@@ -200,6 +218,150 @@ func _get_equipped_car_paint() -> Color:
 			return Color("#9b68df")
 		_:
 			return Color("#e34f4f")
+
+func _add_motorcycle_visual(parent: Node3D, paint: Color, with_rider: bool) -> Node3D:
+	var bike := Node3D.new()
+	bike.name = "MotorcycleVisual"
+	parent.add_child(bike)
+	var dark := _material(Color("#20252d"))
+	var frame := _material(Color("#c5cbd2"))
+	var accent := _material(paint)
+	for z in [-1.05, 1.0]:
+		var wheel := MeshInstance3D.new()
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.43
+		wheel_mesh.bottom_radius = 0.43
+		wheel_mesh.height = 0.22
+		wheel.mesh = wheel_mesh
+		wheel.rotation_degrees.z = 90.0
+		wheel.position = Vector3(0, 0.46, z)
+		wheel.material_override = dark
+		bike.add_child(wheel)
+	var chassis := MeshInstance3D.new()
+	var chassis_mesh := BoxMesh.new()
+	chassis_mesh.size = Vector3(0.42, 0.42, 1.35)
+	chassis.mesh = chassis_mesh
+	chassis.position = Vector3(0, 0.78, 0.0)
+	chassis.material_override = frame
+	bike.add_child(chassis)
+	var tank := MeshInstance3D.new()
+	var tank_mesh := SphereMesh.new()
+	tank_mesh.radius = 0.52
+	tank_mesh.height = 0.72
+	tank.mesh = tank_mesh
+	tank.scale = Vector3(0.72, 0.72, 1.0)
+	tank.position = Vector3(0, 1.02, -0.18)
+	tank.material_override = accent
+	bike.add_child(tank)
+	var seat := MeshInstance3D.new()
+	var seat_mesh := BoxMesh.new()
+	seat_mesh.size = Vector3(0.5, 0.16, 0.72)
+	seat.mesh = seat_mesh
+	seat.position = Vector3(0, 1.13, 0.55)
+	seat.material_override = dark
+	bike.add_child(seat)
+	var front_fork := MeshInstance3D.new()
+	var fork_mesh := CylinderMesh.new()
+	fork_mesh.top_radius = 0.055
+	fork_mesh.bottom_radius = 0.055
+	fork_mesh.height = 1.0
+	front_fork.mesh = fork_mesh
+	front_fork.position = Vector3(0, 0.92, -0.78)
+	front_fork.rotation.x = deg_to_rad(-12.0)
+	front_fork.material_override = frame
+	bike.add_child(front_fork)
+	var rear_fender := MeshInstance3D.new()
+	var fender_mesh := BoxMesh.new()
+	fender_mesh.size = Vector3(0.65, 0.14, 0.6)
+	rear_fender.mesh = fender_mesh
+	rear_fender.position = Vector3(0, 0.95, 0.82)
+	rear_fender.material_override = accent
+	bike.add_child(rear_fender)
+	var handlebar := MeshInstance3D.new()
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(1.05, 0.08, 0.12)
+	handlebar.mesh = handle_mesh
+	handlebar.position = Vector3(0, 1.42, -0.73)
+	handlebar.material_override = dark
+	bike.add_child(handlebar)
+	var headlight := MeshInstance3D.new()
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.18
+	headlight.mesh = lamp_mesh
+	headlight.scale = Vector3(0.8, 0.55, 0.45)
+	headlight.position = Vector3(0, 1.18, -0.92)
+	headlight.material_override = _material(Color("#fff1bd"))
+	bike.add_child(headlight)
+	if with_rider:
+		var rider_body := MeshInstance3D.new()
+		var torso_mesh := CapsuleMesh.new()
+		torso_mesh.radius = 0.27
+		torso_mesh.height = 0.92
+		rider_body.mesh = torso_mesh
+		rider_body.position = Vector3(0, 1.82, 0.08)
+		rider_body.rotation.x = deg_to_rad(-28.0)
+		rider_body.material_override = _material(Color("#1c5ca5"))
+		bike.add_child(rider_body)
+		var helmet := MeshInstance3D.new()
+		var helmet_mesh := SphereMesh.new()
+		helmet_mesh.radius = 0.3
+		helmet.mesh = helmet_mesh
+		helmet.position = Vector3(0, 2.28, -0.3)
+		helmet.material_override = accent
+		bike.add_child(helmet)
+		var visor := MeshInstance3D.new()
+		var visor_mesh := BoxMesh.new()
+		visor_mesh.size = Vector3(0.42, 0.12, 0.08)
+		visor.mesh = visor_mesh
+		visor.position = Vector3(0, 2.29, -0.55)
+		visor.material_override = _material(Color("#17212d"))
+		bike.add_child(visor)
+		for side in [-1.0, 1.0]:
+			var arm := MeshInstance3D.new()
+			var arm_mesh := CylinderMesh.new()
+			arm_mesh.top_radius = 0.09
+			arm_mesh.bottom_radius = 0.12
+			arm_mesh.height = 0.78
+			arm.mesh = arm_mesh
+			arm.position = Vector3(float(side) * 0.28, 1.7, -0.43)
+			arm.rotation.x = deg_to_rad(-42.0)
+			arm.rotation.z = deg_to_rad(float(side) * -24.0)
+			arm.material_override = rider_body.material_override
+			bike.add_child(arm)
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.12
+			leg_mesh.bottom_radius = 0.1
+			leg_mesh.height = 0.78
+			leg.mesh = leg_mesh
+			leg.position = Vector3(float(side) * 0.22, 1.05, 0.42)
+			leg.rotation.x = deg_to_rad(52.0)
+			leg.rotation.z = deg_to_rad(float(side) * 22.0)
+			leg.material_override = _material(Color("#202a38"))
+			bike.add_child(leg)
+	return bike
+
+func _add_ai_racers() -> void:
+	var colors: Array[Color] = [Color("#28a6d8"), Color("#f0b43c"), Color("#8d63d6"), Color("#40a878")]
+	for index in range(4):
+		var racer := Node3D.new()
+		racer.name = "AIRacer%d" % index
+		racer.position = Vector3([-3.2, 2.8, -1.8, 1.6][index], 0.0, -65.0 - float(index) * 78.0)
+		racer.set_meta("speed", 17.0 + float(index) * 2.4)
+		racer.set_meta("start_z", racer.position.z)
+		racer.set_meta("lane", racer.position.x)
+		racer.add_to_group("ai_racers")
+		add_child(racer)
+		_add_motorcycle_visual(racer, colors[index], true)
+
+func _update_ai_racers(delta: float) -> void:
+	for racer in get_tree().get_nodes_in_group("ai_racers"):
+		if not is_instance_valid(racer) or car == null:
+			continue
+		racer.position.z -= float(racer.get_meta("speed", 20.0)) * delta
+		if racer.position.z > car.position.z + 28.0:
+			racer.position.z = car.position.z - 260.0 - randf() * 100.0
+			racer.position.x = float(racer.get_meta("lane", 0.0))
 
 func _add_car_visual(parent: Node3D) -> void:
 	var paint := _get_equipped_car_paint()
@@ -340,7 +502,7 @@ func _build_hud() -> void:
 	layer.add_child(root)
 
 	var title := Label.new()
-	title.text = "CITY DRIVER 3D  •  %s  •  LEVEL %d/%d" % [current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1)]
+	title.text = "%s  •  %s  •  LEVEL %d/%d" % [game_title, current_level_title, GameManager.current_level_index + 1, maxi(campaign_levels.size(), 1)]
 	title.position = Vector2(28, 20)
 	title.add_theme_font_size_override("font_size", 25)
 	title.add_theme_color_override("font_color", Color.WHITE)
@@ -522,9 +684,12 @@ func _physics_process(delta: float) -> void:
 	if car.global_position.z < -road_length + 8.0:
 		speed = 0.0
 		_finish_level()
-	var camera_target := car.global_position + car.global_transform.basis.z * 10.5 + Vector3(0, 5.2, 0)
+	if motorcycle_mode and motorcycle_visual != null:
+		motorcycle_visual.rotation.z = lerpf(motorcycle_visual.rotation.z, -steer * clampf(absf(speed) / 38.0, 0.0, 1.0) * 0.34, delta * 5.0)
+	var camera_offset := Vector3(0, 4.4, 8.6) if motorcycle_mode else Vector3(0, 5.2, 10.5)
+	var camera_target := car.global_position + car.global_transform.basis.z * camera_offset.z + Vector3(0, camera_offset.y, 0)
 	camera.global_position = camera.global_position.lerp(camera_target, minf(1.0, delta * 4.0))
-	camera.look_at(car.global_position + Vector3(0, 1.0, -4.0), Vector3.UP)
+	camera.look_at(car.global_position + (Vector3(0, 1.0, -4.0) if motorcycle_mode else Vector3(0, 1.0, -4.0)), Vector3.UP)
 	speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
 
 func _finish_level(success: bool = true) -> void:
@@ -601,6 +766,8 @@ func _update_quality_label() -> void:
 func _process(delta: float) -> void:
 	if car != null and speed_label != null:
 		speed_label.text = "KECEPATAN  %d km/j" % int(absf(speed) * 3.6)
+	if motorcycle_mode:
+		_update_ai_racers(delta)
 	_animate_3d_characters(delta)
 
 
