@@ -19,6 +19,10 @@ Every package contains `manifest.json` at its root:
 }
 ```
 
+## Runtime selection
+
+- `content_type: "moba"` loads the built-in single-player MOBA runtime. The player controls one hero; allied heroes, minions, and opponents are controlled by AI.
+
 ## 2D and 3D runtime selection
 
 - `content_type: "2d"` loads the built-in 2D runtime.
