@@ -47,6 +47,10 @@ var reward_earned := 0
 var control_actions: Array = ["move", "jump"]
 var shield_active := false
 var boss_health_label: Label
+var bonus_room_active := false
+var bonus_room_coins := 0
+var bonus_room_data: Dictionary = {}
+var bonus_room_status_label: Label
 
 func _ready() -> void:
 	_load_level()
@@ -131,7 +135,8 @@ func _build_level() -> void:
 	camera.offset = Vector2(0, 96)
 	camera.limit_left = 0
 	camera.limit_top = 0
-	camera.limit_right = int(world_width)
+	var bonus_room: Dictionary = game_data.get("bonus_room", {})
+	camera.limit_right = int(maxf(world_width, float(bonus_room.get("room_x", world_width)) + 760.0))
 	camera.limit_bottom = int(world_height)
 	player.add_child(camera)
 
@@ -147,6 +152,8 @@ func _build_level() -> void:
 		_add_powerup(powerup)
 	if game_data.has("boss"):
 		_add_boss(game_data.get("boss", {}))
+	if game_data.has("bonus_room"):
+		_add_bonus_room(game_data.get("bonus_room", {}))
 	for checkpoint in game_data.get("checkpoints", []):
 		_add_checkpoint(checkpoint)
 	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
@@ -243,6 +250,105 @@ func _add_hazard(data: Dictionary) -> void:
 func _on_hazard_entered(body: Node2D) -> void:
 	if body == player and not finished:
 		_lose_life()
+
+func _add_bonus_room(data: Dictionary) -> void:
+	bonus_room_data = data
+	var room_x := float(data.get("room_x", 2800.0))
+	var room_y := float(data.get("room_y", 160.0))
+	var floor_y := room_y + 360.0
+	var entrance := Area2D.new()
+	entrance.name = "SecretEntrance"
+	entrance.position = Vector2(float(data.get("entrance_x", 1100.0)), float(data.get("entrance_y", 590.0)))
+	var entry_shape := CollisionShape2D.new()
+	var entry_rect := RectangleShape2D.new()
+	entry_rect.size = Vector2(58, 100)
+	entry_shape.shape = entry_rect
+	entrance.add_child(entry_shape)
+	var rune := Polygon2D.new()
+	rune.polygon = PackedVector2Array([Vector2(0,-42),Vector2(28,-18),Vector2(22,28),Vector2(0,44),Vector2(-22,28),Vector2(-28,-18)])
+	rune.color = Color("#9d7bdf", 0.42)
+	entrance.add_child(rune)
+	var rune_core := Polygon2D.new()
+	rune_core.polygon = PackedVector2Array([Vector2(0,-20),Vector2(13,0),Vector2(0,20),Vector2(-13,0)])
+	rune_core.color = Color("#d9c5ff", 0.8)
+	entrance.add_child(rune_core)
+	add_child(entrance)
+	entrance.body_entered.connect(_on_bonus_portal_entered.bind("enter"))
+	var room_floor := {"x": room_x, "y": floor_y, "w": 620, "h": 40}
+	_add_platform(room_floor)
+	_add_platform({"x": room_x + 130, "y": floor_y - 105, "w": 130, "h": 18})
+	_add_platform({"x": room_x + 350, "y": floor_y - 155, "w": 150, "h": 18})
+	var room_title := Label.new()
+	room_title.text = str(data.get("title", "RUANG RAHASIA"))
+	room_title.position = Vector2(room_x + 120, room_y + 30)
+	room_title.add_theme_font_size_override("font_size", 25)
+	room_title.add_theme_color_override("font_color", Color("#e5d7ff"))
+	add_child(room_title)
+	for coin_data in data.get("coins", []):
+		_add_bonus_coin({"x": room_x + float(coin_data.get("x", 100)), "y": room_y + float(coin_data.get("y", 300))})
+	var exit_portal := Area2D.new()
+	exit_portal.name = "BonusRoomExit"
+	exit_portal.position = Vector2(room_x + 560, floor_y - 50)
+	var exit_shape := CollisionShape2D.new()
+	var exit_rect := RectangleShape2D.new()
+	exit_rect.size = Vector2(54, 90)
+	exit_shape.shape = exit_rect
+	exit_portal.add_child(exit_shape)
+	var exit_visual := Polygon2D.new()
+	exit_visual.polygon = PackedVector2Array([Vector2(0,-42),Vector2(26,-18),Vector2(20,35),Vector2(-20,35),Vector2(-26,-18)])
+	exit_visual.color = Color("#66e8d0", 0.78)
+	exit_portal.add_child(exit_visual)
+	add_child(exit_portal)
+	exit_portal.body_entered.connect(_on_bonus_portal_entered.bind("exit"))
+
+func _add_bonus_coin(data: Dictionary) -> void:
+	var coin := Area2D.new()
+	coin.position = Vector2(float(data.get("x", 0)), float(data.get("y", 0)))
+	coin.add_to_group("bonus_room_coins")
+	add_child(coin)
+	var collision := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 13
+	collision.shape = shape
+	coin.add_child(collision)
+	var visual := Polygon2D.new()
+	visual.polygon = PackedVector2Array([Vector2(0,-14),Vector2(10,-5),Vector2(10,5),Vector2(0,14),Vector2(-10,5),Vector2(-10,-5)])
+	visual.color = Color("#f4b6ff")
+	coin.add_child(visual)
+	coin.body_entered.connect(_on_bonus_coin_body_entered.bind(coin))
+
+func _on_bonus_coin_body_entered(body: Node2D, coin: Area2D) -> void:
+	if body != player or not is_instance_valid(coin):
+		return
+	bonus_room_coins += 1
+	if bonus_room_status_label:
+		bonus_room_status_label.text = "RUANG RAHASIA: %d KOIN" % bonus_room_coins
+	coin.queue_free()
+
+func _on_bonus_portal_entered(body: Node2D, direction: String) -> void:
+	if body != player or finished:
+		return
+	if direction == "enter" and not bonus_room_active:
+		bonus_room_active = true
+		var room_x := float(bonus_room_data.get("room_x", 2800.0))
+		var room_y := float(bonus_room_data.get("room_y", 160.0))
+		player.global_position = Vector2(room_x + 70.0, room_y + 320.0)
+		player.velocity = Vector2.ZERO
+		if bonus_room_status_label:
+			bonus_room_status_label.text = "RUANG BONUS: KUMPULKAN PERMATA, LALU CARI PINTU KELUAR"
+	elif direction == "exit" and bonus_room_active:
+		bonus_room_active = false
+		var entrance_x := float(bonus_room_data.get("entrance_x", 1100.0))
+		var entrance_y := float(bonus_room_data.get("entrance_y", 590.0))
+		player.global_position = Vector2(entrance_x - 90.0, entrance_y - 45.0)
+		player.velocity = Vector2.ZERO
+		var target := int(bonus_room_data.get("target", 4))
+		var reward := int(bonus_room_data.get("reward", 35))
+		var earned := 0
+		if bonus_room_coins >= target:
+			earned = GameManager.claim_level_reward(GameManager.current_game_id, 100 + GameManager.current_level_index, reward)
+		if bonus_room_status_label:
+			bonus_room_status_label.text = "MISI RAHASIA SELESAI! +%d KOIN" % earned if earned > 0 else "KELUAR DARI RUANG RAHASIA: %d/%d PERMATA" % [bonus_room_coins, target]
 
 func _add_powerup(data: Dictionary) -> void:
 	var item := Area2D.new()
@@ -427,6 +533,13 @@ func _build_hud() -> void:
 	checkpoint_label.add_theme_font_size_override("font_size", 16)
 	checkpoint_label.add_theme_color_override("font_color", Color("#ffcc75"))
 	root.add_child(checkpoint_label)
+	if game_data.has("bonus_room"):
+		bonus_room_status_label = Label.new()
+		bonus_room_status_label.position = Vector2(28, 110)
+		bonus_room_status_label.text = "TEMUKAN SIMBOL RAHASIA DI SEKITAR LEVEL"
+		bonus_room_status_label.add_theme_font_size_override("font_size", 16)
+		bonus_room_status_label.add_theme_color_override("font_color", Color("#d9c5ff"))
+		root.add_child(bonus_room_status_label)
 	if game_data.has("boss"):
 		boss_health_label = Label.new()
 		boss_health_label.position = Vector2(28, 82)
@@ -777,6 +890,8 @@ func _show_error(message: String) -> void:
 
 func _draw() -> void:
 	var width := float(game_data.get("world_width", 2400))
+	var bonus_room: Dictionary = game_data.get("bonus_room", {})
+	width = maxf(width, float(bonus_room.get("room_x", width)) + 760.0)
 	var height := float(game_data.get("world_height", 720))
 	draw_rect(Rect2(0, 0, width, height), world_color)
 	var sky_glow := accent_color
