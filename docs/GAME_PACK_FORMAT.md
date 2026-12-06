@@ -19,6 +19,35 @@ Every package contains `manifest.json` at its root:
 }
 ```
 
+## Game identity, banner, and previews
+
+Each package may include its own presentation metadata in `manifest.json`:
+
+- `banner`: optional path to the main banner image shown in the game library.
+- `previews`: optional array of up to 8 gameplay screenshots shown on the game information page.
+- `description`: short game description.
+- `genre`: genre label.
+- `controls`: short control instructions.
+
+All image files are bundled inside the same `.tata-game` package. Supported image formats are PNG, JPG/JPEG, and WebP. Image paths must be relative to the package root and cannot escape the package folder. If no banner is supplied, Tata Game displays its built-in fallback cover.
+
+Example:
+
+```json
+{
+  "banner": "media/banner.png",
+  "previews": [
+    "media/screenshot-01.jpg",
+    "media/screenshot-02.jpg"
+  ],
+  "genre": "action-adventure",
+  "description": "Jelajahi dunia dan selesaikan berbagai tantangan.",
+  "controls": "Joystick kiri untuk bergerak, tombol kanan untuk aksi."
+}
+```
+
+Place those image files at the matching paths before building the package. The library shows the banner on each game card and an INFO page with the description and screenshots.
+
 ## Runtime selection
 
 - `content_type: "moba"` loads the built-in single-player MOBA runtime. The player controls one hero; allied heroes, minions, and opponents are controlled by AI.
