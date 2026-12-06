@@ -167,8 +167,22 @@ func _build_world() -> void:
 	camera.global_position = car.global_position + Vector3(0, 5.2, 10.5)
 	camera.look_at(car.global_position + Vector3(0, 1.0, -3.5), Vector3.UP)
 
+
+func _get_equipped_car_paint() -> Color:
+	match GameManager.get_equipped_car_color():
+		"blue":
+			return Color("#2588ff")
+		"green":
+			return Color("#36c979")
+		"gold":
+			return Color("#e5b83e")
+		"purple":
+			return Color("#9b68df")
+		_:
+			return Color("#e34f4f")
+
 func _add_car_visual(parent: Node3D) -> void:
-	var paint := Color("#e34f4f")
+	var paint := _get_equipped_car_paint()
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.6, 0.55, 2.8)
