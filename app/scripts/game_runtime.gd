@@ -21,6 +21,7 @@ var hero_visual: Node2D
 var animation_clock := 0.0
 var facing_direction := 1.0
 var shoot_cooldown := 0.0
+var shoot_pose_time := 0.0
 var touch_shoot := false
 var score := 0
 var total_coins := 0
@@ -411,12 +412,13 @@ func _update_hero_animation() -> void:
 	var right_leg := hero_visual.get_node_or_null("RightLeg") as Node2D
 	var running := player.is_on_floor() and absf(player.velocity.x) > 35.0
 	var airborne := not player.is_on_floor()
+	shoot_pose_time = maxf(0.0, shoot_pose_time - get_physics_process_delta_time())
 	var phase := animation_clock * (13.0 if running else 3.0)
 	var swing := sin(phase) * (0.62 if running else 0.035)
 	if left_leg: left_leg.rotation = swing if running else (0.25 if airborne else 0.0)
 	if right_leg: right_leg.rotation = -swing if running else (-0.25 if airborne else 0.0)
 	if left_arm: left_arm.rotation = -swing * 0.8 if running else (0.65 if airborne else 0.0)
-	if right_arm: right_arm.rotation = swing * 0.8 if running else (-0.65 if airborne else 0.0)
+	if right_arm: right_arm.rotation = (-1.15 * facing_direction) if shoot_pose_time > 0.0 else (swing * 0.8 if running else (-0.65 if airborne else 0.0))
 	hero_visual.scale.y = 0.94 if airborne and player.velocity.y > 80.0 else (1.06 if airborne else 1.0)
 	hero_visual.rotation = clampf(player.velocity.y / 1800.0, -0.16, 0.22) if airborne else 0.0
 	hero_visual.scale.x = facing_direction
@@ -426,6 +428,7 @@ func _shoot_projectile() -> void:
 	if shoot_cooldown > 0.0 or player == null or finished:
 		return
 	shoot_cooldown = 0.28
+	shoot_pose_time = 0.16
 	if hero_visual:
 		var arm := hero_visual.get_node_or_null("RightArm") as Node2D
 		if arm:
