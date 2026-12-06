@@ -7,19 +7,37 @@ static func create_humanoid_2d(parent: Node, skin: Color = Color("#d9a078"), out
 	var root := Node2D.new()
 	root.name = "HumanoidCharacter"
 	parent.add_child(root)
+	# Torso and head
 	_add_polygon(root, [Vector2(-11, -8), Vector2(11, -8), Vector2(13, 13), Vector2(-13, 13)], outfit)
 	_add_ellipse(root, Vector2(0, -20), Vector2(9, 10), skin)
 	_add_ellipse(root, Vector2(-3, -21), Vector2(1.5, 2), Color("#202633"))
 	_add_ellipse(root, Vector2(3, -21), Vector2(1.5, 2), Color("#202633"))
-	_add_line(root, [Vector2(-10, -5), Vector2(-17, 5), Vector2(-16, 14)], skin, 5.5)
-	_add_line(root, [Vector2(10, -5), Vector2(17, 5), Vector2(16, 14)], skin, 5.5)
-	_add_ellipse(root, Vector2(-16, 15), Vector2(3.5, 3.5), skin)
-	_add_ellipse(root, Vector2(16, 15), Vector2(3.5, 3.5), skin)
-	_add_line(root, [Vector2(-6, 12), Vector2(-7, 24), Vector2(-8, 34)], Color("#27364f"), 6.5)
-	_add_line(root, [Vector2(6, 12), Vector2(7, 24), Vector2(8, 34)], Color("#27364f"), 6.5)
-	_add_line(root, [Vector2(-8, 34), Vector2(-13, 36)], Color("#202633"), 5.5)
-	_add_line(root, [Vector2(8, 34), Vector2(13, 36)], Color("#202633"), 5.5)
 	_add_ellipse(root, Vector2(0, -29), Vector2(10, 4), Color("#49352f"))
+	# Pivot limbs are animated by the runtime: run, jump, fall and shoot.
+	var left_arm := Node2D.new()
+	left_arm.name = "LeftArm"
+	left_arm.position = Vector2(-10, -5)
+	root.add_child(left_arm)
+	_add_line(left_arm, [Vector2.ZERO, Vector2(-7, 10), Vector2(-6, 19)], skin, 5.5)
+	_add_ellipse(left_arm, Vector2(-6, 20), Vector2(3.5, 3.5), skin)
+	var right_arm := Node2D.new()
+	right_arm.name = "RightArm"
+	right_arm.position = Vector2(10, -5)
+	root.add_child(right_arm)
+	_add_line(right_arm, [Vector2.ZERO, Vector2(7, 10), Vector2(6, 19)], skin, 5.5)
+	_add_ellipse(right_arm, Vector2(6, 20), Vector2(3.5, 3.5), skin)
+	var left_leg := Node2D.new()
+	left_leg.name = "LeftLeg"
+	left_leg.position = Vector2(-6, 12)
+	root.add_child(left_leg)
+	_add_line(left_leg, [Vector2.ZERO, Vector2(-2, 12), Vector2(-3, 22)], Color("#27364f"), 6.5)
+	_add_line(left_leg, [Vector2(-3, 22), Vector2(-8, 24)], Color("#202633"), 5.5)
+	var right_leg := Node2D.new()
+	right_leg.name = "RightLeg"
+	right_leg.position = Vector2(6, 12)
+	root.add_child(right_leg)
+	_add_line(right_leg, [Vector2.ZERO, Vector2(2, 12), Vector2(3, 22)], Color("#27364f"), 6.5)
+	_add_line(right_leg, [Vector2(3, 22), Vector2(8, 24)], Color("#202633"), 5.5)
 	return root
 
 static func create_monster_2d(parent: Node, body_color: Color = Color("#8c5bc4")) -> Node2D:
