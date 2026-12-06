@@ -165,5 +165,10 @@
       "x": 2380,
       "y": 555
     }
-  ]
+  ],
+  "mission": {
+    "type": "collect_coins",
+    "target": 5,
+    "reward": 20
+  }
 }
