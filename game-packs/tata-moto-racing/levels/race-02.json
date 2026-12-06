@@ -1,0 +1,15 @@
+{
+  "genre": "motorcycle-racing",
+  "vehicle_type": "motorcycle",
+  "world": "race_circuit",
+  "road_length": 860,
+  "road_width": 14,
+  "max_speed": 54,
+  "default_quality": 0,
+  "city_seed": 202613,
+  "controls": ["touch", "keyboard"],
+  "features": ["third_person_follow_camera", "motorcycle_lean", "rider_model", "ai_racers", "coastal_track", "offline", "championship"],
+  "hazards": [{"x":-4.5,"z":-310,"width":1.2,"height":0.6,"depth":1.2},{"x":4.4,"z":-590,"width":1.2,"height":0.6,"depth":1.2}],
+  "mission": {"type":"pass_checkpoints","title":"Taklukkan sirkuit pesisir","target":3,"reward":45},
+  "checkpoints": [{"x":0,"z":-210},{"x":0,"z":-480},{"x":0,"z":-700}]
+}
