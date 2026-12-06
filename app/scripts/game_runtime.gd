@@ -9,9 +9,10 @@ const MOVE_FRICTION := 2300.0
 const JUMP_BUFFER_DURATION := 0.14
 const COYOTE_DURATION := 0.12
 const JUMP_SPEED := -650.0
-const WORLD_COLOR := Color("#101629")
-const PLATFORM_COLOR := Color("#344c70")
-const COIN_COLOR := Color("#ffd166")
+var world_color := Color("#101629")
+var platform_color := Color("#344c70")
+var coin_color := Color("#ffd166")
+var accent_color := Color("#67d7a5")
 
 var game_data: Dictionary = {}
 var campaign_levels: Array = []
@@ -82,6 +83,7 @@ func _load_level() -> void:
 		_show_error("Format level tidak valid.")
 		return
 	game_data = parsed.data
+	_apply_world_theme(game_data.get("theme", {}))
 	var mission: Dictionary = game_data.get("mission", {})
 	if str(mission.get("type", "")) == "collect_coins":
 		mission_target = clampi(int(mission.get("target", 0)), 0, 999)
@@ -137,6 +139,8 @@ func _build_level() -> void:
 		_add_coin(coin)
 	for enemy in game_data.get("enemies", []):
 		_add_enemy(enemy)
+	for hazard in game_data.get("hazards", []):
+		_add_hazard(hazard)
 	for checkpoint in game_data.get("checkpoints", []):
 		_add_checkpoint(checkpoint)
 	_add_goal(game_data.get("goal", {"x": world_width - 100, "y": 540}))
@@ -174,7 +178,7 @@ func _add_platform(data: Dictionary) -> void:
 		Vector2(-width / 2, -height / 2), Vector2(width / 2, -height / 2),
 		Vector2(width / 2, height / 2), Vector2(-width / 2, height / 2)
 	])
-	visual.color = PLATFORM_COLOR
+	visual.color = platform_color
 	body.add_child(visual)
 
 func _add_coin(data: Dictionary) -> void:
@@ -193,9 +197,46 @@ func _add_coin(data: Dictionary) -> void:
 		var angle := TAU * float(i) / 12.0
 		points.append(Vector2(cos(angle), sin(angle)) * 12.0)
 	visual.polygon = points
-	visual.color = COIN_COLOR
+	visual.color = coin_color
 	coin.add_child(visual)
 	coin.body_entered.connect(_on_coin_body_entered.bind(coin))
+
+
+func _apply_world_theme(theme_data: Dictionary) -> void:
+	world_color = Color.from_string(str(theme_data.get("background", "#101629")), "#101629")
+	platform_color = Color.from_string(str(theme_data.get("platform", "#344c70")), "#344c70")
+	coin_color = Color.from_string(str(theme_data.get("coin", "#ffd166")), "#ffd166")
+	accent_color = Color.from_string(str(theme_data.get("accent", "#67d7a5")), "#67d7a5")
+
+func _add_hazard(data: Dictionary) -> void:
+	var hazard := Area2D.new()
+	var width := float(data.get("w", 72.0))
+	var height := float(data.get("h", 24.0))
+	hazard.position = Vector2(float(data.get("x", 0.0)) + width * 0.5, float(data.get("y", 0.0)) + height * 0.5)
+	hazard.add_to_group("hazards")
+	add_child(hazard)
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(width, height)
+	collision.shape = shape
+	hazard.add_child(collision)
+	var spikes := Polygon2D.new()
+	var points := PackedVector2Array()
+	var count := maxi(2, int(width / 24.0))
+	for i in range(count):
+		var left := -width * 0.5 + width * float(i) / float(count)
+		var right := -width * 0.5 + width * float(i + 1) / float(count)
+		points.append(Vector2(left, height * 0.5))
+		points.append(Vector2((left + right) * 0.5, -height * 0.5))
+		points.append(Vector2(right, height * 0.5))
+	spikes.polygon = points
+	spikes.color = Color("#f36b65")
+	hazard.add_child(spikes)
+	hazard.body_entered.connect(_on_hazard_entered)
+
+func _on_hazard_entered(body: Node2D) -> void:
+	if body == player and not finished:
+		_lose_life()
 
 func _add_enemy(data: Dictionary) -> void:
 	var enemy := Area2D.new()
@@ -629,7 +670,13 @@ func _show_error(message: String) -> void:
 func _draw() -> void:
 	var width := float(game_data.get("world_width", 2400))
 	var height := float(game_data.get("world_height", 720))
-	draw_rect(Rect2(0, 0, width, height), WORLD_COLOR)
+	draw_rect(Rect2(0, 0, width, height), world_color)
+	var sky_glow := accent_color
+	sky_glow.a = 0.16
+	draw_circle(Vector2(width * 0.78, height * 0.20), 76.0, sky_glow)
+	var ridge := Color(platform_color, 0.34)
+	for x in range(-160, int(width) + 240, 320):
+		draw_colored_polygon(PackedVector2Array([Vector2(x, height * 0.66), Vector2(x + 160, height * 0.42), Vector2(x + 320, height * 0.66)]), ridge)
 	for x in range(0, int(width), 64):
 		for y in range(0, int(height), 64):
 			draw_circle(Vector2(x + 8, y + 8), 1.5, Color("#1b2942"))
