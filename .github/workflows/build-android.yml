@@ -72,13 +72,13 @@ jobs:
           package/unique_name="com.harmanibike.tataretro"
           package/name="Tata Retro"
           package/signed=true
-          version/code=1
+          version/code=2
           version/name="1.0"
           keystore/debug="$HOME/.android/debug.keystore"
           keystore/debug_user="androiddebugkey"
           keystore/debug_password="android"
           screen/immersive_mode=true
-          screen/orientation=1
+          screen/orientation=0
           EOF
           sed -i "s|\$HOME|$HOME|g" app/export_presets.cfg
       - name: Configure Godot Android SDK paths
