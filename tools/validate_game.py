@@ -71,6 +71,22 @@ def validate(pack_dir: Path) -> int:
     if root not in entry_file.parents or not entry_file.is_file():
         return fail("entry_scene does not exist inside the package")
 
+    levels = manifest.get("levels", [])
+    if not isinstance(levels, list) or len(levels) > 100:
+        return fail("levels must be an array of at most 100 entries")
+    for index, level in enumerate(levels):
+        if not isinstance(level, dict) or not isinstance(level.get("title"), str) or not level["title"].strip():
+            return fail(f"level {index + 1} must have a non-empty title")
+        scene = level.get("scene")
+        if not isinstance(scene, str) or not scene:
+            return fail(f"level {index + 1} must have a scene path")
+        level_path = PurePosixPath(scene)
+        if level_path.is_absolute() or ".." in level_path.parts or not level_path.parts:
+            return fail(f"level {index + 1} has an unsafe scene path")
+        level_file = (root / Path(*level_path.parts)).resolve()
+        if root not in level_file.parents or not level_file.is_file():
+            return fail(f"level {index + 1} scene does not exist inside the package")
+
     image_extensions = {".png", ".jpg", ".jpeg", ".webp"}
     media_paths: list[str] = []
     if "banner" in manifest and manifest["banner"]:
