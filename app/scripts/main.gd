@@ -763,15 +763,21 @@ func _menu():
  # Footer seperti petunjuk tombol pada konsol.
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
  if not resume_snapshot.is_empty():
-  draw_rect(Rect2(405,454,170,42),Color("#287b63"),true,8)
-  _txt("LANJUTKAN",438,481,15,Color.WHITE)
+  draw_rect(Rect2(405,454,130,42),Color("#287b63"),true,8)
+  _txt("LANJUTKAN",423,481,14,Color.WHITE)
  draw_circle(Vector2(74,478),13,Color("#e84d59"))
  _txt("A",69,483,13,Color.WHITE)
  _txt("PILIH GAME",96,483,13,Color("#dce8f5"))
  draw_circle(Vector2(244,478),13,Color("#3c9bd8"))
  _txt("B",239,483,13,Color.WHITE)
  _txt("KEMBALI",266,483,13,Color("#dce8f5"))
- _txt("TAP / SENTUH KARTU UNTUK MULAI",610,483,12,Color("#82a2bf"))
+ _txt(shared_save_message,540,440,10,Color("#9ed8bd"))
+ draw_rect(Rect2(540,454,105,42),Color("#315b78"),true,7)
+ _txt("FOLDER",563,480,13,Color.WHITE)
+ draw_rect(Rect2(655,454,105,42),Color("#287b63"),true,7)
+ _txt("BACKUP",676,480,13,Color.WHITE)
+ draw_rect(Rect2(770,454,140,42),Color("#795b35"),true,7)
+ _txt("PULIHKAN",795,480,13,Color.WHITE)
 
 func _card(r,label,col,number):
  var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e")]
@@ -1166,7 +1172,13 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.x>=395 and p.x<=585 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
+    if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
+     _request_shared_folder()
+    elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
+     _backup_shared_save()
+    elif p.y>=450 and p.y<=505 and p.x>=770 and p.x<=915:
+     _restore_shared_save()
+    elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
     elif p.x>780 and p.y<115:
      shop_return_mode="menu"
@@ -1231,7 +1243,13 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.x>=395 and p.x<=585 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
+    if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
+     _request_shared_folder()
+    elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
+     _backup_shared_save()
+    elif p.y>=450 and p.y<=505 and p.x>=770 and p.x<=915:
+     _restore_shared_save()
+    elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
     elif p.x>780 and p.y<115:
      shop_return_mode="menu"
