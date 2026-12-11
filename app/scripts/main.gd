@@ -1072,8 +1072,11 @@ func _input(e):
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
-    snake_touch_index=e.index
-    snake_touch_start=p
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+    else:
+     snake_touch_index=e.index
+     snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -1130,8 +1133,11 @@ func _input(e):
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
-    snake_touch_index=-2
-    snake_touch_start=p
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+    else:
+     snake_touch_index=-2
+     snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -1170,6 +1176,7 @@ func _input(e):
 
 func _start(which):
  mode=which
+ game_paused=false
  analog_axis=Vector2.ZERO
  debris.clear()
  attack_timer=0.0
