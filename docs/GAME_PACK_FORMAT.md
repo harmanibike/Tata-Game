@@ -50,9 +50,9 @@ Place those image files at the matching paths before building the package. The l
 
 ## Runtime selection
 
-- `content_type: "moba"` loads the built-in single-player MOBA runtime. The player controls one hero; allied heroes, minions, and opponents are controlled by AI.
 
-## 2D and 3D runtime selection
+
+## 2D runtime
 
 - `content_type: "2d"` loads the built-in 2D runtime.
 - `content_type: "3d"` loads the built-in 3D runtime.
@@ -64,9 +64,9 @@ Place those image files at the matching paths before building the package. The l
 - IDs use lowercase letters, numbers, and hyphens.
 - The entry scene and every referenced asset must stay inside the package.
 - Reject absolute paths, parent-directory traversal (`..`), and symbolic links.
-- Initial packages contain scenes, images, audio, 2D sprites, 3D models (`.glb`/`.gltf`), textures, and declarative game data only.
+- Initial packages contain 2D scenes, images, audio, sprites, textures, and declarative game data only.
 - Packages may use shared built-in templates from Tata Game Core's Asset Library. Unique character models, animations, textures, and sounds belong inside the individual `.tata-game` package.
-- The shared Asset Library includes starter templates for complete humanoids, animals, and monsters in 2D/3D. Packs can select a visual style such as semi-realistic, cartoon, or pixel art.
+- The shared Asset Library includes starter templates for complete 2D humanoids and monsters. Packs can select a visual style such as cartoon or pixel art.
 - Arbitrary GDScript or native executable code is not accepted by the initial importer.
 - A game requiring a new engine capability must declare a minimum Tata Game Core version.
 
