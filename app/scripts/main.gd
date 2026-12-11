@@ -2,6 +2,7 @@ extends Node2D
 const W=960.0
 const H=540.0
 var mode="menu"
+var game_paused=false
 var score=0
 var player=Vector2(100,390)
 var vel=Vector2.ZERO
@@ -68,6 +69,9 @@ func _ready():
  _reset_bricks()
 
 func _process(dt):
+ if game_paused:
+  queue_redraw()
+  return
  for i in range(debris.size()-1,-1,-1):
   debris[i].life-=dt
   debris[i].pos+=debris[i].velocity*dt
@@ -588,6 +592,46 @@ func _draw():
   _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
   _txt("Tap layar untuk kembali ke menu",300,350,22,Color("#8be9fd"))
 
+ if mode in ["adventure","snake","breaker","football"]:
+  _draw_game_exit_button()
+ if game_paused:
+  _draw_pause_overlay()
+
+func _draw_game_exit_button():
+ draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
+ draw_rect(Rect2(23,55,98,28),Color("#416887"),false,2,true)
+ _txt("KELUAR",40,75,14,Color.WHITE)
+
+func _draw_pause_overlay():
+ draw_rect(Rect2(0,0,W,H),Color(0.015,0.035,0.075,0.78))
+ draw_rect(Rect2(275,145,410,260),Color("#172b45"),true,18)
+ draw_rect(Rect2(282,152,396,246),Color("#31516f"),false,3,true)
+ _txt("PERMAINAN DIJEDA",355,195,27,Color("#ffe66d"))
+ _txt("Progress dan skor akan disimpan.",335,224,15,Color("#d5e4f4"))
+ draw_rect(Rect2(330,250,300,55),Color("#287b63"),true,10)
+ _txt("LANJUTKAN",410,285,20,Color.WHITE)
+ draw_rect(Rect2(330,320,300,55),Color("#8b4654"),true,10)
+ _txt("SIMPAN & KE MENU",365,355,18,Color.WHITE)
+
+func _pause_menu_click(p):
+ if p.x>=310 and p.x<=650 and p.y>=235 and p.y<=315:
+  game_paused=false
+ elif p.x>=310 and p.x<=650 and p.y>=310 and p.y<=385:
+  _save_game()
+  game_paused=false
+  mode="menu"
+
+func _handle_back_request():
+ if mode in ["adventure","snake","breaker","football"]:
+  game_paused=not game_paused
+ elif mode=="shop":
+  mode=shop_return_mode
+ # Tombol Back Android tidak pernah menutup aplikasi.
+
+func _notification(what):
+ if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+  _handle_back_request()
+
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
@@ -1006,11 +1050,14 @@ func _input(e):
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
-  elif e.keycode==KEY_ESCAPE: mode="menu"
+  elif e.keycode==KEY_ESCAPE: _handle_back_request()
 
  if e is InputEventScreenTouch:
   var p=_to_game_pos(e.position)
   if e.pressed:
+   if game_paused:
+    _pause_menu_click(p)
+    return
    if mode=="menu":
     if p.x>780 and p.y<115:
      shop_return_mode="menu"
@@ -1064,6 +1111,9 @@ func _input(e):
  elif e is InputEventMouseButton:
   var p=_to_game_pos(e.position)
   if e.pressed:
+   if game_paused:
+    _pause_menu_click(p)
+    return
    if mode=="menu":
     if p.x>780 and p.y<115:
      shop_return_mode="menu"
