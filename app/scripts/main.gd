@@ -40,10 +40,21 @@ var football_ballv=Vector2.ZERO
 var football_score=Vector2i.ZERO
 var football_time=90.0
 var football_facing=Vector2.RIGHT
+var coins_wallet=0
+var diamonds_wallet=0
+var diamonds=[]
+var adventure_lives=5
+var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false}
+var adventure_invulnerable=0.0
+var adventure_checkpoint=Vector2(65,390)
+var adventure_enemies=[]
+var adventure_zone="HUTAN BAMBU"
+var shop_return_mode="adventure"
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
  randomize()
+ _load_save()
  _reset_bricks()
 
 func _process(dt):
@@ -65,20 +76,24 @@ func _adventure(dt):
  attack_timer=maxf(0.0,attack_timer-dt)
  attack_cooldown=maxf(0.0,attack_cooldown-dt)
  water_splash_timer=maxf(0.0,water_splash_timer-dt)
+ adventure_invulnerable=maxf(0.0,adventure_invulnerable-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
- # Air punya hambatan: di sela batu, air memperlambat lari dan mengurangi daya lompat.
  var over_water=not _is_over_stone(player.x)
- var water_contact=over_water and player.y>300.0
- var max_run=165.0 if water_contact else 250.0
- var acceleration=520.0 if water_contact else 1100.0
- vel.x=move_toward(vel.x,axis*max_run,acceleration*dt)
- if water_contact and absf(axis)<0.12:
-  vel.x=move_toward(vel.x,0.0,430.0*dt)
+ var water_contact=over_water and player.y>300.0 and adventure_level>=6 and adventure_level<=10
+ var max_run=190.0 if water_contact else (285.0 if owned_items["speed"] else 250.0)
+ vel.x=move_toward(vel.x,axis*max_run,(650.0 if water_contact else 1100.0)*dt)
+ if water_contact and absf(axis)<0.12: vel.x=move_toward(vel.x,0.0,430.0*dt)
  vel.y+=(1030.0 if water_contact and vel.y<0.0 else 850.0)*dt
- if (Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)) and _ground():
-  vel.y=-430.0 if water_contact else -480.0
+ var on_ground=_ground()
+ if on_ground: adventure_double_jump_used=false
+ var jump_pressed=Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)
+ if jump_pressed and (on_ground or (owned_items["double_jump"] and not adventure_double_jump_used)):
+  if on_ground: vel.y=-430.0 if water_contact else -480.0
+  else:
+   vel.y=-390.0
+   adventure_double_jump_used=true
   if water_contact: water_splash_timer=0.24
  jump=false
  var old=player.y
@@ -97,16 +112,37 @@ func _adventure(dt):
  for i in range(coins.size()):
   if coins[i]!=Vector2.ZERO and player.distance_to(coins[i])<28:
    coins[i]=Vector2.ZERO
+   coins_wallet+=10
    score+=10
- if not coins.is_empty() and _all_coins_collected():
-  if adventure_level<10:
+   _save_game()
+ for i in range(diamonds.size()):
+  if diamonds[i]!=Vector2.ZERO and player.distance_to(diamonds[i])<28:
+   diamonds[i]=Vector2.ZERO
+   diamonds_wallet+=1
+   _save_game()
+ for enemy in adventure_enemies:
+  enemy.pos.x+=enemy.dir*enemy.speed*dt
+  if enemy.pos.x<enemy.min_x or enemy.pos.x>enemy.max_x: enemy.dir*=-1
+  if adventure_invulnerable<=0.0 and player.distance_to(enemy.pos)<30.0:
+   adventure_lives-=1
+   adventure_invulnerable=1.3
+   vel=Vector2(-facing*140.0,-210.0)
+   if adventure_lives<=0:
+    adventure_lives=5 if not owned_items["heart"] else 6
+    player=adventure_checkpoint
+    vel=Vector2.ZERO
+ if player.x>=925.0 and player.y>360.0:
+  coins_wallet+=35+adventure_level*2
+  if adventure_level%5==0: diamonds_wallet+=2
+  _save_game()
+  if adventure_level<30:
    adventure_level+=1
    _load_adventure_level()
-  else:
-   mode="win"
+  else: mode="win"
  if player.y>600:
-  player=Vector2(80,390)
+  player=adventure_checkpoint
   vel=Vector2.ZERO
+  adventure_lives=maxi(1,adventure_lives-1)
 
 func _attack():
  if mode!="adventure" or attack_cooldown>0.0: return
@@ -127,41 +163,106 @@ func _all_coins_collected():
  return true
 
 func _load_adventure_level():
- # Sepuluh level pendek dengan lompatan rendah dan jarak platform ramah pemula.
  platforms=[Rect2(0,455,960,85)]
- match adventure_level:
-  1:
-   platforms += [Rect2(190,405,170,18),Rect2(430,365,170,18),Rect2(680,405,170,18)]
-   coins=[Vector2(270,370),Vector2(510,330),Vector2(760,370)]
-  2:
-   platforms += [Rect2(150,410,180,18),Rect2(390,385,180,18),Rect2(640,410,180,18)]
-   coins=[Vector2(220,375),Vector2(470,350),Vector2(720,375)]
-  3:
-   platforms += [Rect2(170,400,190,18),Rect2(410,375,190,18),Rect2(660,400,190,18)]
-   coins=[Vector2(240,365),Vector2(500,340),Vector2(750,365),Vector2(900,420)]
-  4:
-   platforms += [Rect2(120,415,190,18),Rect2(350,390,190,18),Rect2(590,415,190,18)]
-   coins=[Vector2(180,380),Vector2(420,355),Vector2(660,380),Vector2(850,420)]
-  5:
-   platforms += [Rect2(150,405,180,18),Rect2(390,380,180,18),Rect2(630,405,180,18)]
-   coins=[Vector2(210,370),Vector2(450,345),Vector2(690,370),Vector2(870,420)]
-  6:
-   platforms += [Rect2(110,410,200,18),Rect2(360,385,200,18),Rect2(620,410,200,18)]
-   coins=[Vector2(170,375),Vector2(430,350),Vector2(690,375),Vector2(900,420)]
-  7:
-   platforms += [Rect2(140,405,190,18),Rect2(390,380,190,18),Rect2(640,405,190,18)]
-   coins=[Vector2(200,370),Vector2(450,345),Vector2(700,370),Vector2(880,420)]
-  8:
-   platforms += [Rect2(100,415,200,18),Rect2(350,390,200,18),Rect2(610,415,200,18)]
-   coins=[Vector2(160,380),Vector2(410,355),Vector2(670,380),Vector2(900,420)]
-  9:
-   platforms += [Rect2(130,405,200,18),Rect2(380,380,200,18),Rect2(640,405,200,18)]
-   coins=[Vector2(190,370),Vector2(440,345),Vector2(700,370),Vector2(900,420)]
-  _:
-   platforms += [Rect2(120,405,200,18),Rect2(370,380,200,18),Rect2(630,405,200,18),Rect2(820,375,110,18)]
-   coins=[Vector2(180,370),Vector2(430,345),Vector2(690,370),Vector2(870,340),Vector2(940,420)]
- player=Vector2(65,390)
+ bamboo=[]
+ adventure_enemies=[]
+ var pattern=(adventure_level-1)%5
+ var zone_index=int((adventure_level-1)/5)
+ var zones=["HUTAN BAMBU","SUNGAI BATU","GUA KRISTAL","GUNUNG ES","KASTIL BAYANGAN","KUIL LANGIT"]
+ adventure_zone=zones[mini(zone_index,5)]
+ if pattern==0:
+  platforms += [Rect2(190,410,170,18),Rect2(455,395,165,18),Rect2(700,410,150,18)]
+ elif pattern==1:
+  platforms += [Rect2(150,415,190,18),Rect2(420,405,180,18),Rect2(690,415,170,18)]
+ elif pattern==2:
+  platforms += [Rect2(180,405,180,18),Rect2(445,390,175,18),Rect2(710,405,160,18)]
+ elif pattern==3:
+  platforms += [Rect2(140,415,190,18),Rect2(405,400,190,18),Rect2(680,415,180,18)]
+ else:
+  platforms += [Rect2(170,410,190,18),Rect2(435,395,185,18),Rect2(705,410,165,18)]
+ coins=[Vector2(245,425),Vector2(510,425),Vector2(785,425)]
+ diamonds=[]
+ if adventure_level%5==0: diamonds=[Vector2(520,360)]
+ if adventure_level%3==0: coins.append(Vector2(520,365))
+ if adventure_level%4==0: bamboo=[Rect2(340,390,30,65)]
+ if adventure_level%5==0: bamboo.append(Rect2(690,390,30,65))
+ if adventure_level>=6:
+  adventure_enemies.append({"pos":Vector2(570,433),"min_x":520.0,"max_x":650.0,"dir":1.0,"speed":32.0})
+ if adventure_level>=16:
+  adventure_enemies.append({"pos":Vector2(820,433),"min_x":770.0,"max_x":875.0,"dir":-1.0,"speed":36.0})
+ player=Vector2(65,433)
  vel=Vector2.ZERO
+ adventure_checkpoint=Vector2(65,433)
+ adventure_invulnerable=0.0
+ adventure_double_jump_used=false
+
+func _load_save():
+ var cfg=ConfigFile.new()
+ if cfg.load("user://tata_retro_save.cfg")==OK:
+  coins_wallet=int(cfg.get_value("wallet","coins",0))
+  diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
+  owned_items=cfg.get_value("wallet","items",owned_items)
+
+func _save_game():
+ var cfg=ConfigFile.new()
+ cfg.set_value("wallet","coins",coins_wallet)
+ cfg.set_value("wallet","diamonds",diamonds_wallet)
+ cfg.set_value("wallet","items",owned_items)
+ cfg.save("user://tata_retro_save.cfg")
+
+func _draw_shop():
+ draw_rect(Rect2(0,0,W,H),Color("#081426"))
+ draw_rect(Rect2(30,24,900,490),Color("#172b45"),true,18)
+ _txt("TATA ITEM SHOP",65,75,32,Color("#ffe66d"))
+ _txt("KOIN: %d   DIAMOND: %d"%[coins_wallet,diamonds_wallet],590,72,20,Color("#9fe7ff"))
+ _txt("Sentuh item untuk menukar mata uang.",65,108,16,Color("#c4d8ee"))
+ var labels=["HATI TAMBAHAN +1","LARI CEPAT +14%","DOUBLE JUMP","KATANA ENERGI BIRU"]
+ var costs=["80 KOIN","120 KOIN","5 DIAMOND","8 DIAMOND"]
+ var keys=["heart","speed","double_jump","blue_katana"]
+ for i in range(4):
+  var r=Rect2(60+i*218,165,198,225)
+  draw_rect(r,Color("#243f60"),true,12)
+  draw_rect(Rect2(r.position.x+12,r.position.y+15,174,90),Color("#10243b"),true,8)
+  if i==0: draw_circle(Vector2(r.position.x+99,r.position.y+60),28,Color("#ff647c"))
+  elif i==1: draw_line(Vector2(r.position.x+60,r.position.y+70),Vector2(r.position.x+135,r.position.y+35),Color("#9fe7ff"),8)
+  elif i==2:
+   draw_circle(Vector2(r.position.x+99,r.position.y+58),25,Color("#73d9ff"))
+   draw_line(Vector2(r.position.x+99,r.position.y+20),Vector2(r.position.x+99,r.position.y+96),Color.WHITE,3)
+  else: draw_line(Vector2(r.position.x+62,r.position.y+78),Vector2(r.position.x+140,r.position.y+25),Color("#9fe7ff"),7)
+  _txt(labels[i],r.position.x+12,r.position.y+137,14,Color.WHITE)
+  _txt("DIMILIKI" if owned_items[keys[i]] else costs[i],r.position.x+12,r.position.y+173,16,Color("#a8f0b4"))
+  draw_rect(Rect2(r.position.x+12,r.position.y+185,174,28),Color("#356c83"),true,6)
+  _txt("OK" if owned_items[keys[i]] else "TUKAR",r.position.x+77,r.position.y+205,14,Color.WHITE)
+ draw_rect(Rect2(60,425,160,48),Color("#8c4660"),true,8)
+ _txt("KEMBALI",92,456,18,Color.WHITE)
+ _txt("Diamond bonus setiap level kelipatan 5.",260,455,15,Color("#9fb9d2"))
+
+func _shop_click(p:Vector2):
+ if p.y>415 and p.x<235:
+  mode=shop_return_mode
+  return
+ if p.y<160: return
+ var index=int((p.x-60.0)/218.0)
+ if index<0 or index>3 or p.x>60+4*218: return
+ var keys=["heart","speed","double_jump","blue_katana"]
+ var key=keys[index]
+ if owned_items[key]: return
+ if index==0 and coins_wallet>=80:
+  coins_wallet-=80
+  owned_items[key]=true
+  adventure_lives=min(6,adventure_lives+1)
+ elif index==1 and coins_wallet>=120:
+  coins_wallet-=120
+  owned_items[key]=true
+ elif index==2 and diamonds_wallet>=5:
+  diamonds_wallet-=5
+  owned_items[key]=true
+ elif index==3 and diamonds_wallet>=8:
+  diamonds_wallet-=8
+  owned_items[key]=true
+ else: return
+ _save_game()
+
 
 func _snake_swipe(delta:Vector2):
  if abs(delta.x)>abs(delta.y):
@@ -231,9 +332,11 @@ func _draw():
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
+ elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
-  _txt("Semua 10 level petualangan selesai",270,260,23,Color.WHITE)
+  _txt("30 LEVEL SELESAI!",360,260,26,Color.WHITE)
+  _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
   _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
   _txt("Tap layar untuk kembali ke menu",300,370,22,Color.WHITE)
  else:
@@ -311,13 +414,23 @@ func _card(r,label,col,number):
 
 func _draw_adventure():
  _draw_water_floor()
- _txt("RETRO ADVENTURE  LEVEL %d/10   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
+ _txt("ADVENTURE %02d/30  %s  HP:%d"%[adventure_level,adventure_zone,adventure_lives],24,38,19,Color("#ffe66d"))
+ _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],650,38,17,Color("#9fe7ff"))
+ draw_rect(Rect2(842,52,94,34),Color("#324d70"),true,7)
+ _txt("SHOP",863,75,16,Color.WHITE)
  for i in range(platforms.size()):
   var p=platforms[i]
   var raised=Rect2(p.position.x,p.position.y-65,p.size.x,p.size.y)
   _draw_terrain_platform(raised,i)
  for c in coins:
-  if c!=Vector2.ZERO: draw_circle(c-Vector2(0,65),9,Color("#ffd60a"))
+  if c!=Vector2.ZERO:
+   draw_circle(c-Vector2(0,65),10,Color("#f5b82e"))
+   draw_circle(c-Vector2(2,67),3,Color("#fff2a6"))
+ for d in diamonds:
+  if d!=Vector2.ZERO:
+   var dp=d-Vector2(0,65)
+   draw_colored_polygon(PackedVector2Array([dp+Vector2(0,-12),dp+Vector2(10,0),dp+Vector2(0,12),dp+Vector2(-10,0)]),Color("#4bdcff"))
+   draw_line(dp+Vector2(-4,0),dp+Vector2(0,-7),Color("#e4fbff"),2)
  for b in bamboo: _draw_bamboo(b)
  for piece in debris:
   draw_rect(Rect2(piece.pos.x,piece.pos.y,8,3),Color("#b7df69"))
@@ -583,6 +696,8 @@ func _input(e):
      elif p.x<480: _start("snake")
      elif p.x<710: _start("breaker")
      else: _start("football")
+   elif mode=="shop":
+    _shop_click(p)
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
@@ -592,6 +707,9 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
+    elif mode=="adventure" and p.y<100 and p.x>820:
+     shop_return_mode="adventure"
+     mode="shop"
     elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
      attack_touch=e.index
      _attack()
@@ -635,6 +753,9 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
+    elif mode=="adventure" and p.y<100 and p.x>820:
+     shop_return_mode="adventure"
+     mode="shop"
     elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
      attack_touch=-2
      _attack()
@@ -680,6 +801,7 @@ func _start(which):
  football_player=Vector2(220,270)
  football_enemy=Vector2(720,270)
  adventure_level=1
+ adventure_lives=5 if not owned_items["heart"] else 6
  _load_adventure_level()
  snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
  dir=Vector2i.RIGHT
