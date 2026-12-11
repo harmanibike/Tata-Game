@@ -540,7 +540,7 @@ func _draw_ninja():
  else:
   draw_line(Vector2(x+facing*7,y-22),hand,Color("#10131f"),7.0)
  var tip=hand+blade_dir*43.0
- draw_line(hand,tip,Color("#dcecff"),4.0)
+ draw_line(hand,tip,Color("#54dfff") if owned_items["blue_katana"] else Color("#dcecff"),4.0)
  draw_line(hand-blade_dir*3.0+Vector2(-blade_dir.y,blade_dir.x)*5.0,hand-blade_dir*3.0-Vector2(-blade_dir.y,blade_dir.x)*5.0,Color("#d6a34a"),3.0)
  if attack_timer>0.0:
   var arc_center=Vector2(x+facing*18,y-22)
@@ -696,6 +696,8 @@ func _input(e):
      elif p.x<480: _start("snake")
      elif p.x<710: _start("breaker")
      else: _start("football")
+   elif mode=="shop":
+    _shop_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
