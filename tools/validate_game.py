@@ -60,6 +60,9 @@ def validate(pack_dir: Path) -> int:
     if manifest["content_type"] not in ALLOWED_CONTENT_TYPES:
         return fail("content_type must be 2d")
 
+    if manifest.get("game_mode", "") not in {"", "snake"}:
+        return fail("game_mode must be empty or snake")
+
     entry = PurePosixPath(manifest["entry_scene"])
     if entry.is_absolute() or ".." in entry.parts or not entry.parts:
         return fail("entry_scene must be a safe relative path")
