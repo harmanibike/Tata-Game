@@ -1,0 +1,79 @@
+name: Build Tata Retro Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-android.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Godot 4.5.1 and export templates
+        shell: bash
+        run: |
+          V=4.5.1
+          wget -q "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          sudo install -m 755 "godot-bin/Godot_v${V}-stable_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${V}.stable
+          wget -q "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz" -O templates.tpz
+          unzip -q templates.tpz -d templates
+          cp -a templates/templates/. ~/.local/share/godot/export_templates/${V}.stable/
+      - name: Configure Android export preset
+        run: |
+          cat > app/export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/Tata-Retro.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          gradle_build/export_format=0
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          package/unique_name="com.harmanibike.tataretro"
+          package/name="Tata Retro"
+          package/signed=true
+          screen/immersive_mode=true
+          screen/orientation=1
+          EOF
+      - name: Import and validate project
+        run: godot --headless --path app --editor --quit
+      - name: Export APK
+        run: |
+          mkdir -p app/build
+          godot --headless --path app --export-debug Android app/build/Tata-Retro.apk
+          test -s app/build/Tata-Retro.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tata-Retro-Android
+          path: app/build/Tata-Retro.apk
+          if-no-files-found: error
+          retention-days: 14
