@@ -50,14 +50,16 @@ Place those image files at the matching paths before building the package. The l
 
 ## Runtime selection
 
+### 2D runtime
 
-
-## 2D runtime
-
-- `content_type: "2d"` loads the built-in 2D runtime.
-- `content_type: "3d"` loads the built-in 3D runtime.
-- `content_type: "hybrid"` currently uses the 2D entry runtime until a hybrid scene contract is added.
+- `content_type: "2d"` is the only supported content type.
+- Packages without `game_mode` use the standard 2D platformer runtime.
+- Optional `game_mode: "snake"` selects the built-in Snake Classic arcade runtime.
 - Packages remain declarative JSON/assets; runtime behavior is implemented by Tata Game Core, not imported scripts.
+
+## Tata Retro arcade modes
+
+Tata Retro games are 2D landscape games. Their game logic lives in the trusted Tata Game Core, while each package contains only metadata and declarative data. The first supported arcade mode is `snake`; additional modes such as Pong, Breakout, and Space Shooter will be added only after their own Core runtime and validation tests are ready.
 
 ## Package rules
 
