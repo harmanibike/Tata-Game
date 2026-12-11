@@ -40,5 +40,6 @@ Buka folder `app/` dengan Godot 4.5.1. Jalankan workflow **Build Tata Game Andro
 
 - **Pixel Hero** — demo platformer 2D.
 - **Super Pixel Adventure** — demo platformer 2D.
+- **Tata Adventure: Relic of the Forest** — kampanye petualangan 2D tiga babak: hutan, reruntuhan, dan kastil dengan boss.
 
-Game retro tambahan akan dikembangkan sebagai game 2D dan diintegrasikan ke arsitektur Tata Game yang sudah ada, tanpa membangun ulang launcher.
+Game retro dan petualangan tambahan dikembangkan sebagai game 2D dan diintegrasikan ke arsitektur Tata Game yang sudah ada, tanpa membangun ulang launcher.
