@@ -23,6 +23,17 @@
       "package": "game-packs/super-pixel-adventure/super-pixel-adventure.tata-game"
     },
     {
+      "id": "tata-adventure",
+      "title": "Tata Adventure: Relic of the Forest",
+      "genre": "action-adventure",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "playable-demo",
+      "collection": "tata-adventure",
+      "package": "game-packs/tata-adventure/tata-adventure.tata-game"
+    },
+    {
       "id": "snake-classic",
       "title": "Snake Classic",
       "genre": "arcade",
