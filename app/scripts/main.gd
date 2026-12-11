@@ -18,7 +18,7 @@ var bricks=[]
 var left=false
 var right=false
 var jump=false
-var analog_axis=0.0
+var analog_axis=Vector2.ZERO
 var joystick_touch=-1
 var jump_touch=-1
 var adventure_level=1
@@ -37,7 +37,7 @@ func _process(dt):
  queue_redraw()
 
 func _adventure(dt):
- var axis=analog_axis if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
+ var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
  vel.x=move_toward(vel.x,axis*250,1100*dt)
@@ -196,12 +196,13 @@ func _card(r,label,col):
 func _draw_adventure():
  _txt("RETRO ADVENTURE  LEVEL %d/10   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
  for p in platforms:
-  draw_rect(p,Color("#386641"))
-  draw_rect(Rect2(p.position.x,p.position.y,p.size.x,7),Color("#80b918"))
+  var raised=Rect2(p.position.x,p.position.y-65,p.size.x,p.size.y)
+  draw_rect(raised,Color("#386641"))
+  draw_rect(Rect2(raised.position.x,raised.position.y,raised.size.x,7),Color("#80b918"))
  for c in coins:
-  if c!=Vector2.ZERO: draw_circle(c,9,Color("#ffd60a"))
- draw_rect(Rect2(player.x-13,player.y-22,26,44),Color("#ff595e"))
- draw_rect(Rect2(player.x-7,player.y-14,5,5),Color.WHITE)
+  if c!=Vector2.ZERO: draw_circle(c-Vector2(0,65),9,Color("#ffd60a"))
+ draw_rect(Rect2(player.x-13,player.y-87,26,44),Color("#ff595e"))
+ draw_rect(Rect2(player.x-7,player.y-79,5,5),Color.WHITE)
  _controls(true)
 
 func _draw_snake():
@@ -221,27 +222,33 @@ func _draw_breaker():
 
 func _controls(can_jump):
  # Analog virtual: area ibu jari kiri, dengan knob yang mengikuti arah geseran.
- draw_circle(Vector2(125,430),76,Color(0.18,0.25,0.38,0.78))
- draw_circle(Vector2(125,430),58,Color(0.30,0.39,0.55,0.75))
- draw_circle(Vector2(125+analog_axis*43,430),31,Color("#8be9fd"))
- draw_circle(Vector2(125+analog_axis*43,430),18,Color("#d9f7ff"))
+ draw_circle(Vector2(125,430),78,Color(0.18,0.25,0.38,0.28))
+ draw_circle(Vector2(125,430),58,Color(0.30,0.39,0.55,0.20))
+ draw_arc(Vector2(125,430),78,0,TAU,64,Color(0.65,0.85,1.0,0.38),2.0)
+ var knob=Vector2(125,430)+analog_axis*43.0
+ draw_circle(knob,31,Color(0.55,0.85,1.0,0.42))
+ draw_circle(knob,18,Color(0.85,0.97,1.0,0.58))
  if can_jump:
-  draw_circle(Vector2(850,430),63,Color(0.38,0.22,0.52,0.88))
-  draw_circle(Vector2(850,430),49,Color("#9b5de5"))
+  draw_circle(Vector2(850,430),63,Color(0.38,0.22,0.52,0.48))
+  draw_circle(Vector2(850,430),49,Color(0.61,0.36,0.86,0.72))
   _txt("JUMP",812,438,22,Color.WHITE)
 
 func _to_game_pos(screen_pos):
  return screen_pos*Vector2(W,H)/get_viewport_rect().size
 
 func _move_analog(p):
- analog_axis=clamp((p.x-125.0)/65.0,-1.0,1.0)
- left=analog_axis < -0.18
- right=analog_axis > 0.18
+ var delta=p-Vector2(125,430)
+ if delta.length()>1.0:
+  analog_axis=delta.normalized()*min(delta.length()/65.0,1.0)
+ else:
+  analog_axis=Vector2.ZERO
+ left=analog_axis.x < -0.18
+ right=analog_axis.x > 0.18
 
 func _release_controls(index):
  if joystick_touch==index:
   joystick_touch=-1
-  analog_axis=0.0
+  analog_axis=Vector2.ZERO
   left=false
   right=false
  if jump_touch==index:
