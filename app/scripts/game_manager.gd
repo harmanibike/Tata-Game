@@ -7,7 +7,6 @@ signal operation_finished(success: bool, message: String)
 
 const GAMES_DIR := "user://games"
 const FORMAT_VERSION := 1
-const MOBA_RUNTIME_SCENE: PackedScene = preload("res://scenes/game_center/moba_runtime.tscn")
 const MAX_PACKAGE_FILES := 2000
 const MAX_PACKAGE_BYTES := 128 * 1024 * 1024
 const ID_PATTERN := "^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -141,7 +140,7 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 		return _finish(false, "Manifest game tidak dapat dibaca.")
 	var manifest: Dictionary = manifest_result["manifest"]
 	var content_type := str(manifest.get("content_type", "2d"))
-	if content_type not in ["2d", "3d", "hybrid", "moba"]:
+	if content_type != "2d":
 		return _finish(false, "Jenis game tidak didukung.")
 	var data_path := game_path.path_join(str(manifest.get("entry_scene", "")))
 	if not FileAccess.file_exists(data_path):
@@ -149,13 +148,7 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 	current_game_id = game_id
 	var unlocked_level := get_unlocked_level(game_id)
 	current_level_index = unlocked_level if selected_level < 0 else clampi(selected_level, 0, unlocked_level)
-	if content_type == "moba":
-		var moba_error := get_tree().change_scene_to_packed(MOBA_RUNTIME_SCENE)
-		if moba_error != OK:
-			return _finish(false, "Runtime MOBA gagal dibuka: " + error_string(moba_error))
-		return true
-	var runtime := "res://scenes/game_center/game_runtime_3d.tscn" if content_type == "3d" else "res://scenes/game_center/game_runtime.tscn"
-	var runtime_error := get_tree().change_scene_to_file(runtime)
+	var runtime_error := get_tree().change_scene_to_file("res://scenes/game_center/game_runtime.tscn")
 	if runtime_error != OK:
 		return _finish(false, "Runtime game gagal dibuka: " + error_string(runtime_error))
 	return true
@@ -363,8 +356,8 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 			return {"ok": false, "message": "Field " + field + " tidak boleh kosong."}
 	if not ["landscape", "portrait"].has(str(manifest["orientation"])):
 		return {"ok": false, "message": "Orientasi paket tidak didukung."}
-	if not ["2d", "3d", "hybrid", "moba"].has(str(manifest["content_type"])):
-		return {"ok": false, "message": "Jenis konten harus 2d, 3d, hybrid, atau moba."}
+	if str(manifest["content_type"]) != "2d":
+		return {"ok": false, "message": "Tata Game saat ini hanya mendukung game 2D."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
 	if manifest.has("controls"):
