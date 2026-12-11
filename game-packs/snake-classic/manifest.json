@@ -11,8 +11,6 @@
   "genre": "arcade",
   "description": "Game retro klasik: kendalikan ular, makan titik, kumpulkan skor, dan hindari dinding serta tubuh sendiri.",
   "controls": [
-    "D-pad sentuh di layar",
-    "Keyboard: WASD atau tombol panah",
-    "Jeda: Spasi atau tombol JEDA"
+    "move"
   ]
 }
