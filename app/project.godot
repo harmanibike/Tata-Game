@@ -14,4 +14,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 [display/window/handheld]
-orientation=1
+orientation=0
