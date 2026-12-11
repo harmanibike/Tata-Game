@@ -27,6 +27,8 @@ var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0}
 var resume_snapshot={}
 var autosave_timer=0.0
+var shared_save_pending=false
+var shared_save_message="Folder cadangan belum dipilih"
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -69,6 +71,8 @@ func _ready():
  randomize()
  _load_save()
  _reset_bricks()
+ if OS.get_name()=="Android" and not _shared_save_plugin():
+  shared_save_message="Plugin backup belum aktif"
 
 func _process(dt):
  if game_paused:
@@ -91,6 +95,16 @@ func _process(dt):
   if autosave_timer>=5.0:
    _save_game()
    autosave_timer=0.0
+ if shared_save_pending:
+  var saf=_shared_save_plugin()
+  if saf and saf.hasFolder():
+   shared_save_pending=false
+   var external_data=str(saf.readSave())
+   if external_data.is_empty():
+    _backup_shared_save()
+    shared_save_message="Cadangan dibuat di folder pilihan"
+   else:
+    _restore_shared_save_data(external_data)
  queue_redraw()
 
 func _adventure(dt):
@@ -298,6 +312,62 @@ func _load_adventure_level():
  adventure_invulnerable=0.0
  adventure_double_jump_used=false
 
+
+func _shared_save_plugin():
+ if OS.get_name()!="Android" or not Engine.has_singleton("TataRetroSAF"):
+  return null
+ return Engine.get_singleton("TataRetroSAF")
+
+func _request_shared_folder():
+ var saf=_shared_save_plugin()
+ if saf==null:
+  shared_save_message="Pilih folder hanya tersedia di APK Android"
+  return
+ shared_save_pending=true
+ saf.chooseFolder()
+ shared_save_message="Pilih folder Save melalui Android"
+
+func _backup_shared_save():
+ var saf=_shared_save_plugin()
+ if saf==null:
+  return
+ if not saf.hasFolder():
+  shared_save_message="Pilih folder Save terlebih dahulu"
+  return
+ var contents=FileAccess.get_file_as_string("user://tata_retro_save.cfg")
+ if contents.is_empty():
+  shared_save_message="Belum ada progres untuk dicadangkan"
+  return
+ if saf.writeSave(contents):
+  shared_save_message="Backup berhasil disimpan"
+ else:
+  shared_save_message="Gagal menulis backup; periksa izin folder"
+
+func _restore_shared_save_data(contents:String):
+ var file=FileAccess.open("user://tata_retro_save.cfg",FileAccess.WRITE)
+ if file==null:
+  shared_save_message="Tidak dapat menulis data pemulihan"
+  return
+ file.store_string(contents)
+ file.close()
+ _load_save()
+ shared_save_message="Progres berhasil dipulihkan"
+ _save_game()
+
+func _restore_shared_save():
+ var saf=_shared_save_plugin()
+ if saf==null:
+  shared_save_message="Fitur folder Android belum aktif"
+  return
+ if not saf.hasFolder():
+  shared_save_message="Pilih folder cadangan terlebih dahulu"
+  return
+ var contents=str(saf.readSave())
+ if contents.is_empty():
+  shared_save_message="File cadangan tidak ditemukan"
+  return
+ _restore_shared_save_data(contents)
+
 func _load_save():
  var cfg=ConfigFile.new()
  if cfg.load("user://tata_retro_save.cfg")==OK:
@@ -341,6 +411,7 @@ func _save_game():
    resume_snapshot.merge({"football_player":football_player,"football_enemy":football_enemy,"football_ball":football_ball,"football_ballv":football_ballv,"football_score":football_score,"football_time":football_time},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
  cfg.save("user://tata_retro_save.cfg")
+ _backup_shared_save()
 
 func _shop_catalog():
  if shop_category==0:
