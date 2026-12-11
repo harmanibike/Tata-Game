@@ -128,12 +128,21 @@ func _adventure(dt):
   enemy["hit_timer"]=maxf(0.0,enemy.get("hit_timer",0.0)-dt)
   enemy["hurt_timer"]=maxf(0.0,enemy.get("hurt_timer",0.0)-dt)
   enemy["anim"]+=dt
-  var distance_x=player.x-enemy["pos"].x
-  if absf(distance_x)<185.0:
-   enemy["dir"]=signf(distance_x) if absf(distance_x)>8.0 else enemy["dir"]
-   enemy["pos"].x+=enemy["dir"]*enemy["speed"]*1.25*dt
+  # Musuh yang terkena tebasan terangkat ke udara, lalu jatuh kembali.
+  if enemy.get("airborne",false):
+   enemy["pos"].y+=enemy.get("launch_vy",0.0)*dt
+   enemy["launch_vy"]+=620.0*dt
+   if enemy["pos"].y>=433.0:
+    enemy["pos"].y=433.0
+    enemy["launch_vy"]=0.0
+    enemy["airborne"]=false
   else:
-   enemy["pos"].x+=enemy["dir"]*enemy["speed"]*dt
+   var distance_x=player.x-enemy["pos"].x
+   if absf(distance_x)<185.0:
+    enemy["dir"]=signf(distance_x) if absf(distance_x)>8.0 else enemy["dir"]
+    enemy["pos"].x+=enemy["dir"]*enemy["speed"]*1.25*dt
+   else:
+    enemy["pos"].x+=enemy["dir"]*enemy["speed"]*dt
   if enemy["pos"].x<enemy["min_x"]:
    enemy["pos"].x=enemy["min_x"]
    enemy["dir"]=1.0
@@ -179,9 +188,11 @@ func _attack():
   var hit_x=(enemy_pos.x-player.x)*facing
   if absf(enemy_pos.y-player.y)<72.0 and hit_x>0.0 and hit_x<112.0 and enemy.get("hit_timer",0.0)<=0.0:
    enemy["hp"]-=1
-   enemy["hit_timer"]=0.28
-   enemy["hurt_timer"]=0.22
-   enemy["pos"].x+=facing*12.0
+   enemy["hit_timer"]=0.38
+   enemy["hurt_timer"]=0.32
+   enemy["airborne"]=true
+   enemy["launch_vy"]=-285.0 if int(enemy.get("kind",0))<2 else -235.0
+   enemy["pos"].x=clampf(enemy["pos"].x+facing*22.0,float(enemy["min_x"]),float(enemy["max_x"]))
    if enemy["hp"]<=0:
     for piece in range(7):
      debris.append({"pos":Vector2(enemy_pos.x+randf_range(-12,12),enemy_pos.y-65+randf_range(-15,12)),"velocity":Vector2(randf_range(-135,135),randf_range(-190,-55)),"life":0.55})
