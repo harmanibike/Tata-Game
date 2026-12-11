@@ -61,7 +61,7 @@ jobs:
           unzip -oq "$TEMPLATE" -d app/android/build
           test -f app/android/build/build.gradle
           # Godot checks this marker before invoking the Gradle custom build.
-          printf '4.5.1.stable\\n' > app/android/.build_version
+          printf '%s\n' '4.5.1.stable' > app/android/.build_version
       - name: Create Android debug signing key
         shell: bash
         run: |
