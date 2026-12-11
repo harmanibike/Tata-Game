@@ -267,14 +267,19 @@ func _draw_shop():
   var tab=Rect2(55+i*215,83,195,38)
   draw_rect(tab,Color("#39718b") if shop_category==i else Color("#203750"),true,7)
   _txt(categories[i],tab.position.x+57,108,15,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
- _txt("Pilih untuk membeli atau memasang item.",58,148,14,Color("#c4d8ee"))
+ _txt("PREVIEW KARAKTER",70,198,14,Color("#ffe66d"))
+ _draw_shop_character(Vector2(154,285))
+ _txt("Tampilan item terpasang",68,375,12,Color("#c4d8ee"))
+ _txt("Pilih item di sebelah kanan.",68,394,10,Color("#9fb9d2"))
+ draw_rect(Rect2(55,425,160,48),Color("#8c4660"),true,8)
+ _txt("KEMBALI",87,456,18,Color.WHITE)
  var items=_shop_catalog()
  for i in range(items.size()):
   var item=items[i]
-  var r=Rect2(55+i*218,170,198,230)
+  var r=Rect2(270+i*160,170,150,230)
   draw_rect(r,Color("#294966") if _cosmetic_equipped(item.id) else Color("#243f60"),true,12)
-  draw_rect(Rect2(r.position.x+12,r.position.y+12,174,84),Color("#10243b"),true,8)
-  var cx=r.position.x+99
+  draw_rect(Rect2(r.position.x+12,r.position.y+12,126,84),Color("#10243b"),true,8)
+  var cx=r.position.x+75
   var cy=r.position.y+54
   if item.id.begins_with("skin_"):
    var suit=Color("#b83249") if item.id=="skin_crimson" else (Color("#4c397e") if item.id=="skin_shadow" else Color("#c59a36"))
@@ -306,16 +311,50 @@ func _draw_shop():
    draw_circle(Vector2(cx,cy),26,Color("#54dfff"))
    draw_arc(Vector2(cx,cy),34,0,TAU,32,Color("#ffe66d"),3)
    draw_line(Vector2(cx-20,cy+20),Vector2(cx+20,cy-20),Color("#ffffff"),3)
-  _txt(item.name,r.position.x+10,r.position.y+122,13,Color.WHITE)
-  _txt(item.desc,r.position.x+10,r.position.y+147,11,Color("#b9cee2"))
+  _txt(item.name,r.position.x+8,r.position.y+122,11,Color.WHITE)
+  _txt(item.desc,r.position.x+8,r.position.y+145,9,Color("#b9cee2"))
   var owned=_cosmetic_owned(item.id)
   var status="DIPAKAI" if _cosmetic_equipped(item.id) else ("PASANG" if owned else "%d %s"%[item.price,item.currency])
-  _txt(status,r.position.x+10,r.position.y+183,14,Color("#a8f0b4") if owned else Color("#ffe28a"))
-  draw_rect(Rect2(r.position.x+10,r.position.y+192,178,27),Color("#356c83"),true,6)
-  _txt("PILIH" if owned else "BELI",r.position.x+76,r.position.y+211,13,Color.WHITE)
- draw_rect(Rect2(55,425,160,48),Color("#8c4660"),true,8)
- _txt("KEMBALI",87,456,18,Color.WHITE)
- _txt("Item kosmetik dapat dipasang ulang kapan saja.",245,455,14,Color("#9fb9d2"))
+  _txt(status,r.position.x+8,r.position.y+180,11,Color("#a8f0b4") if owned else Color("#ffe28a"))
+  draw_rect(Rect2(r.position.x+8,r.position.y+192,134,27),Color("#356c83"),true,6)
+  _txt("PILIH" if owned else "BELI",r.position.x+57,r.position.y+211,12,Color.WHITE)
+ _txt("Preview mengikuti kosmetik yang sedang dipakai.",270,455,12,Color("#9fb9d2"))
+
+func _draw_shop_character(center:Vector2):
+ var x=center.x
+ var y=center.y
+ var suit=Color("#183b66")
+ if equipped_cosmetics["skin"]=="skin_crimson": suit=Color("#8f2942")
+ elif equipped_cosmetics["skin"]=="skin_shadow": suit=Color("#3a315d")
+ elif equipped_cosmetics["skin"]=="skin_gold": suit=Color("#92702e")
+ if equipped_cosmetics["aura"]!="none":
+  var aura=Color("#4bdcff") if equipped_cosmetics["aura"]=="aura_blue" else Color("#bb80ff")
+  var pulse=1.0+sin(animation_time*2.5)*0.06
+  draw_circle(Vector2(x,y-28),43*pulse,Color(aura.r,aura.g,aura.b,0.10))
+  draw_arc(Vector2(x,y-28),43*pulse,0,TAU,40,aura,3)
+ # Siluet ninja: kaki, badan, kepala, rambut dan syal.
+ draw_rect(Rect2(x-13,y+22,10,22),Color("#10131f"))
+ draw_rect(Rect2(x+3,y+22,10,22),Color("#10131f"))
+ draw_rect(Rect2(x-17,y+40,15,6),Color("#080b14"))
+ draw_rect(Rect2(x+2,y+40,15,6),Color("#080b14"))
+ draw_rect(Rect2(x-15,y-12,30,37),suit,true,3)
+ draw_rect(Rect2(x-19,y-8,7,25),Color("#10131f"))
+ draw_rect(Rect2(x+12,y-8,7,25),Color("#10131f"))
+ draw_rect(Rect2(x-12,y-43,24,27),Color("#10131f"),true,3)
+ draw_rect(Rect2(x-15,y-49,30,9),Color("#080b14"))
+ draw_polygon(PackedVector2Array([Vector2(x-13,y-43),Vector2(x-22,y-57),Vector2(x-5,y-49),Vector2(x+1,y-61),Vector2(x+6,y-49),Vector2(x+19,y-56),Vector2(x+14,y-40)]),PackedColorArray([Color("#080b14")]))
+ draw_rect(Rect2(x-10,y-34,20,5),Color("#8be9fd"))
+ draw_rect(Rect2(x-9,y-25,18,5),Color("#080b14"))
+ draw_polygon(PackedVector2Array([Vector2(x-9,y-15),Vector2(x-16,y-10),Vector2(x+2,y-4),Vector2(x+34,y-15),Vector2(x+5,y-1)]),PackedColorArray([Color("#27c7ff")]))
+ # Katana preview dan kilau bilah.
+ var blade=Color("#54dfff") if owned_items["blue_katana"] else Color("#dcecff")
+ draw_line(Vector2(x+17,y+1),Vector2(x+48,y-43),blade,4)
+ draw_line(Vector2(x+11,y+5),Vector2(x+23,y-5),Color("#d6a34a"),4)
+ if equipped_cosmetics["slash"]=="slash_wave":
+  draw_arc(Vector2(x+20,y-23),48,deg_to_rad(-70),deg_to_rad(55),24,Color("#ffe66d"),3)
+ if equipped_cosmetics["trail"]=="trail_lightning":
+  draw_line(Vector2(x+38,y-25),Vector2(x+48,y-37),Color("#ffe66d"),2)
+  draw_line(Vector2(x+48,y-37),Vector2(x+54,y-28),Color("#ffe66d"),2)
 
 func _shop_click(p:Vector2):
  if p.y>415 and p.x<235:
@@ -325,9 +364,9 @@ func _shop_click(p:Vector2):
   shop_category=clampi(int((p.x-55.0)/215.0),0,3)
   return
  if p.y<160: return
- var index=int((p.x-55.0)/218.0)
+ var index=int((p.x-270.0)/160.0)
  var items=_shop_catalog()
- if index<0 or index>=items.size() or p.x>55+items.size()*218: return
+ if index<0 or index>=items.size() or p.x<270 or p.x>270+items.size()*160: return
  var item=items[index]
  var item_id=item.id
  var legacy=owned_items.has(item_id)
