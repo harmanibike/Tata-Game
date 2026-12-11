@@ -362,6 +362,8 @@ func _validate_manifest(manifest: Dictionary) -> Dictionary:
 		return {"ok": false, "message": "Orientasi paket tidak didukung."}
 	if str(manifest["content_type"]) != "2d":
 		return {"ok": false, "message": "Tata Game saat ini hanya mendukung game 2D."}
+	if not ["", "snake"].has(str(manifest.get("game_mode", ""))):
+		return {"ok": false, "message": "Mode game arcade belum didukung."}
 	if not _is_safe_relative_path(str(manifest["entry_scene"])):
 		return {"ok": false, "message": "Jalur scene utama tidak aman."}
 	if manifest.has("controls"):
