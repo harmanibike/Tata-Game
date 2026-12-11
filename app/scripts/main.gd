@@ -1,0 +1,201 @@
+extends Node2D
+const W=960.0
+const H=540.0
+var mode="menu"
+var score=0
+var player=Vector2(100,390)
+var vel=Vector2.ZERO
+var platforms=[Rect2(0,455,960,85),Rect2(220,375,150,18),Rect2(455,315,150,18),Rect2(700,385,150,18)]
+var coins=[Vector2(280,340),Vector2(510,280),Vector2(760,350)]
+var snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
+var dir=Vector2i.RIGHT
+var food=Vector2i(18,10)
+var tick=0.0
+var paddle=480.0
+var ball=Vector2(480,390)
+var ballv=Vector2(220,-250)
+var bricks=[]
+var left=false
+var right=false
+var jump=false
+
+func _ready():
+ randomize()
+ _reset_bricks()
+
+func _process(dt):
+ if mode=="adventure": _adventure(dt)
+ elif mode=="snake": _snake(dt)
+ elif mode=="breaker": _breaker(dt)
+ queue_redraw()
+
+func _adventure(dt):
+ var axis=Input.get_axis("ui_left","ui_right")
+ if left: axis=-1
+ if right: axis=1
+ vel.x=move_toward(vel.x,axis*250,1100*dt)
+ vel.y+=950*dt
+ if (Input.is_action_just_pressed("ui_accept") or jump) and _ground(): vel.y=-470
+ jump=false
+ var old=player.y
+ player+=vel*dt
+ player.x=clamp(player.x,15,945)
+ for p in platforms:
+  if vel.y>=0 and player.y+22>=p.position.y and old+22<=p.position.y+8 and player.x>=p.position.x-12 and player.x<=p.end.x+12:
+   player.y=p.position.y-22
+   vel.y=0
+ for i in range(coins.size()):
+  if coins[i]!=Vector2.ZERO and player.distance_to(coins[i])<28:
+   coins[i]=Vector2.ZERO
+   score+=10
+ if player.y>600:
+  player=Vector2(80,390)
+  vel=Vector2.ZERO
+
+func _ground():
+ for p in platforms:
+  if abs(player.y+22-p.position.y)<5 and player.x>=p.position.x-12 and player.x<=p.end.x+12: return true
+ return false
+
+func _snake(dt):
+ tick+=dt
+ if Input.is_action_just_pressed("ui_up") and dir!=Vector2i.DOWN: dir=Vector2i.UP
+ if Input.is_action_just_pressed("ui_down") and dir!=Vector2i.UP: dir=Vector2i.DOWN
+ if Input.is_action_just_pressed("ui_left") and dir!=Vector2i.RIGHT: dir=Vector2i.LEFT
+ if Input.is_action_just_pressed("ui_right") and dir!=Vector2i.LEFT: dir=Vector2i.RIGHT
+ if tick<0.14: return
+ tick=0
+ var head=snake[0]+dir
+ if head.x<0 or head.x>=30 or head.y<0 or head.y>=16 or head in snake:
+  mode="over"
+  return
+ snake.push_front(head)
+ if head==food:
+  score+=10
+  food=Vector2i(randi_range(1,28),randi_range(1,14))
+ else: snake.pop_back()
+
+func _breaker(dt):
+ var axis=Input.get_axis("ui_left","ui_right")
+ if left: axis=-1
+ if right: axis=1
+ paddle=clamp(paddle+axis*430*dt,65,895)
+ ball+=ballv*dt
+ if ball.x<12 or ball.x>948: ballv.x*=-1
+ if ball.y<65: ballv.y=abs(ballv.y)
+ if ball.y>450 and ball.y<485 and abs(ball.x-paddle)<78: ballv.y=-abs(ballv.y)
+ for i in range(bricks.size()-1,-1,-1):
+  if bricks[i].has_point(ball):
+   bricks.remove_at(i)
+   ballv.y*=-1
+   score+=5
+   break
+ if ball.y>550 or bricks.is_empty(): mode="over"
+
+func _reset_bricks():
+ bricks.clear()
+ for row in range(3):
+  for col in range(10): bricks.append(Rect2(62+col*85,90+row*35,72,22))
+
+func _draw():
+ draw_rect(Rect2(0,0,W,H),Color("#10172b"))
+ if mode=="menu": _menu()
+ elif mode=="adventure": _draw_adventure()
+ elif mode=="snake": _draw_snake()
+ elif mode=="breaker": _draw_breaker()
+ else:
+  _txt("GAME OVER",365,220,42,Color("#ff595e"))
+  _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
+  _txt("Tap layar untuk kembali ke menu",300,350,22,Color("#8be9fd"))
+
+func _txt(s,x,y,size=22,color=Color.WHITE):
+ draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _menu():
+ _txt("TATA RETRO",345,105,48,Color("#ffe66d"))
+ _txt("OFFLINE ARCADE",370,145,20,Color("#8be9fd"))
+ _card(Rect2(90,220,240,150),"1  RETRO ADVENTURE",Color("#2d6a4f"))
+ _card(Rect2(360,220,240,150),"2  SNAKE CLASSIC",Color("#386641"))
+ _card(Rect2(630,220,240,150),"3  BRICK BREAKER",Color("#6a4c93"))
+ _txt("Pilih kartu atau tekan 1 / 2 / 3",310,435,22)
+ _txt("100% 2D  •  TANPA INTERNET",350,490,18,Color("#8be9fd"))
+
+func _card(r,label,col):
+ draw_rect(r,col,true,8)
+ draw_rect(r,Color.WHITE,false,3,true)
+ _txt(label,r.position.x+14,r.position.y+82,18)
+
+func _draw_adventure():
+ _txt("RETRO ADVENTURE   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
+ for p in platforms:
+  draw_rect(p,Color("#386641"))
+  draw_rect(Rect2(p.position.x,p.position.y,p.size.x,7),Color("#80b918"))
+ for c in coins:
+  if c!=Vector2.ZERO: draw_circle(c,9,Color("#ffd60a"))
+ draw_rect(Rect2(player.x-13,player.y-22,26,44),Color("#ff595e"))
+ draw_rect(Rect2(player.x-7,player.y-14,5,5),Color.WHITE)
+ _controls(true)
+
+func _draw_snake():
+ _txt("SNAKE CLASSIC   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
+ for x in range(30):
+  for y in range(16): draw_rect(Rect2(90+x*26,75+y*26,24,24),Color("#1b2945"),false)
+ for s in snake: draw_rect(Rect2(90+s.x*26,75+s.y*26,23,23),Color("#80ed99"))
+ draw_rect(Rect2(90+food.x*26,75+food.y*26,23,23),Color("#ff595e"))
+ _txt("Gunakan tombol panah / keyboard",335,515,18)
+
+func _draw_breaker():
+ _txt("BRICK BREAKER   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
+ for b in bricks: draw_rect(b,Color("#ff595e"))
+ draw_rect(Rect2(paddle-65,465,130,15),Color("#8be9fd"),true,5)
+ draw_circle(ball,9,Color("#ffe66d"))
+ _controls(false)
+
+func _controls(can_jump):
+ draw_rect(Rect2(25,465,90,55),Color("#405070"),true,8)
+ _txt("◀",52,503,30)
+ draw_rect(Rect2(130,465,90,55),Color("#405070"),true,8)
+ _txt("▶",158,503,30)
+ if can_jump:
+  draw_rect(Rect2(825,465,110,55),Color("#604080"),true,8)
+  _txt("JUMP",850,501,20)
+
+func _input(e):
+ if e is InputEventKey and e.pressed and not e.echo:
+  if mode=="menu":
+   if e.keycode==KEY_1: _start("adventure")
+   elif e.keycode==KEY_2: _start("snake")
+   elif e.keycode==KEY_3: _start("breaker")
+  elif e.keycode==KEY_ESCAPE: mode="menu"
+ if e is InputEventScreenTouch or e is InputEventMouseButton:
+  if e.pressed:
+   var p=e.position*Vector2(W,H)/get_viewport_rect().size
+   if mode=="menu":
+    if p.y>190 and p.y<410:
+     if p.x<340: _start("adventure")
+     elif p.x<620: _start("snake")
+     else: _start("breaker")
+   elif mode=="over": mode="menu"
+   else:
+    if p.y>440 and p.x<125: left=true
+    elif p.y>440 and p.x<235: right=true
+    elif p.y>440 and p.x>800: jump=true
+    elif mode=="breaker": paddle=p.x
+  else:
+   left=false
+   right=false
+
+func _start(which):
+ mode=which
+ score=0
+ player=Vector2(100,390)
+ vel=Vector2.ZERO
+ coins=[Vector2(280,340),Vector2(510,280),Vector2(760,350)]
+ snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
+ dir=Vector2i.RIGHT
+ food=Vector2i(18,10)
+ tick=0
+ ball=Vector2(480,390)
+ ballv=Vector2(220,-250)
+ paddle=480
+ _reset_bricks()
