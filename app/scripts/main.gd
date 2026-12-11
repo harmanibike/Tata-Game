@@ -31,7 +31,8 @@ var attack_cooldown=0.0
 var facing=1.0
 var debris=[]
 var animation_time=0.0
-var water_time=0.0\nvar water_splash_timer=0.0
+var water_time=0.0
+var water_splash_timer=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -54,7 +55,8 @@ func _process(dt):
 
 func _adventure(dt):
  attack_timer=maxf(0.0,attack_timer-dt)
- attack_cooldown=maxf(0.0,attack_cooldown-dt)\n water_splash_timer=maxf(0.0,water_splash_timer-dt)
+ attack_cooldown=maxf(0.0,attack_cooldown-dt)
+ water_splash_timer=maxf(0.0,water_splash_timer-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
@@ -250,10 +252,10 @@ func _card(r,label,col):
 func _draw_adventure():
  _draw_water_floor()
  _txt("RETRO ADVENTURE  LEVEL %d/10   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
- for p in platforms:
+ for i in range(platforms.size()):
+  var p=platforms[i]
   var raised=Rect2(p.position.x,p.position.y-65,p.size.x,p.size.y)
-  draw_rect(raised,Color("#386641"))
-  draw_rect(Rect2(raised.position.x,raised.position.y,raised.size.x,7),Color("#80b918"))
+  _draw_terrain_platform(raised,i)
  for c in coins:
   if c!=Vector2.ZERO: draw_circle(c-Vector2(0,65),9,Color("#ffd60a"))
  for b in bamboo: _draw_bamboo(b)
@@ -287,6 +289,35 @@ func _draw_water_floor():
    var sx=player.x+sin(i*TAU/7.0)*22.0*strength
    var sy=player.y+18.0-absf(cos(i*TAU/7.0))*15.0*strength
    draw_circle(Vector2(sx,sy),2.0+strength*2.0,Color(0.55,0.92,1.0,0.8))
+
+func _draw_terrain_platform(r:Rect2,seed:int):
+ # Lapisan tanah dengan variasi warna, batu kecil, akar, dan rumput pixel.
+ draw_rect(r,Color("#70452b"))
+ draw_rect(Rect2(r.position.x,r.position.y+5,r.size.x,r.size.y-5),Color("#8b5734"))
+ for k in range(int(r.size.x/17.0)+1):
+  var x=r.position.x+fposmod(float(k*29+seed*13),maxf(1.0,r.size.x-5.0))
+  var y=r.position.y+10.0+fposmod(float(k*17+seed*7),maxf(1.0,r.size.y-12.0))
+  var shade=Color("#5c3928") if k%2==0 else Color("#a66b3e")
+  draw_rect(Rect2(x,y,3.0+float(k%3)*2.0,2.0),shade)
+  if k%3==0:
+   draw_rect(Rect2(x+5,y+5,4,3),Color("#c18a52"))
+ # Garis tanah gelap di bawah lapisan rumput.
+ draw_rect(Rect2(r.position.x,r.position.y,r.size.x,4),Color("#315b2b"))
+ draw_rect(Rect2(r.position.x,r.position.y+2,r.size.x,5),Color("#4f8b35"))
+ draw_rect(Rect2(r.position.x,r.position.y,r.size.x,2),Color("#a5d64b"))
+ for k in range(int(r.size.x/12.0)+1):
+  var gx=r.position.x+fposmod(float(k*19+seed*11),maxf(1.0,r.size.x-3.0))
+  var gy=r.position.y+fposmod(float(k*7+seed*3),5.0)
+  draw_rect(Rect2(gx,gy,3,3),Color("#75b843"))
+  if k%2==0:
+   draw_line(Vector2(gx+1,gy+1),Vector2(gx-2,gy-4),Color("#b4e36b"),1.5)
+  if k%4==0:
+   draw_line(Vector2(gx+2,gy+2),Vector2(gx+5,gy-3),Color("#8ccc4c"),1.5)
+ # Akar kecil menggantung dari sisi tanah.
+ if r.size.y>25:
+  for k in range(int(r.size.x/75.0)):
+   var rx=r.position.x+fposmod(float(k*83+seed*17),maxf(1.0,r.size.x-5.0))
+   draw_line(Vector2(rx,r.position.y+r.size.y-2),Vector2(rx-2,r.position.y+r.size.y+4),Color("#4d3827"),2.0)
 
 func _draw_bamboo(b):
  var r=Rect2(b.position.x,b.position.y-65,b.size.x,b.size.y)
