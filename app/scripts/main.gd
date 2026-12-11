@@ -30,6 +30,7 @@ var attack_timer=0.0
 var attack_cooldown=0.0
 var facing=1.0
 var debris=[]
+var animation_time=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -42,7 +43,9 @@ func _process(dt):
   debris[i].pos+=debris[i].velocity*dt
   debris[i].velocity.y+=420.0*dt
   if debris[i].life<=0.0: debris.remove_at(i)
- if mode=="adventure": _adventure(dt)
+ if mode=="adventure":
+  _adventure(dt)
+  animation_time+=dt*(8.0 if absf(vel.x)>15.0 else 2.0)
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  queue_redraw()
@@ -253,26 +256,48 @@ func _draw_bamboo(b):
 func _draw_ninja():
  var x=player.x
  var y=player.y-65
- # Siluet ninja pixel-art: rambut, topeng, baju hitam-biru, syal.
- draw_rect(Rect2(x-12,y-30,24,30),Color("#10131f"))
+ var moving=absf(vel.x)>15.0 and _ground()
+ var stride=sin(animation_time)*5.0 if moving else 0.0
+ var bob=absf(sin(animation_time))*2.0 if moving else 0.0
+ if not _ground(): bob=-3.0
+ y+=bob
+ # Kaki animasi: bergantian saat berlari, posisi rapat saat diam.
+ draw_rect(Rect2(x-9+stride,y-5,7,12),Color("#10131f"))
+ draw_rect(Rect2(x+2-stride,y-5,7,12),Color("#10131f"))
+ draw_rect(Rect2(x-12+stride,y+4,11,5),Color("#080b14"))
+ draw_rect(Rect2(x+1-stride,y+4,11,5),Color("#080b14"))
+ # Badan dan pelindung bahu.
+ draw_rect(Rect2(x-10,y-25,20,23),Color("#183b66"))
+ draw_rect(Rect2(x-13,y-23,6,16),Color("#10131f"))
+ draw_rect(Rect2(x+7,y-23,6,16),Color("#10131f"))
+ draw_rect(Rect2(x-7,y-22,14,4),Color("#2674a8"))
+ # Kepala, rambut runcing, penutup wajah, dan mata bercahaya.
  draw_rect(Rect2(x-11,y-43,22,19),Color("#10131f"))
  draw_rect(Rect2(x-13,y-47,26,8),Color("#080b14"))
  draw_rect(Rect2(x-9,y-38,18,5),Color("#8be9fd"))
- draw_rect(Rect2(x-10,y-25,20,17),Color("#183b66"))
- draw_rect(Rect2(x-14,y-23,7,18),Color("#10131f"))
- draw_rect(Rect2(x+7,y-23,7,18),Color("#10131f"))
- draw_rect(Rect2(x-9,y-3,7,8),Color("#10131f"))
- draw_rect(Rect2(x+2,y-3,7,8),Color("#10131f"))
- draw_polygon(PackedVector2Array([Vector2(x+facing*8,y-27),Vector2(x+facing*25,y-20),Vector2(x+facing*11,y-17)]),PackedColorArray([Color("#27c7ff")]))
- # Katana selalu terlihat di tangan; saat menyerang muncul lintasan tebasan.
- var hand=Vector2(x+facing*12,y-18)
- var tip=hand+Vector2(facing*34,-13)
- draw_line(hand,tip,Color("#dcecff"),4)
- draw_line(hand-Vector2(0,2),hand+Vector2(0,7),Color("#d6a34a"),4)
+ draw_rect(Rect2(x-8,y-31,16,5),Color("#080b14"))
+ draw_polygon(PackedVector2Array([Vector2(x-10,y-44),Vector2(x-18,y-52),Vector2(x-5,y-48),Vector2(x+1,y-55),Vector2(x+4,y-47),Vector2(x+14,y-52),Vector2(x+10,y-42)]),PackedColorArray([Color("#080b14")]))
+ # Syal biru bergerak mengikuti arah lari.
+ var scarf_tail=Vector2(-facing* (18.0+absf(sin(animation_time*1.7))*8.0),-27.0+sin(animation_time*2.0)*3.0)
+ draw_polygon(PackedVector2Array([Vector2(x-facing*7,y-28),Vector2(x-facing*13,y-25),Vector2(x,y-19),Vector2(x+scarf_tail.x,y+scarf_tail.y)]),PackedColorArray([Color("#27c7ff")]))
+ # Lengan pemegang katana berubah pose saat tebasan.
+ var hand=Vector2(x+facing*12,y-17)
+ var blade_dir=Vector2(facing*0.94,-0.34)
+ if attack_timer>0.0:
+  var swing=1.0-attack_timer/0.28
+  blade_dir=Vector2(facing*cos(-1.1+swing*2.0),sin(-1.1+swing*2.0))
+  hand=Vector2(x+facing*11,y-18)
+ else:
+  draw_line(Vector2(x+facing*7,y-22),hand,Color("#10131f"),7.0)
+ var tip=hand+blade_dir*43.0
+ draw_line(hand,tip,Color("#dcecff"),4.0)
+ draw_line(hand-blade_dir*3.0+Vector2(-blade_dir.y,blade_dir.x)*5.0,hand-blade_dir*3.0-Vector2(-blade_dir.y,blade_dir.x)*5.0,Color("#d6a34a"),3.0)
  if attack_timer>0.0:
   var arc_center=Vector2(x+facing*18,y-22)
-  draw_arc(arc_center,55,deg_to_rad(-65 if facing>0 else 115),deg_to_rad(65 if facing>0 else 245),24,Color(0.35,0.85,1.0,0.95),6.0)
-  draw_arc(arc_center,43,deg_to_rad(-65 if facing>0 else 115),deg_to_rad(65 if facing>0 else 245),20,Color(0.75,0.95,1.0,0.8),2.0)
+  var swing_progress=1.0-attack_timer/0.28
+  var arc_start=deg_to_rad(-105.0+swing_progress*55.0) if facing>0 else deg_to_rad(285.0-swing_progress*55.0)
+  draw_arc(arc_center,55,arc_start,arc_start+deg_to_rad(105.0),24,Color(0.35,0.85,1.0,0.95),6.0)
+  draw_arc(arc_center,43,arc_start,arc_start+deg_to_rad(105.0),20,Color(0.75,0.95,1.0,0.8),2.0)
 
 func _draw_snake():
  _txt("SNAKE CLASSIC   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
