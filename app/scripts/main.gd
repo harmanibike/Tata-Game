@@ -33,6 +33,13 @@ var debris=[]
 var animation_time=0.0
 var water_time=0.0
 var water_splash_timer=0.0
+var football_player=Vector2(220,270)
+var football_enemy=Vector2(690,270)
+var football_ball=Vector2(455,270)
+var football_ballv=Vector2.ZERO
+var football_score=Vector2i.ZERO
+var football_time=90.0
+var football_facing=Vector2.RIGHT
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -51,6 +58,7 @@ func _process(dt):
   water_time+=dt
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
+ elif mode=="football": _football(dt)
  queue_redraw()
 
 func _adventure(dt):
@@ -222,6 +230,7 @@ func _draw():
  elif mode=="adventure": _draw_adventure()
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
+ elif mode=="football": _draw_football()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
   _txt("Semua 10 level petualangan selesai",270,260,23,Color.WHITE)
@@ -240,8 +249,11 @@ func _menu():
  _txt("OFFLINE ARCADE",370,145,20,Color("#8be9fd"))
  _card(Rect2(90,220,240,150),"1  RETRO ADVENTURE",Color("#2d6a4f"))
  _card(Rect2(360,220,240,150),"2  SNAKE CLASSIC",Color("#386641"))
- _card(Rect2(630,220,240,150),"3  BRICK BREAKER",Color("#6a4c93"))
- _txt("Pilih kartu atau tekan 1 / 2 / 3",310,435,22)
+ _card(Rect2(35,220,205,150),"1  ADVENTURE",Color("#2d6a4f"))
+ _card(Rect2(265,220,205,150),"2  SNAKE",Color("#386641"))
+ _card(Rect2(495,220,205,150),"3  BREAKER",Color("#6a4c93"))
+ _card(Rect2(725,220,205,150),"4  FOOTBALL",Color("#1b7a55"))
+ _txt("Pilih game  •  100% OFFLINE",350,435,22)
  _txt("100% 2D  •  TANPA INTERNET",350,490,18,Color("#8be9fd"))
 
 func _card(r,label,col):
@@ -376,6 +388,78 @@ func _draw_ninja():
   draw_arc(arc_center,55,arc_start,arc_start+deg_to_rad(105.0),24,Color(0.35,0.85,1.0,0.95),6.0)
   draw_arc(arc_center,43,arc_start,arc_start+deg_to_rad(105.0),20,Color(0.75,0.95,1.0,0.8),2.0)
 
+func _football(dt):
+ football_time=maxf(0.0,football_time-dt)
+ var input_axis=analog_axis if joystick_touch!=-1 else Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+ football_player+=input_axis*220.0*dt
+ football_player.x=clamp(football_player.x,95.0,865.0)
+ football_player.y=clamp(football_player.y,105.0,435.0)
+ if input_axis.length()>0.1: football_facing=input_axis.normalized()
+ # Bola bergerak dengan gesekan rumput.
+ football_ball+=football_ballv*dt
+ football_ballv=football_ballv.move_toward(Vector2.ZERO,125.0*dt)
+ # Lawan mengejar bola dan menjaga gawang kanan.
+ var target=football_ball+Vector2(22,0)
+ football_enemy+= (target-football_enemy).normalized()*min(155.0*dt,football_enemy.distance_to(target))
+ football_enemy.x=clamp(football_enemy.x,500.0,865.0)
+ football_enemy.y=clamp(football_enemy.y,105.0,435.0)
+ # Tabrakan sederhana pemain dan lawan dengan bola.
+ if football_player.distance_to(football_ball)<27.0 and football_ballv.length()<80.0:
+  football_ballv=football_facing*95.0
+ if football_enemy.distance_to(football_ball)<27.0:
+  football_ballv=Vector2(-190.0,randf_range(-45.0,45.0))
+ # Gol kiri/kanan.
+ if football_ball.x>920.0 and absf(football_ball.y-270.0)<85.0:
+  football_score.x+=1
+  _football_reset()
+ elif football_ball.x<40.0 and absf(football_ball.y-270.0)<85.0:
+  football_score.y+=1
+  _football_reset()
+ if football_ball.y<75.0 or football_ball.y>465.0: football_ballv.y*=-0.75
+ if football_ball.x<25.0 or football_ball.x>935.0: football_ballv.x*=-0.7
+ if football_time<=0.0: mode="over"
+
+func _football_kick(power:float):
+ if mode!="football" or football_player.distance_to(football_ball)>75.0: return
+ var aim=Vector2(1.0,clamp((270.0-football_ball.y)/260.0,-0.45,0.45))
+ football_ballv=aim.normalized()*(330.0*power)
+ football_ball+=aim.normalized()*8.0
+
+func _football_reset():
+ football_ball=Vector2(480,270)
+ football_ballv=Vector2.ZERO
+ football_player=Vector2(220,270)
+ football_enemy=Vector2(720,270)
+
+func _draw_football():
+ # Lapangan hijau pixel-art dan garis pertandingan.
+ draw_rect(Rect2(55,65,850,410),Color("#167044"))
+ for i in range(10):
+  if i%2==0: draw_rect(Rect2(55+i*85,65,85,410),Color(0.08,0.48,0.25,0.28))
+ draw_rect(Rect2(55,65,850,410),Color("#d8f3dc"),false,3.0)
+ draw_line(Vector2(480,65),Vector2(480,475),Color("#d8f3dc"),3.0)
+ draw_arc(Vector2(480,270),62,0,TAU,48,Color("#d8f3dc"),3.0)
+ draw_circle(Vector2(480,270),5,Color("#d8f3dc"))
+ draw_rect(Rect2(55,175,95,190),Color("#d8f3dc"),false,3.0)
+ draw_rect(Rect2(810,175,95,190),Color("#d8f3dc"),false,3.0)
+ draw_rect(Rect2(25,225,30,90),Color("#f1faee"),false,4.0)
+ draw_rect(Rect2(905,225,30,90),Color("#f1faee"),false,4.0)
+ _txt("TATA FC   %d - %d   %02d:%02d"%[football_score.x,football_score.y,int(football_time)/60,int(football_time)%60],330,42,23,Color("#ffe66d"))
+ # Pemain biru dan lawan merah.
+ draw_circle(football_enemy,18,Color("#e63946"))
+ draw_rect(Rect2(football_enemy.x-12,football_enemy.y-6,24,15),Color("#f1faee"))
+ draw_circle(football_player,19,Color("#168aad"))
+ draw_rect(Rect2(football_player.x-12,football_player.y-7,24,16),Color("#caf0f8"))
+ draw_circle(football_ball,10,Color("#ffffff"))
+ draw_circle(football_ball,3,Color("#202020"))
+ # Kontrol sentuh sisi kanan.
+ draw_circle(Vector2(710,380),42,Color(0.2,0.75,0.5,0.55))
+ _txt("PASS",680,387,18,Color.WHITE)
+ draw_circle(Vector2(850,430),53,Color(0.85,0.35,0.2,0.65))
+ _txt("SHOOT",810,438,18,Color.WHITE)
+ draw_circle(Vector2(125,430),78,Color(0.18,0.25,0.38,0.28))
+ draw_circle(Vector2(125,430)+analog_axis*43.0,30,Color(0.65,0.85,1.0,0.5))
+
 func _draw_snake():
  _txt("SNAKE CLASSIC   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
  for x in range(30):
@@ -437,6 +521,8 @@ func _input(e):
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
+  elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
+  elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: mode="menu"
 
  if e is InputEventScreenTouch:
@@ -444,15 +530,16 @@ func _input(e):
   if e.pressed:
    if mode=="menu":
     if p.y>190 and p.y<410:
-     if p.x<340: _start("adventure")
-     elif p.x<620: _start("snake")
-     else: _start("breaker")
+     if p.x<250: _start("adventure")
+     elif p.x<480: _start("snake")
+     elif p.x<710: _start("breaker")
+     else: _start("football")
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
     snake_touch_index=e.index
     snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker":
+   elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
@@ -462,6 +549,14 @@ func _input(e):
     elif mode=="adventure" and p.x>805 and p.y>330:
      jump_touch=e.index
      jump=true
+    elif mode=="football" and p.x>620 and p.x<805 and p.y>295 and p.y<410:
+     _football_kick(0.72)
+    elif mode=="football" and p.x>805 and p.y>330:
+     _football_kick(1.0)
+    elif mode=="football" and p.x>620 and p.x<805 and p.y>295 and p.y<410:
+     _football_kick(0.72)
+    elif mode=="football" and p.x>805 and p.y>330:
+     _football_kick(1.0)
     elif mode=="breaker":
      paddle=p.x
   else:
@@ -482,15 +577,16 @@ func _input(e):
   if e.pressed:
    if mode=="menu":
     if p.y>190 and p.y<410:
-     if p.x<340: _start("adventure")
-     elif p.x<620: _start("snake")
-     else: _start("breaker")
+     if p.x<250: _start("adventure")
+     elif p.x<480: _start("snake")
+     elif p.x<710: _start("breaker")
+     else: _start("football")
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
     snake_touch_index=-2
     snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker":
+   elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
@@ -528,6 +624,12 @@ func _start(which):
  right=false
  jump=false
  score=0
+ football_score=Vector2i.ZERO
+ football_time=90.0
+ football_ball=Vector2(480,270)
+ football_ballv=Vector2.ZERO
+ football_player=Vector2(220,270)
+ football_enemy=Vector2(720,270)
  adventure_level=1
  _load_adventure_level()
  snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
