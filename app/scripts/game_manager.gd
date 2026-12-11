@@ -148,7 +148,11 @@ func play_game(game_id: String, selected_level: int = -1) -> bool:
 	current_game_id = game_id
 	var unlocked_level := get_unlocked_level(game_id)
 	current_level_index = unlocked_level if selected_level < 0 else clampi(selected_level, 0, unlocked_level)
-	var runtime_error := get_tree().change_scene_to_file("res://scenes/game_center/game_runtime.tscn")
+	var runtime_scene := "res://scenes/game_center/game_runtime.tscn"
+	match str(manifest.get("game_mode", "")):
+		"snake":
+			runtime_scene = "res://scenes/game_center/snake_classic.tscn"
+	var runtime_error := get_tree().change_scene_to_file(runtime_scene)
 	if runtime_error != OK:
 		return _finish(false, "Runtime game gagal dibuka: " + error_string(runtime_error))
 	return true
