@@ -70,12 +70,23 @@ jobs:
           screen/immersive_mode=true
           screen/orientation=1
           EOF
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
       - name: Import and validate project
         run: godot --headless --path app --editor --quit
       - name: Export APK
         run: |
           mkdir -p app/build
-          godot --headless --path app --export-debug Android app/build/Tata-Retro.apk
+          godot --headless --verbose --path app --export-debug Android app/build/Tata-Retro.apk
           test -s app/build/Tata-Retro.apk
       - uses: actions/upload-artifact@v4
         with:
