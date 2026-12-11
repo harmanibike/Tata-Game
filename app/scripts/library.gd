@@ -183,7 +183,7 @@ func _open_coin_shop() -> void:
 	_add_shop_item(content, "gold", "Emas Premium", 120)
 	_add_shop_item(content, "purple", "Ungu Royal", 150)
 	var character_header := Label.new()
-	character_header.text = "KOSTUM KARAKTER 2D & 3D"
+	character_header.text = "KOSTUM KARAKTER 2D"
 	character_header.add_theme_font_size_override("font_size", 15)
 	character_header.add_theme_color_override("font_color", ACCENT)
 	content.add_child(character_header)
@@ -193,7 +193,7 @@ func _open_coin_shop() -> void:
 	_add_character_skin_item(content, "royal", "Ksatria Royal", 140)
 	_add_character_skin_item(content, "sunset", "Pelari Senja", 180)
 	var footer := Label.new()
-	footer.text = "Kostum yang dipakai akan terlihat pada karakter pemain 2D dan karakter pilihan di lingkungan 3D."
+	footer.text = "Kostum yang dipakai akan terlihat pada karakter pemain 2D."
 	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", MUTED)
