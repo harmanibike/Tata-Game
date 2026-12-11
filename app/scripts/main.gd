@@ -25,6 +25,7 @@ var jump_touch=-1
 var adventure_level=1
 var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0}
+var resume_snapshot={}
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -297,6 +298,7 @@ func _load_save():
   points_wallet=int(cfg.get_value("wallet","points",0))
   adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
   best_scores=cfg.get_value("progress","best_scores",best_scores)
+  resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -319,6 +321,17 @@ func _save_game():
  cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
+ if mode in ["adventure","snake","breaker","football"]:
+  resume_snapshot={"mode":mode,"score":score}
+  if mode=="adventure":
+   resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time},true)
+  elif mode=="snake":
+   resume_snapshot.merge({"snake":snake,"dir":dir,"food":food,"tick":tick},true)
+  elif mode=="breaker":
+   resume_snapshot.merge({"ball":ball,"ballv":ballv,"paddle":paddle,"bricks":bricks},true)
+  elif mode=="football":
+   resume_snapshot.merge({"football_player":football_player,"football_enemy":football_enemy,"football_ball":football_ball,"football_ballv":football_ballv,"football_score":football_score,"football_time":football_time},true)
+ cfg.set_value("progress","resume_snapshot",resume_snapshot)
  cfg.save("user://tata_retro_save.cfg")
 
 func _shop_catalog():
@@ -615,6 +628,7 @@ func _draw_pause_overlay():
 
 func _pause_menu_click(p):
  if p.x>=310 and p.x<=650 and p.y>=235 and p.y<=305:
+  _save_game()
   game_paused=false
  elif p.x>=310 and p.x<=650 and p.y>=315 and p.y<=385:
   _save_game()
@@ -624,6 +638,7 @@ func _pause_menu_click(p):
 func _handle_back_request():
  if mode in ["adventure","snake","breaker","football"]:
   game_paused=not game_paused
+  if game_paused: _save_game()
  elif mode=="shop":
   mode=shop_return_mode
  # Tombol Back Android tidak pernah menutup aplikasi.
@@ -631,6 +646,8 @@ func _handle_back_request():
 func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
+ elif what==NOTIFICATION_APPLICATION_PAUSED:
+  if mode in ["adventure","snake","breaker","football"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -661,6 +678,9 @@ func _menu():
  _card(Rect2(708,190,204,230),"FOOTBALL",Color("#17634e"),4)
  # Footer seperti petunjuk tombol pada konsol.
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
+ if not resume_snapshot.is_empty():
+  draw_rect(Rect2(405,454,170,42),Color("#287b63"),true,8)
+  _txt("LANJUTKAN",438,481,15,Color.WHITE)
  draw_circle(Vector2(74,478),13,Color("#e84d59"))
  _txt("A",69,483,13,Color.WHITE)
  _txt("PILIH GAME",96,483,13,Color("#dce8f5"))
@@ -1059,7 +1079,9 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.x>780 and p.y<115:
+    if p.x>=395 and p.x<=585 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
+     _resume_game()
+    elif p.x>780 and p.y<115:
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
@@ -1074,12 +1096,14 @@ func _input(e):
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
+     _save_game()
     else:
      snake_touch_index=e.index
      snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
+     _save_game()
     elif p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
@@ -1120,7 +1144,9 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.x>780 and p.y<115:
+    if p.x>=395 and p.x<=585 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
+     _resume_game()
+    elif p.x>780 and p.y<115:
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
@@ -1135,12 +1161,14 @@ func _input(e):
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
+     _save_game()
     else:
      snake_touch_index=-2
      snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
+     _save_game()
     elif p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
@@ -1174,7 +1202,52 @@ func _input(e):
   elif mode=="breaker":
    paddle=clamp(p.x,65,895)
 
+func _resume_game():
+ if resume_snapshot.is_empty(): return
+ var data=resume_snapshot
+ mode=str(data.get("mode","menu"))
+ score=int(data.get("score",0))
+ game_paused=false
+ if mode=="adventure":
+  adventure_level=clampi(int(data.get("level",adventure_unlocked_level)),1,30)
+  _load_adventure_level()
+  player=data.get("player",player)
+  vel=data.get("vel",Vector2.ZERO)
+  adventure_lives=int(data.get("lives",5))
+  adventure_checkpoint=data.get("checkpoint",player)
+  platforms=data.get("platforms",platforms)
+  coins=data.get("coins",coins)
+  diamonds=data.get("diamonds",diamonds)
+  bamboo=data.get("bamboo",bamboo)
+  adventure_enemies=data.get("enemies",adventure_enemies)
+  adventure_zone=str(data.get("zone",adventure_zone))
+  water_time=float(data.get("water_time",0.0))
+ elif mode=="snake":
+  snake=data.get("snake",snake)
+  dir=data.get("dir",Vector2i.RIGHT)
+  food=data.get("food",food)
+  tick=float(data.get("tick",0.0))
+ elif mode=="breaker":
+  ball=data.get("ball",ball)
+  ballv=data.get("ballv",ballv)
+  paddle=float(data.get("paddle",paddle))
+  bricks=data.get("bricks",bricks)
+ elif mode=="football":
+  football_player=data.get("football_player",football_player)
+  football_enemy=data.get("football_enemy",football_enemy)
+  football_ball=data.get("football_ball",football_ball)
+  football_ballv=data.get("football_ballv",football_ballv)
+  football_score=data.get("football_score",football_score)
+  football_time=float(data.get("football_time",90.0))
+ analog_axis=Vector2.ZERO
+ joystick_touch=-1
+ left=false
+ right=false
+ jump=false
+ queue_redraw()
+
 func _start(which):
+ resume_snapshot={}
  mode=which
  game_paused=false
  analog_axis=Vector2.ZERO
