@@ -24,6 +24,11 @@ var jump_touch=-1
 var adventure_level=1
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
+var bamboo=[]
+var attack_touch=-1
+var attack_timer=0.0
+var attack_cooldown=0.0
+var facing=1.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -37,6 +42,8 @@ func _process(dt):
  queue_redraw()
 
 func _adventure(dt):
+ attack_timer=maxf(0.0,attack_timer-dt)
+ attack_cooldown=maxf(0.0,attack_cooldown-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
@@ -45,8 +52,14 @@ func _adventure(dt):
  if (Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)) and _ground(): vel.y=-480
  jump=false
  var old=player.y
+ var old_x=player.x
  player+=vel*dt
  player.x=clamp(player.x,15,945)
+ if absf(axis)>0.12: facing=signf(axis)
+ for obstacle in bamboo:
+  if player.y>obstacle.position.y-22 and player.y<obstacle.end.y+22 and player.x+13>obstacle.position.x and player.x-13<obstacle.end.x:
+   player.x=old_x
+   vel.x=0
  for p in platforms:
   if vel.y>=0 and player.y+22>=p.position.y and old+22<=p.position.y+8 and player.x>=p.position.x-12 and player.x<=p.end.x+12:
    player.y=p.position.y-22
@@ -64,6 +77,17 @@ func _adventure(dt):
  if player.y>600:
   player=Vector2(80,390)
   vel=Vector2.ZERO
+
+func _attack():
+ if mode!="adventure" or attack_cooldown>0.0: return
+ attack_timer=0.28
+ attack_cooldown=0.42
+ for i in range(bamboo.size()-1,-1,-1):
+  var b=bamboo[i]
+  var center=b.position.x+b.size.x*0.5
+  if absf(player.y-b.position.y)<75 and (center-player.x)*facing>0 and absf(center-player.x)<105:
+   bamboo.remove_at(i)
+   score+=5
 
 func _all_coins_collected():
  for coin in coins:
@@ -205,6 +229,41 @@ func _draw_adventure():
  draw_rect(Rect2(player.x-7,player.y-79,5,5),Color.WHITE)
  _controls(true)
 
+func _draw_bamboo(b):
+ var r=Rect2(b.position.x,b.position.y-65,b.size.x,b.size.y)
+ draw_rect(r,Color("#7b4b27"))
+ for x in range(3):
+  var px=r.position.x+7+x*13
+  draw_rect(Rect2(px,r.position.y,5,r.size.y),Color("#3f8f45"))
+  draw_line(Vector2(px,r.position.y+14),Vector2(px+5,r.position.y+14),Color("#b7df69"),2)
+  draw_line(Vector2(px,r.position.y+34),Vector2(px+5,r.position.y+34),Color("#b7df69"),2)
+ draw_rect(Rect2(r.position.x-5,r.position.y+8,r.size.x+10,5),Color("#a66a36"))
+ draw_rect(Rect2(r.position.x-5,r.position.y+34,r.size.x+10,5),Color("#a66a36"))
+
+func _draw_ninja():
+ var x=player.x
+ var y=player.y-65
+ # Siluet ninja pixel-art: rambut, topeng, baju hitam-biru, syal.
+ draw_rect(Rect2(x-12,y-30,24,30),Color("#10131f"))
+ draw_rect(Rect2(x-11,y-43,22,19),Color("#10131f"))
+ draw_rect(Rect2(x-13,y-47,26,8),Color("#080b14"))
+ draw_rect(Rect2(x-9,y-38,18,5),Color("#8be9fd"))
+ draw_rect(Rect2(x-10,y-25,20,17),Color("#183b66"))
+ draw_rect(Rect2(x-14,y-23,7,18),Color("#10131f"))
+ draw_rect(Rect2(x+7,y-23,7,18),Color("#10131f"))
+ draw_rect(Rect2(x-9,y-3,7,8),Color("#10131f"))
+ draw_rect(Rect2(x+2,y-3,7,8),Color("#10131f"))
+ draw_polygon(PackedVector2Array([Vector2(x+facing*8,y-27),Vector2(x+facing*25,y-20),Vector2(x+facing*11,y-17)]),PackedColorArray([Color("#27c7ff")]))
+ # Katana selalu terlihat di tangan; saat menyerang muncul lintasan tebasan.
+ var hand=Vector2(x+facing*12,y-18)
+ var tip=hand+Vector2(facing*34,-13)
+ draw_line(hand,tip,Color("#dcecff"),4)
+ draw_line(hand-Vector2(0,2),hand+Vector2(0,7),Color("#d6a34a"),4)
+ if attack_timer>0.0:
+  var arc_center=Vector2(x+facing*18,y-22)
+  draw_arc(arc_center,55,deg_to_rad(-65 if facing>0 else 115),deg_to_rad(65 if facing>0 else 245),24,Color(0.35,0.85,1.0,0.95),6.0)
+  draw_arc(arc_center,43,deg_to_rad(-65 if facing>0 else 115),deg_to_rad(65 if facing>0 else 245),20,Color(0.75,0.95,1.0,0.8),2.0)
+
 func _draw_snake():
  _txt("SNAKE CLASSIC   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
  for x in range(30):
@@ -261,7 +320,7 @@ func _input(e):
    if e.keycode==KEY_1: _start("adventure")
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
-  elif e.keycode==KEY_ESCAPE: mode="menu"
+  elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()\n  elif e.keycode==KEY_ESCAPE: mode="menu"
 
  if e is InputEventScreenTouch:
   var p=_to_game_pos(e.position)
