@@ -15,3 +15,6 @@ textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 [display/window/handheld]
 orientation=0
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/TataRetroSAF/plugin.cfg")
