@@ -45,8 +45,8 @@ jobs:
         run: |
           gradle -p tools/tata-retro-saf-plugin assemble
           mkdir -p app/addons/TataRetroSAF/bin/debug app/addons/TataRetroSAF/bin/release
-          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/plugin-debug.aar app/addons/TataRetroSAF/bin/debug/TataRetroSAF-debug.aar
-          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/plugin-release.aar app/addons/TataRetroSAF/bin/release/TataRetroSAF-release.aar
+          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/TataRetroSAF-debug.aar app/addons/TataRetroSAF/bin/debug/TataRetroSAF-debug.aar
+          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/TataRetroSAF-release.aar app/addons/TataRetroSAF/bin/release/TataRetroSAF-release.aar
       - name: Install Godot Android Gradle template
         run: godot --headless --path app --editor --quit --install-android-build-template
       - name: Create Android debug signing key
