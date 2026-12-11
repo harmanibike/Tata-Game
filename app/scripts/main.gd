@@ -707,8 +707,6 @@ func _input(e):
      else: _start("football")
    elif mode=="shop":
     _shop_click(p)
-   elif mode=="shop":
-    _shop_click(p)
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
@@ -750,11 +748,16 @@ func _input(e):
   var p=_to_game_pos(e.position)
   if e.pressed:
    if mode=="menu":
-    if p.y>190 and p.y<410:
+    if p.x>780 and p.y<115:
+     shop_return_mode="menu"
+     mode="shop"
+    elif p.y>190 and p.y<410:
      if p.x<250: _start("adventure")
      elif p.x<480: _start("snake")
      elif p.x<710: _start("breaker")
      else: _start("football")
+   elif mode=="shop":
+    _shop_click(p)
    elif mode=="over" or mode=="win":
     mode="menu"
    elif mode=="snake":
