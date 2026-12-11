@@ -58,3 +58,28 @@ static func create_monster_2d(parent: Node, body_color: Color = Color("#8c5bc4")
 	_add_line(root, [Vector2(7, 10), Vector2(9, 21), Vector2(10, 26)], body_color.darkened(0.18), 7)
 	_add_polygon(root, [Vector2(14, 3), Vector2(25, 9), Vector2(30, 5), Vector2(26, 15), Vector2(17, 13)], body_color)
 	return root
+
+static func _add_ellipse(parent: Node2D, center: Vector2, radius: Vector2, color: Color) -> void:
+	var shape := Polygon2D.new()
+	var points := PackedVector2Array()
+	for index in range(16):
+		var angle := TAU * float(index) / 16.0
+		points.append(Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	shape.polygon = points
+	shape.position = center
+	shape.color = color
+	parent.add_child(shape)
+
+static func _add_polygon(parent: Node2D, points: Array[Vector2], color: Color) -> void:
+	var shape := Polygon2D.new()
+	shape.polygon = PackedVector2Array(points)
+	shape.color = color
+	parent.add_child(shape)
+
+static func _add_line(parent: Node2D, points: Array[Vector2], color: Color, width: float) -> void:
+	var line := Line2D.new()
+	line.points = PackedVector2Array(points)
+	line.width = width
+	line.default_color = color
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	parent.add_child(line)
