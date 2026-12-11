@@ -31,7 +31,7 @@ var attack_cooldown=0.0
 var facing=1.0
 var debris=[]
 var animation_time=0.0
-var water_time=0.0
+var water_time=0.0\nvar water_splash_timer=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -54,13 +54,22 @@ func _process(dt):
 
 func _adventure(dt):
  attack_timer=maxf(0.0,attack_timer-dt)
- attack_cooldown=maxf(0.0,attack_cooldown-dt)
+ attack_cooldown=maxf(0.0,attack_cooldown-dt)\n water_splash_timer=maxf(0.0,water_splash_timer-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
- vel.x=move_toward(vel.x,axis*250,1100*dt)
- vel.y+=850*dt
- if (Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)) and _ground(): vel.y=-480
+ # Air punya hambatan: di sela batu, air memperlambat lari dan mengurangi daya lompat.
+ var over_water=not _is_over_stone(player.x)
+ var water_contact=over_water and player.y>300.0
+ var max_run=165.0 if water_contact else 250.0
+ var acceleration=520.0 if water_contact else 1100.0
+ vel.x=move_toward(vel.x,axis*max_run,acceleration*dt)
+ if water_contact and absf(axis)<0.12:
+  vel.x=move_toward(vel.x,0.0,430.0*dt)
+ vel.y+=(1030.0 if water_contact and vel.y<0.0 else 850.0)*dt
+ if (Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)) and _ground():
+  vel.y=-430.0 if water_contact else -480.0
+  if water_contact: water_splash_timer=0.24
  jump=false
  var old=player.y
  var old_x=player.x
@@ -151,6 +160,14 @@ func _snake_swipe(delta:Vector2):
  else:
   if delta.y>18 and dir!=Vector2i.UP: dir=Vector2i.DOWN
   elif delta.y < -18 and dir!=Vector2i.DOWN: dir=Vector2i.UP
+
+func _is_over_stone(x:float)->bool:
+ # Platform batu di atas air; lantai dasar tidak dihitung sebagai batu.
+ for i in range(1,platforms.size()):
+  var p=platforms[i]
+  if x>=p.position.x-10.0 and x<=p.end.x+10.0:
+   return true
+ return false
 
 func _ground():
  for p in platforms:
@@ -263,6 +280,13 @@ func _draw_water_floor():
   var px=fposmod(i*91.0+water_time*22.0,W)
   var py=397.0+fposmod(i*37.0,125.0)
   draw_line(Vector2(px,py),Vector2(px+8.0+fposmod(i*7.0,12.0),py),Color(0.55,0.9,1.0,0.25),2.0)
+ # Percikan muncul ketika ninja mulai melompat dari area air.
+ if water_splash_timer>0.0:
+  var strength=water_splash_timer/0.24
+  for i in range(7):
+   var sx=player.x+sin(i*TAU/7.0)*22.0*strength
+   var sy=player.y+18.0-absf(cos(i*TAU/7.0))*15.0*strength
+   draw_circle(Vector2(sx,sy),2.0+strength*2.0,Color(0.55,0.92,1.0,0.8))
 
 func _draw_bamboo(b):
  var r=Rect2(b.position.x,b.position.y-65,b.size.x,b.size.y)
