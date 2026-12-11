@@ -94,10 +94,14 @@ jobs:
       - name: Import and validate project
         run: godot --headless --path app --editor --quit
       - name: Export APK
+        working-directory: app
+        shell: bash
         run: |
-          mkdir -p app/build
-          godot --headless --verbose --path app --export-debug Android app/build/Tata-Retro.apk
-          test -s app/build/Tata-Retro.apk
+          mkdir -p build
+          pwd
+          ls -ld . build
+          godot --headless --verbose --path . --export-debug Android build/Tata-Retro.apk
+          test -s build/Tata-Retro.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Tata-Retro-Android
