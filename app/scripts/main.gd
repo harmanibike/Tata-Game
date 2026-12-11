@@ -42,7 +42,7 @@ func _adventure(dt):
  if right: axis=1
  vel.x=move_toward(vel.x,axis*250,1100*dt)
  vel.y+=850*dt
- if (Input.is_action_just_pressed("ui_accept") or jump) and _ground(): vel.y=-480
+ if (Input.is_action_just_pressed("ui_accept") or jump or (joystick_touch!=-1 and analog_axis.y < -0.65)) and _ground(): vel.y=-480
  jump=false
  var old=player.y
  player+=vel*dt
