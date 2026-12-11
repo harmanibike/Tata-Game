@@ -247,14 +247,11 @@ func _txt(s,x,y,size=22,color=Color.WHITE):
 func _menu():
  _txt("TATA RETRO",345,105,48,Color("#ffe66d"))
  _txt("OFFLINE ARCADE",370,145,20,Color("#8be9fd"))
- _card(Rect2(90,220,240,150),"1  RETRO ADVENTURE",Color("#2d6a4f"))
- _card(Rect2(360,220,240,150),"2  SNAKE CLASSIC",Color("#386641"))
  _card(Rect2(35,220,205,150),"1  ADVENTURE",Color("#2d6a4f"))
  _card(Rect2(265,220,205,150),"2  SNAKE",Color("#386641"))
  _card(Rect2(495,220,205,150),"3  BREAKER",Color("#6a4c93"))
  _card(Rect2(725,220,205,150),"4  FOOTBALL",Color("#1b7a55"))
  _txt("Pilih game  •  100% OFFLINE",350,435,22)
- _txt("100% 2D  •  TANPA INTERNET",350,490,18,Color("#8be9fd"))
 
 func _card(r,label,col):
  draw_rect(r,col,true,8)
@@ -520,6 +517,7 @@ func _input(e):
    if e.keycode==KEY_1: _start("adventure")
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
+   elif e.keycode==KEY_4: _start("football")
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
@@ -549,10 +547,6 @@ func _input(e):
     elif mode=="adventure" and p.x>805 and p.y>330:
      jump_touch=e.index
      jump=true
-    elif mode=="football" and p.x>620 and p.x<805 and p.y>295 and p.y<410:
-     _football_kick(0.72)
-    elif mode=="football" and p.x>805 and p.y>330:
-     _football_kick(1.0)
     elif mode=="football" and p.x>620 and p.x<805 and p.y>295 and p.y<410:
      _football_kick(0.72)
     elif mode=="football" and p.x>805 and p.y>330:
@@ -596,6 +590,10 @@ func _input(e):
     elif mode=="adventure" and p.x>805 and p.y>330:
      jump_touch=-2
      jump=true
+    elif mode=="football" and p.x>620 and p.x<805 and p.y>295 and p.y<410:
+     _football_kick(0.72)
+    elif mode=="football" and p.x>805 and p.y>330:
+     _football_kick(1.0)
     elif mode=="breaker":
      paddle=p.x
   else:
