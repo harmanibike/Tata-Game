@@ -50,6 +50,9 @@ var adventure_checkpoint=Vector2(65,390)
 var adventure_enemies=[]
 var adventure_zone="HUTAN BAMBU"
 var shop_return_mode="adventure"
+var shop_category=0
+var owned_cosmetics={"skin_crimson":false,"skin_shadow":false,"skin_gold":false,"aura_blue":false,"aura_purple":false,"trail_lightning":false,"victory_spin":false,"victory_pose":false,"slash_wave":false}
+var equipped_cosmetics={"skin":"skin_default","aura":"none","trail":"none","victory":"classic","slash":"classic"}
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -202,67 +205,156 @@ func _load_save():
   coins_wallet=int(cfg.get_value("wallet","coins",0))
   diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
   owned_items=cfg.get_value("wallet","items",owned_items)
+  var saved_cosmetics=cfg.get_value("wallet","cosmetics",owned_cosmetics)
+  for cosmetic_key in owned_cosmetics.keys():
+   owned_cosmetics[cosmetic_key]=saved_cosmetics.get(cosmetic_key,false)
+  equipped_cosmetics=cfg.get_value("wallet","equipped",equipped_cosmetics)
 
 func _save_game():
  var cfg=ConfigFile.new()
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
  cfg.set_value("wallet","items",owned_items)
+ cfg.set_value("wallet","cosmetics",owned_cosmetics)
+ cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.save("user://tata_retro_save.cfg")
+
+func _shop_catalog():
+ if shop_category==0:
+  return [
+   {"id":"skin_crimson","name":"NINJA MERAH","price":150,"currency":"KOIN","desc":"Kostum merah menyala"},
+   {"id":"skin_shadow","name":"SHADOW NINJA","price":6,"currency":"DIAMOND","desc":"Hitam gelap dan ungu"},
+   {"id":"skin_gold","name":"GOLDEN NINJA","price":10,"currency":"DIAMOND","desc":"Armor emas eksklusif"}
+  ]
+ if shop_category==1:
+  return [
+   {"id":"heart","name":"HATI TAMBAHAN","price":80,"currency":"KOIN","desc":"+1 nyawa, permanen"},
+   {"id":"speed","name":"LARI CEPAT","price":120,"currency":"KOIN","desc":"Kecepatan lari +14%"},
+   {"id":"double_jump","name":"DOUBLE JUMP","price":5,"currency":"DIAMOND","desc":"Lompat dua kali"},
+   {"id":"blue_katana","name":"KATANA BIRU","price":8,"currency":"DIAMOND","desc":"Katana energi cyan"}
+  ]
+ if shop_category==2:
+  return [
+   {"id":"aura_blue","name":"AURA BIRU","price":120,"currency":"KOIN","desc":"Energi biru di sekitar ninja"},
+   {"id":"aura_purple","name":"AURA UNGU","price":5,"currency":"DIAMOND","desc":"Aura bayangan misterius"},
+   {"id":"trail_lightning","name":"JEJAK PETIR","price":7,"currency":"DIAMOND","desc":"Efek petir saat tebasan"}
+  ]
+ return [
+  {"id":"victory_pose","name":"POSE JUARA","price":180,"currency":"KOIN","desc":"Gaya kemenangan ninja"},
+  {"id":"victory_spin","name":"PUTARAN KATANA","price":8,"currency":"DIAMOND","desc":"Selebrasi berputar"},
+  {"id":"slash_wave","name":"TEBASAN GELOMBANG","price":6,"currency":"DIAMOND","desc":"Animasi tebasan khusus"}
+ ]
+
+func _cosmetic_owned(item_id:String)->bool:
+ if owned_items.has(item_id): return owned_items[item_id]
+ return owned_cosmetics.get(item_id,false)
+
+func _cosmetic_equipped(item_id:String)->bool:
+ if item_id.begins_with("skin_"): return equipped_cosmetics["skin"]==item_id
+ if item_id.begins_with("aura_"): return equipped_cosmetics["aura"]==item_id
+ if item_id=="trail_lightning": return equipped_cosmetics["trail"]==item_id
+ if item_id.begins_with("victory_"): return equipped_cosmetics["victory"]==item_id
+ if item_id=="slash_wave": return equipped_cosmetics["slash"]==item_id
+ return false
 
 func _draw_shop():
  draw_rect(Rect2(0,0,W,H),Color("#081426"))
  draw_rect(Rect2(30,24,900,490),Color("#172b45"),true,18)
- _txt("TATA ITEM SHOP",65,75,32,Color("#ffe66d"))
- _txt("KOIN: %d   DIAMOND: %d"%[coins_wallet,diamonds_wallet],590,72,20,Color("#9fe7ff"))
- _txt("Sentuh item untuk menukar mata uang.",65,108,16,Color("#c4d8ee"))
- var labels=["HATI TAMBAHAN +1","LARI CEPAT +14%","DOUBLE JUMP","KATANA ENERGI BIRU"]
- var costs=["80 KOIN","120 KOIN","5 DIAMOND","8 DIAMOND"]
- var keys=["heart","speed","double_jump","blue_katana"]
+ _txt("TATA ITEM SHOP",55,65,30,Color("#ffe66d"))
+ _txt("KOIN: %d   DIAMOND: %d"%[coins_wallet,diamonds_wallet],590,62,19,Color("#9fe7ff"))
+ var categories=["SKIN","ATRIBUT","EFEK","ANIMASI"]
  for i in range(4):
-  var r=Rect2(60+i*218,165,198,225)
-  draw_rect(r,Color("#243f60"),true,12)
-  draw_rect(Rect2(r.position.x+12,r.position.y+15,174,90),Color("#10243b"),true,8)
-  if i==0: draw_circle(Vector2(r.position.x+99,r.position.y+60),28,Color("#ff647c"))
-  elif i==1: draw_line(Vector2(r.position.x+60,r.position.y+70),Vector2(r.position.x+135,r.position.y+35),Color("#9fe7ff"),8)
-  elif i==2:
-   draw_circle(Vector2(r.position.x+99,r.position.y+58),25,Color("#73d9ff"))
-   draw_line(Vector2(r.position.x+99,r.position.y+20),Vector2(r.position.x+99,r.position.y+96),Color.WHITE,3)
-  else: draw_line(Vector2(r.position.x+62,r.position.y+78),Vector2(r.position.x+140,r.position.y+25),Color("#9fe7ff"),7)
-  _txt(labels[i],r.position.x+12,r.position.y+137,14,Color.WHITE)
-  _txt("DIMILIKI" if owned_items[keys[i]] else costs[i],r.position.x+12,r.position.y+173,16,Color("#a8f0b4"))
-  draw_rect(Rect2(r.position.x+12,r.position.y+185,174,28),Color("#356c83"),true,6)
-  _txt("OK" if owned_items[keys[i]] else "TUKAR",r.position.x+77,r.position.y+205,14,Color.WHITE)
- draw_rect(Rect2(60,425,160,48),Color("#8c4660"),true,8)
- _txt("KEMBALI",92,456,18,Color.WHITE)
- _txt("Diamond bonus setiap level kelipatan 5.",260,455,15,Color("#9fb9d2"))
+  var tab=Rect2(55+i*215,83,195,38)
+  draw_rect(tab,Color("#39718b") if shop_category==i else Color("#203750"),true,7)
+  _txt(categories[i],tab.position.x+57,108,15,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
+ _txt("Pilih untuk membeli atau memasang item.",58,148,14,Color("#c4d8ee"))
+ var items=_shop_catalog()
+ for i in range(items.size()):
+  var item=items[i]
+  var r=Rect2(55+i*218,170,198,230)
+  draw_rect(r,Color("#294966") if _cosmetic_equipped(item.id) else Color("#243f60"),true,12)
+  draw_rect(Rect2(r.position.x+12,r.position.y+12,174,84),Color("#10243b"),true,8)
+  var cx=r.position.x+99
+  var cy=r.position.y+54
+  if item.id.begins_with("skin_"):
+   var suit=Color("#b83249") if item.id=="skin_crimson" else (Color("#4c397e") if item.id=="skin_shadow" else Color("#c59a36"))
+   draw_rect(Rect2(cx-17,cy-13,34,39),suit,true,4)
+   draw_rect(Rect2(cx-14,cy-35,28,24),Color("#10131f"),true,4)
+   draw_rect(Rect2(cx-10,cy-23,20,4),Color("#8be9fd"))
+  elif item.id=="heart":
+   draw_circle(Vector2(cx-9,cy-3),13,Color("#ff647c"))
+   draw_circle(Vector2(cx+9,cy-3),13,Color("#ff647c"))
+   draw_colored_polygon(PackedVector2Array([Vector2(cx-21,cy),Vector2(cx+21,cy),Vector2(cx,cy+28)]),Color("#ff647c"))
+  elif item.id=="speed":
+   for j in range(3): draw_line(Vector2(cx-34,cy+17-j*14),Vector2(cx+31,cy-15-j*14),Color("#9fe7ff"),5)
+  elif item.id=="double_jump":
+   draw_line(Vector2(cx,cy+28),Vector2(cx,cy-25),Color("#73d9ff"),7)
+   draw_line(Vector2(cx,cy-25),Vector2(cx-15,cy-8),Color("#73d9ff"),5)
+   draw_line(Vector2(cx,cy-25),Vector2(cx+15,cy-8),Color("#73d9ff"),5)
+  elif item.id=="blue_katana":
+   draw_line(Vector2(cx-30,cy+25),Vector2(cx+30,cy-25),Color("#54dfff"),7)
+  elif item.id.begins_with("aura_"):
+   var aura_color=Color("#4bdcff") if item.id=="aura_blue" else Color("#bb80ff")
+   draw_circle(Vector2(cx,cy),29,Color(aura_color.r,aura_color.g,aura_color.b,0.22))
+   draw_arc(Vector2(cx,cy),27,0,TAU,32,aura_color,4)
+   draw_circle(Vector2(cx,cy),10,Color("#dcecff"))
+  elif item.id=="trail_lightning":
+   draw_line(Vector2(cx-22,cy+22),Vector2(cx-3,cy-5),Color("#ffe66d"),5)
+   draw_line(Vector2(cx-3,cy-5),Vector2(cx+8,cy+5),Color("#ffe66d"),5)
+   draw_line(Vector2(cx+8,cy+5),Vector2(cx+24,cy-26),Color("#ffe66d"),5)
+  else:
+   draw_circle(Vector2(cx,cy),26,Color("#54dfff"))
+   draw_arc(Vector2(cx,cy),34,0,TAU,32,Color("#ffe66d"),3)
+   draw_line(Vector2(cx-20,cy+20),Vector2(cx+20,cy-20),Color("#ffffff"),3)
+  _txt(item.name,r.position.x+10,r.position.y+122,13,Color.WHITE)
+  _txt(item.desc,r.position.x+10,r.position.y+147,11,Color("#b9cee2"))
+  var owned=_cosmetic_owned(item.id)
+  var status="DIPAKAI" if _cosmetic_equipped(item.id) else ("PASANG" if owned else "%d %s"%[item.price,item.currency])
+  _txt(status,r.position.x+10,r.position.y+183,14,Color("#a8f0b4") if owned else Color("#ffe28a"))
+  draw_rect(Rect2(r.position.x+10,r.position.y+192,178,27),Color("#356c83"),true,6)
+  _txt("PILIH" if owned else "BELI",r.position.x+76,r.position.y+211,13,Color.WHITE)
+ draw_rect(Rect2(55,425,160,48),Color("#8c4660"),true,8)
+ _txt("KEMBALI",87,456,18,Color.WHITE)
+ _txt("Item kosmetik dapat dipasang ulang kapan saja.",245,455,14,Color("#9fb9d2"))
 
 func _shop_click(p:Vector2):
  if p.y>415 and p.x<235:
   mode=shop_return_mode
   return
+ if p.y>=80 and p.y<=125:
+  shop_category=clampi(int((p.x-55.0)/215.0),0,3)
+  return
  if p.y<160: return
- var index=int((p.x-60.0)/218.0)
- if index<0 or index>3 or p.x>60+4*218: return
- var keys=["heart","speed","double_jump","blue_katana"]
- var key=keys[index]
- if owned_items[key]: return
- if index==0 and coins_wallet>=80:
-  coins_wallet-=80
-  owned_items[key]=true
-  adventure_lives=min(6,adventure_lives+1)
- elif index==1 and coins_wallet>=120:
-  coins_wallet-=120
-  owned_items[key]=true
- elif index==2 and diamonds_wallet>=5:
-  diamonds_wallet-=5
-  owned_items[key]=true
- elif index==3 and diamonds_wallet>=8:
-  diamonds_wallet-=8
-  owned_items[key]=true
- else: return
+ var index=int((p.x-55.0)/218.0)
+ var items=_shop_catalog()
+ if index<0 or index>=items.size() or p.x>55+items.size()*218: return
+ var item=items[index]
+ var item_id=item.id
+ var legacy=owned_items.has(item_id)
+ var is_owned=_cosmetic_owned(item_id)
+ if is_owned:
+  if item_id.begins_with("skin_"): equipped_cosmetics["skin"]=item_id
+  elif item_id.begins_with("aura_"): equipped_cosmetics["aura"]=item_id
+  elif item_id=="trail_lightning": equipped_cosmetics["trail"]=item_id
+  elif item_id.begins_with("victory_"): equipped_cosmetics["victory"]=item_id
+  elif item_id=="slash_wave": equipped_cosmetics["slash"]=item_id
+  _save_game()
+  return
+ var can_pay=coins_wallet>=item.price if item.currency=="KOIN" else diamonds_wallet>=item.price
+ if not can_pay: return
+ if item.currency=="KOIN": coins_wallet-=item.price
+ else: diamonds_wallet-=item.price
+ if legacy:
+  owned_items[item_id]=true
+  if item_id=="heart": adventure_lives=mini(6,adventure_lives+1)
+ else:
+  owned_cosmetics[item_id]=true
+  if item_id.begins_with("skin_"): equipped_cosmetics["skin"]=item_id
+  elif item_id.begins_with("aura_"): equipped_cosmetics["aura"]=item_id
+  elif item_id=="trail_lightning": equipped_cosmetics["trail"]=item_id
+  elif item_id.begins_with("victory_"): equipped_cosmetics["victory"]=item_id
+  elif item_id=="slash_wave": equipped_cosmetics["slash"]=item_id
  _save_game()
-
 
 func _snake_swipe(delta:Vector2):
  if abs(delta.x)>abs(delta.y):
@@ -336,6 +428,10 @@ func _draw():
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
   _txt("30 LEVEL SELESAI!",360,260,26,Color.WHITE)
+  if equipped_cosmetics["victory"]=="victory_spin":
+   draw_arc(Vector2(480,300),76,animation_time,animation_time+TAU*0.85,48,Color("#54dfff"),5.0)
+  elif equipped_cosmetics["victory"]=="victory_pose":
+   _txt("★ NINJA JUARA ★",365,345,24,Color("#ffe66d"))
   _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
   _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
   _txt("Tap layar untuk kembali ke menu",300,370,22,Color.WHITE)
@@ -509,6 +605,11 @@ func _draw_bamboo(b):
 func _draw_ninja():
  var x=player.x
  var y=player.y-65
+ if equipped_cosmetics["aura"]!="none":
+  var aura_color=Color("#4bdcff") if equipped_cosmetics["aura"]=="aura_blue" else Color("#bb80ff")
+  var pulse=1.0+sin(animation_time*2.5)*0.08
+  draw_arc(Vector2(x,y-22),27.0*pulse,0,TAU,32,Color(aura_color.r,aura_color.g,aura_color.b,0.78),3.0)
+  draw_circle(Vector2(x,y-22),22.0*pulse,Color(aura_color.r,aura_color.g,aura_color.b,0.10))
  var moving=absf(vel.x)>15.0 and _ground()
  var stride=sin(animation_time)*5.0 if moving else 0.0
  var bob=absf(sin(animation_time))*2.0 if moving else 0.0
@@ -520,7 +621,11 @@ func _draw_ninja():
  draw_rect(Rect2(x-12+stride,y+4,11,5),Color("#080b14"))
  draw_rect(Rect2(x+1-stride,y+4,11,5),Color("#080b14"))
  # Badan dan pelindung bahu.
- draw_rect(Rect2(x-10,y-25,20,23),Color("#183b66"))
+ var suit_color=Color("#183b66")
+ if equipped_cosmetics["skin"]=="skin_crimson": suit_color=Color("#8f2942")
+ elif equipped_cosmetics["skin"]=="skin_shadow": suit_color=Color("#3a315d")
+ elif equipped_cosmetics["skin"]=="skin_gold": suit_color=Color("#92702e")
+ draw_rect(Rect2(x-10,y-25,20,23),suit_color)
  draw_rect(Rect2(x-13,y-23,6,16),Color("#10131f"))
  draw_rect(Rect2(x+7,y-23,6,16),Color("#10131f"))
  draw_rect(Rect2(x-7,y-22,14,4),Color("#2674a8"))
@@ -549,8 +654,12 @@ func _draw_ninja():
   var arc_center=Vector2(x+facing*18,y-22)
   var swing_progress=1.0-attack_timer/0.28
   var arc_start=deg_to_rad(-105.0+swing_progress*55.0) if facing>0 else deg_to_rad(285.0-swing_progress*55.0)
-  draw_arc(arc_center,55,arc_start,arc_start+deg_to_rad(105.0),24,Color(0.35,0.85,1.0,0.95),6.0)
+  var slash_color=Color("#ffe66d") if equipped_cosmetics["slash"]=="slash_wave" else Color(0.35,0.85,1.0,0.95)
+  draw_arc(arc_center,55,arc_start,arc_start+deg_to_rad(105.0),24,slash_color,6.0)
   draw_arc(arc_center,43,arc_start,arc_start+deg_to_rad(105.0),20,Color(0.75,0.95,1.0,0.8),2.0)
+  if equipped_cosmetics["trail"]=="trail_lightning":
+   draw_line(hand,tip+Vector2(8,-8),Color("#ffe66d"),3.0)
+   draw_line(tip+Vector2(8,-8),tip+Vector2(15,5),Color("#ffe66d"),3.0)
 
 func _football(dt):
  football_time=maxf(0.0,football_time-dt)
