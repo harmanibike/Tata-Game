@@ -37,6 +37,18 @@ jobs:
           wget -q "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz" -O templates.tpz
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. ~/.local/share/godot/export_templates/${V}.stable/
+      - name: Build Tata Retro SAF Android plugin
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile shared-folder plugin
+        run: |
+          gradle -p tools/tata-retro-saf-plugin assemble
+          mkdir -p app/addons/TataRetroSAF/bin/debug app/addons/TataRetroSAF/bin/release
+          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/plugin-debug.aar app/addons/TataRetroSAF/bin/debug/TataRetroSAF-debug.aar
+          cp tools/tata-retro-saf-plugin/plugin/build/outputs/aar/plugin-release.aar app/addons/TataRetroSAF/bin/release/TataRetroSAF-release.aar
+      - name: Install Godot Android Gradle template
+        run: godot --headless --path app --editor --quit --install-android-build-template
       - name: Create Android debug signing key
         shell: bash
         run: |
@@ -63,7 +75,7 @@ jobs:
           [preset.0.options]
           custom_template/debug=""
           custom_template/release=""
-          gradle_build/use_gradle_build=false
+          gradle_build/use_gradle_build=true
           gradle_build/export_format=0
           architectures/armeabi-v7a=false
           architectures/arm64-v8a=true
