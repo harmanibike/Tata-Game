@@ -18,6 +18,9 @@ var bricks=[]
 var left=false
 var right=false
 var jump=false
+var analog_axis=0.0
+var joystick_touch=-1
+var jump_touch=-1
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -31,7 +34,7 @@ func _process(dt):
  queue_redraw()
 
 func _adventure(dt):
- var axis=Input.get_axis("ui_left","ui_right")
+ var axis=analog_axis if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
  vel.x=move_toward(vel.x,axis*250,1100*dt)
@@ -77,7 +80,7 @@ func _snake(dt):
  else: snake.pop_back()
 
 func _breaker(dt):
- var axis=Input.get_axis("ui_left","ui_right")
+ var axis=analog_axis if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  if left: axis=-1
  if right: axis=1
  paddle=clamp(paddle+axis*430*dt,65,895)
@@ -153,13 +156,33 @@ func _draw_breaker():
  _controls(false)
 
 func _controls(can_jump):
- draw_rect(Rect2(25,465,90,55),Color("#405070"),true,8)
- _txt("◀",52,503,30)
- draw_rect(Rect2(130,465,90,55),Color("#405070"),true,8)
- _txt("▶",158,503,30)
+ # Analog virtual: area ibu jari kiri, dengan knob yang mengikuti arah geseran.
+ draw_circle(Vector2(125,430),76,Color(0.18,0.25,0.38,0.78))
+ draw_circle(Vector2(125,430),58,Color(0.30,0.39,0.55,0.75))
+ draw_circle(Vector2(125+analog_axis*43,430),31,Color("#8be9fd"))
+ draw_circle(Vector2(125+analog_axis*43,430),18,Color("#d9f7ff"))
  if can_jump:
-  draw_rect(Rect2(825,465,110,55),Color("#604080"),true,8)
-  _txt("JUMP",850,501,20)
+  draw_circle(Vector2(850,430),63,Color(0.38,0.22,0.52,0.88))
+  draw_circle(Vector2(850,430),49,Color("#9b5de5"))
+  _txt("JUMP",812,438,22,Color.WHITE)
+
+func _to_game_pos(screen_pos):
+ return screen_pos*Vector2(W,H)/get_viewport_rect().size
+
+func _move_analog(p):
+ analog_axis=clamp((p.x-125.0)/65.0,-1.0,1.0)
+ left=analog_axis < -0.18
+ right=analog_axis > 0.18
+
+func _release_controls(index):
+ if joystick_touch==index:
+  joystick_touch=-1
+  analog_axis=0.0
+  left=false
+  right=false
+ if jump_touch==index:
+  jump_touch=-1
+  jump=false
 
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
@@ -168,26 +191,73 @@ func _input(e):
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
   elif e.keycode==KEY_ESCAPE: mode="menu"
- if e is InputEventScreenTouch or e is InputEventMouseButton:
+
+ if e is InputEventScreenTouch:
+  var p=_to_game_pos(e.position)
   if e.pressed:
-   var p=e.position*Vector2(W,H)/get_viewport_rect().size
    if mode=="menu":
     if p.y>190 and p.y<410:
      if p.x<340: _start("adventure")
      elif p.x<620: _start("snake")
      else: _start("breaker")
-   elif mode=="over": mode="menu"
-   else:
-    if p.y>440 and p.x<125: left=true
-    elif p.y>440 and p.x<235: right=true
-    elif p.y>440 and p.x>800: jump=true
-    elif mode=="breaker": paddle=p.x
+   elif mode=="over":
+    mode="menu"
+   elif mode=="adventure" or mode=="breaker":
+    if p.x<280 and p.y>330:
+     joystick_touch=e.index
+     _move_analog(p)
+    elif mode=="adventure" and p.x>700 and p.y>330:
+     jump_touch=e.index
+     jump=true
+    elif mode=="breaker":
+     paddle=p.x
   else:
-   left=false
-   right=false
+   _release_controls(e.index)
+
+ elif e is InputEventScreenDrag:
+  var p=_to_game_pos(e.position)
+  if e.index==joystick_touch:
+   _move_analog(p)
+  elif mode=="breaker":
+   paddle=clamp(p.x,65,895)
+
+ elif e is InputEventMouseButton:
+  var p=_to_game_pos(e.position)
+  if e.pressed:
+   if mode=="menu":
+    if p.y>190 and p.y<410:
+     if p.x<340: _start("adventure")
+     elif p.x<620: _start("snake")
+     else: _start("breaker")
+   elif mode=="over":
+    mode="menu"
+   elif mode=="adventure" or mode=="breaker":
+    if p.x<280 and p.y>330:
+     joystick_touch=-2
+     _move_analog(p)
+    elif mode=="adventure" and p.x>700 and p.y>330:
+     jump_touch=-2
+     jump=true
+    elif mode=="breaker":
+     paddle=p.x
+  else:
+   _release_controls(-2)
+
+ elif e is InputEventMouseMotion:
+  var p=_to_game_pos(e.position)
+  if joystick_touch==-2:
+   _move_analog(p)
+  elif mode=="breaker":
+   paddle=clamp(p.x,65,895)
 
 func _start(which):
  mode=which
+ analog_axis=0.0
+ joystick_touch=-1
+ jump_touch=-1
+ left=false
+ right=false
+ jump=false
  score=0
  player=Vector2(100,390)
  vel=Vector2.ZERO
