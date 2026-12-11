@@ -284,7 +284,9 @@ func _load_save():
   coins_wallet=int(cfg.get_value("wallet","coins",0))
   diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
   points_wallet=int(cfg.get_value("wallet","points",0))
-  owned_items=cfg.get_value("wallet","items",owned_items)
+  var saved_items=cfg.get_value("wallet","items",{})
+  for item_key in owned_items.keys():
+   owned_items[item_key]=saved_items.get(item_key,false)
   var saved_cosmetics=cfg.get_value("wallet","cosmetics",owned_cosmetics)
   for cosmetic_key in owned_cosmetics.keys():
    owned_cosmetics[cosmetic_key]=saved_cosmetics.get(cosmetic_key,false)
