@@ -360,6 +360,9 @@ func _menu():
  draw_rect(Rect2(64,70,16,16),Color("#10243b"),true,3)
  _txt("TATA RETRO",112,76,35,Color("#f4f8ff"))
  _txt("HANDHELD ARCADE  •  OFFLINE",114,103,13,Color("#75cce5"))
+ draw_rect(Rect2(790,52,125,48),Color("#356c83"),true,9)
+ draw_rect(Rect2(794,56,117,40),Color("#244b68"),false,2,true)
+ _txt("SHOP",830,82,18,Color("#ffe66d"))
  draw_line(Vector2(48,126),Vector2(912,126),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
  _txt("GAME LIBRARY     04 TITLES",720,164,13,Color("#8ba8c4"))
@@ -678,7 +681,10 @@ func _release_controls(index):
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
   if mode=="menu":
-   if e.keycode==KEY_1: _start("adventure")
+   if e.keycode==KEY_S:
+    shop_return_mode="menu"
+    mode="shop"
+   elif e.keycode==KEY_1: _start("adventure")
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
    elif e.keycode==KEY_4: _start("football")
@@ -691,7 +697,10 @@ func _input(e):
   var p=_to_game_pos(e.position)
   if e.pressed:
    if mode=="menu":
-    if p.y>190 and p.y<410:
+    if p.x>780 and p.y<115:
+     shop_return_mode="menu"
+     mode="shop"
+    elif p.y>190 and p.y<410:
      if p.x<250: _start("adventure")
      elif p.x<480: _start("snake")
      elif p.x<710: _start("breaker")
