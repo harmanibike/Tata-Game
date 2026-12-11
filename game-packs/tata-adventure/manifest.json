@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "id": "tata-adventure",
+  "title": "Tata Adventure: Relic of the Forest",
+  "version": "0.1.0",
+  "engine_compatibility": ">=0.1.0",
+  "entry_scene": "levels/forest.json",
+  "orientation": "landscape",
+  "content_type": "2d",
+  "genre": "action-adventure",
+  "description": "Petualangan pixel 2D tiga babak: Hutan Terlarang, Reruntuhan Bulan, dan Kastil Penjaga Relik. Kumpulkan koin, aktifkan checkpoint, hindari jebakan, dan kalahkan penjaga terakhir.",
+  "controls": [
+    "move",
+    "jump"
+  ],
+  "levels": [
+    {
+      "id": "forest",
+      "title": "Bab 1 — Hutan Terlarang",
+      "scene": "levels/forest.json"
+    },
+    {
+      "id": "ruins",
+      "title": "Bab 2 — Reruntuhan Bulan",
+      "scene": "levels/ruins.json"
+    },
+    {
+      "id": "castle",
+      "title": "Bab 3 — Kastil Penjaga Relik",
+      "scene": "levels/castle.json"
+    }
+  ]
+}
