@@ -93,6 +93,8 @@ jobs:
           EOF
       - name: Import and validate project
         run: godot --headless --path app --editor --quit
+      - name: Smoke test main scene
+        run: godot --headless --path app --quit-after 2
       - name: Export APK
         working-directory: app
         shell: bash
