@@ -48,6 +48,7 @@ var points_wallet=0
 var diamonds_wallet=0
 var diamonds=[]
 var adventure_lives=5
+var adventure_double_jump_used=false
 var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false,"snake_slow":false,"breaker_wide":false,"football_power":false}
 var adventure_invulnerable=0.0
 var adventure_checkpoint=Vector2(65,390)
