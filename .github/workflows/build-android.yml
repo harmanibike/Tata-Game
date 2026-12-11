@@ -6,6 +6,9 @@ on:
     paths:
       - "app/**"
       - "android-plugin/**"
+      - "game-packs/**"
+      - "catalog/**"
+      - "tools/**"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
