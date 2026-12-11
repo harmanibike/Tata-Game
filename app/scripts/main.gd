@@ -245,18 +245,69 @@ func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func _menu():
- _txt("TATA RETRO",345,105,48,Color("#ffe66d"))
- _txt("OFFLINE ARCADE",370,145,20,Color("#8be9fd"))
- _card(Rect2(35,220,205,150),"1  ADVENTURE",Color("#2d6a4f"))
- _card(Rect2(265,220,205,150),"2  SNAKE",Color("#386641"))
- _card(Rect2(495,220,205,150),"3  BREAKER",Color("#6a4c93"))
- _card(Rect2(725,220,205,150),"4  FOOTBALL",Color("#1b7a55"))
- _txt("Pilih game  •  100% OFFLINE",350,435,22)
+ # Launcher bergaya konsol handheld klasik: panel glossy, slot game, dan tombol navigasi.
+ draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
+ draw_rect(Rect2(0,0,W,8),Color("#35c8e8"))
+ draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
+ draw_rect(Rect2(24,24,912,492),Color("#101a2d"),true,20)
+ draw_rect(Rect2(32,32,896,4),Color("#35516e"))
+ # Header konsol
+ draw_circle(Vector2(72,78),25,Color("#263d5b"))
+ draw_circle(Vector2(72,78),18,Color("#43d9f5"))
+ draw_rect(Rect2(64,70,16,16),Color("#10243b"),true,3)
+ _txt("TATA RETRO",112,76,35,Color("#f4f8ff"))
+ _txt("HANDHELD ARCADE  •  OFFLINE",114,103,13,Color("#75cce5"))
+ draw_line(Vector2(48,126),Vector2(912,126),Color("#3b5875"),2)
+ _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
+ _txt("GAME LIBRARY     04 TITLES",720,164,13,Color("#8ba8c4"))
+ # Empat cover game dengan gaya menu konsol genggam.
+ _card(Rect2(48,190,204,230),"ADVENTURE",Color("#23634f"),1)
+ _card(Rect2(268,190,204,230),"SNAKE",Color("#315b3d"),2)
+ _card(Rect2(488,190,204,230),"BREAKER",Color("#55417e"),3)
+ _card(Rect2(708,190,204,230),"FOOTBALL",Color("#17634e"),4)
+ # Footer seperti petunjuk tombol pada konsol.
+ draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
+ draw_circle(Vector2(74,478),13,Color("#e84d59"))
+ _txt("A",69,483,13,Color.WHITE)
+ _txt("PILIH GAME",96,483,13,Color("#dce8f5"))
+ draw_circle(Vector2(244,478),13,Color("#3c9bd8"))
+ _txt("B",239,483,13,Color.WHITE)
+ _txt("KEMBALI",266,483,13,Color("#dce8f5"))
+ _txt("TAP / SENTUH KARTU UNTUK MULAI",610,483,12,Color("#82a2bf"))
 
-func _card(r,label,col):
- draw_rect(r,col,true,8)
- draw_rect(r,Color.WHITE,false,3,true)
- _txt(label,r.position.x+14,r.position.y+82,18)
+func _card(r,label,col,number):
+ var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e")]
+ var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4")]
+ # Bayangan dan bingkai cover.
+ draw_rect(Rect2(r.position.x+4,r.position.y+6,r.size.x,r.size.y),Color("#080e19"),true,12)
+ draw_rect(r,colors[number-1],true,12)
+ draw_rect(Rect2(r.position.x+5,r.position.y+5,r.size.x-10,r.size.y-10),Color(0.04,0.08,0.14,0.22),false,2,true)
+ # Ilustrasi pixel sederhana tiap game.
+ if number==1:
+  draw_rect(Rect2(r.position.x+78,r.position.y+66,48,68),Color("#101827"))
+  draw_rect(Rect2(r.position.x+85,r.position.y+47,34,27),Color("#101827"))
+  draw_rect(Rect2(r.position.x+80,r.position.y+79,44,8),Color("#43c8f4"))
+  draw_line(Vector2(r.position.x+122,r.position.y+83),Vector2(r.position.x+157,r.position.y+48),Color("#e8f4ff"),4)
+  draw_rect(Rect2(r.position.x+22,r.position.y+145,160,3),accent[number-1])
+ elif number==2:
+  for j in range(5):
+   draw_rect(Rect2(r.position.x+53+j*19,r.position.y+73,16,16),accent[number-1],true,3)
+  draw_circle(Vector2(r.position.x+145,r.position.y+81),9,Color("#ffdc65"))
+ elif number==3:
+  draw_rect(Rect2(r.position.x+45,r.position.y+65,114,8),Color("#e5d7ff"),true,4)
+  draw_circle(Vector2(r.position.x+101,r.position.y+110),12,Color("#ffe27a"))
+  for j in range(4):
+   draw_rect(Rect2(r.position.x+45+j*31,r.position.y+143,25,15),accent[number-1],true,3)
+ else:
+  draw_rect(Rect2(r.position.x+26,r.position.y+50,152,110),Color("#24865a"))
+  draw_line(Vector2(r.position.x+102,r.position.y+50),Vector2(r.position.x+102,r.position.y+160),Color("#e6fff1"),2)
+  draw_arc(Vector2(r.position.x+102,r.position.y+105),23,0,TAU,24,Color("#e6fff1"),2)
+  draw_circle(Vector2(r.position.x+78,r.position.y+104),10,Color("#58b9ff"))
+  draw_circle(Vector2(r.position.x+130,r.position.y+104),10,Color("#ff6b75"))
+ # Strip judul ala cartridge.
+ draw_rect(Rect2(r.position.x+8,r.position.y+174,r.size.x-16,42),Color("#0c1728"),true,7)
+ _txt("%02d"%number,r.position.x+17,r.position.y+201,14,accent[number-1])
+ _txt(label,r.position.x+48,r.position.y+201,16,Color("#f5f8ff"))
 
 func _draw_adventure():
  _draw_water_floor()
