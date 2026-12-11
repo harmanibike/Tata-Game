@@ -1075,7 +1075,9 @@ func _input(e):
     snake_touch_index=e.index
     snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
-    if p.x<280 and p.y>330:
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+    elif p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
     elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
@@ -1131,7 +1133,9 @@ func _input(e):
     snake_touch_index=-2
     snake_touch_start=p
    elif mode=="adventure" or mode=="breaker" or mode=="football":
-    if p.x<280 and p.y>330:
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+    elif p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
     elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
