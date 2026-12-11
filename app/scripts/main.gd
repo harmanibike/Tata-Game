@@ -31,6 +31,7 @@ var attack_cooldown=0.0
 var facing=1.0
 var debris=[]
 var animation_time=0.0
+var water_time=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -46,6 +47,7 @@ func _process(dt):
  if mode=="adventure":
   _adventure(dt)
   animation_time+=dt*(8.0 if absf(vel.x)>15.0 else 2.0)
+  water_time+=dt
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  queue_redraw()
@@ -229,6 +231,7 @@ func _card(r,label,col):
  _txt(label,r.position.x+14,r.position.y+82,18)
 
 func _draw_adventure():
+ _draw_water_floor()
  _txt("RETRO ADVENTURE  LEVEL %d/10   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
  for p in platforms:
   var raised=Rect2(p.position.x,p.position.y-65,p.size.x,p.size.y)
@@ -241,6 +244,25 @@ func _draw_adventure():
   draw_rect(Rect2(piece.pos.x,piece.pos.y,8,3),Color("#b7df69"))
  _draw_ninja()
  _controls(true)
+
+
+func _draw_water_floor():
+ # Lantai air dangkal bergaya pixel-art dengan pantulan dan riak bergerak.
+ draw_rect(Rect2(0,390,W,150),Color("#082f49"))
+ draw_rect(Rect2(0,390,W,8),Color("#0e7490"))
+ for row in range(6):
+  var y=405.0+row*25.0
+  var drift= fposmod(water_time*(34.0+row*5.0)+row*53.0,150.0)
+  for col in range(8):
+   var x=col*150.0-drift
+   var wave_y=y+sin(water_time*2.2+col*1.4+row)*3.0
+   draw_line(Vector2(x,wave_y),Vector2(x+42,wave_y),Color(0.20,0.78,0.91,0.42-row*0.045),2.0)
+   draw_line(Vector2(x+13,wave_y+4),Vector2(x+31,wave_y+4),Color(0.55,0.91,1.0,0.22),1.0)
+ # Kilau pantulan cahaya di permukaan air.
+ for i in range(12):
+  var px=fposmod(i*91.0+water_time*22.0,W)
+  var py=397.0+fposmod(i*37.0,125.0)
+  draw_line(Vector2(px,py),Vector2(px+randf_range(8.0,19.0),py),Color(0.55,0.9,1.0,0.25),2.0)
 
 func _draw_bamboo(b):
  var r=Rect2(b.position.x,b.position.y-65,b.size.x,b.size.y)
