@@ -607,16 +607,16 @@ func _draw_pause_overlay():
  draw_rect(Rect2(275,145,410,260),Color("#172b45"),true,18)
  draw_rect(Rect2(282,152,396,246),Color("#31516f"),false,3,true)
  _txt("PERMAINAN DIJEDA",355,195,27,Color("#ffe66d"))
- _txt("Progress dan skor akan disimpan.",335,224,15,Color("#d5e4f4"))
+ _txt("Skor, koin, dan progres akan disimpan.",320,224,15,Color("#d5e4f4"))
  draw_rect(Rect2(330,250,300,55),Color("#287b63"),true,10)
  _txt("LANJUTKAN",410,285,20,Color.WHITE)
  draw_rect(Rect2(330,320,300,55),Color("#8b4654"),true,10)
  _txt("SIMPAN & KE MENU",365,355,18,Color.WHITE)
 
 func _pause_menu_click(p):
- if p.x>=310 and p.x<=650 and p.y>=235 and p.y<=315:
+ if p.x>=310 and p.x<=650 and p.y>=235 and p.y<=305:
   game_paused=false
- elif p.x>=310 and p.x<=650 and p.y>=310 and p.y<=385:
+ elif p.x>=310 and p.x<=650 and p.y>=315 and p.y<=385:
   _save_game()
   game_paused=false
   mode="menu"
