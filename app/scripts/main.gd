@@ -262,7 +262,7 @@ func _draw_water_floor():
  for i in range(12):
   var px=fposmod(i*91.0+water_time*22.0,W)
   var py=397.0+fposmod(i*37.0,125.0)
-  draw_line(Vector2(px,py),Vector2(px+randf_range(8.0,19.0),py),Color(0.55,0.9,1.0,0.25),2.0)
+  draw_line(Vector2(px,py),Vector2(px+8.0+fposmod(i*7.0,12.0),py),Color(0.55,0.9,1.0,0.25),2.0)
 
 func _draw_bamboo(b):
  var r=Rect2(b.position.x,b.position.y-65,b.size.x,b.size.y)
