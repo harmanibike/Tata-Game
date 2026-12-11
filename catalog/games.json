@@ -23,26 +23,6 @@
       "package": "game-packs/super-pixel-adventure/super-pixel-adventure.tata-game"
     },
     {
-      "id": "city-driver-3d",
-      "title": "City Driver 3D",
-      "genre": "driving-3d",
-      "version": "0.1.0",
-      "engine": "godot-4",
-      "orientation": "landscape",
-      "status": "playable-demo",
-      "package": "game-packs/city-driver-3d/city-driver-3d.tata-game"
-    },
-    {
-      "id": "tata-moba-solo",
-      "title": "Tata MOBA: Solo Arena",
-      "genre": "moba-3d-single-player",
-      "version": "0.1.0",
-      "engine": "godot-4",
-      "orientation": "landscape",
-      "status": "playable-demo",
-      "package": "game-packs/tata-moba-solo/tata-moba-solo.tata-game"
-    },
-    {
       "id": "galaxy-war",
       "title": "Galaxy War",
       "genre": "shooter",
@@ -61,16 +41,6 @@
       "orientation": "landscape",
       "status": "planned",
       "package": null
-    },
-    {
-      "id": "tata-moto-racing",
-      "title": "Tata Moto Racing",
-      "genre": "motorcycle-racing-3d",
-      "version": "0.1.0",
-      "engine": "godot-4",
-      "orientation": "landscape",
-      "status": "playable-demo",
-      "package": "game-packs/tata-moto-racing/tata-moto-racing.tata-game"
     }
   ]
 }
