@@ -20,6 +20,7 @@ var right=false
 var jump=false
 
 func _ready():
+ DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
  randomize()
  _reset_bricks()
 
