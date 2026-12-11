@@ -17,13 +17,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+          accept-android-sdk-licenses: true
       - name: Install Android SDK packages
         shell: bash
         run: |
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --licenses
-          "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install Godot 4.5.1 and export templates
         shell: bash
         run: |
