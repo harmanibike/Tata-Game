@@ -123,10 +123,24 @@ func _adventure(dt):
    diamonds[i]=Vector2.ZERO
    diamonds_wallet+=1
    _save_game()
- for enemy in adventure_enemies:
-  enemy.pos.x+=enemy.dir*enemy.speed*dt
-  if enemy.pos.x<enemy.min_x or enemy.pos.x>enemy.max_x: enemy.dir*=-1
-  if adventure_invulnerable<=0.0 and player.distance_to(enemy.pos)<30.0:
+ for i in range(adventure_enemies.size()-1,-1,-1):
+  var enemy=adventure_enemies[i]
+  enemy["hit_timer"]=maxf(0.0,enemy.get("hit_timer",0.0)-dt)
+  enemy["hurt_timer"]=maxf(0.0,enemy.get("hurt_timer",0.0)-dt)
+  enemy["anim"]+=dt
+  var distance_x=player.x-enemy["pos"].x
+  if absf(distance_x)<185.0:
+   enemy["dir"]=signf(distance_x) if absf(distance_x)>8.0 else enemy["dir"]
+   enemy["pos"].x+=enemy["dir"]*enemy["speed"]*1.25*dt
+  else:
+   enemy["pos"].x+=enemy["dir"]*enemy["speed"]*dt
+  if enemy["pos"].x<enemy["min_x"]:
+   enemy["pos"].x=enemy["min_x"]
+   enemy["dir"]=1.0
+  elif enemy["pos"].x>enemy["max_x"]:
+   enemy["pos"].x=enemy["max_x"]
+   enemy["dir"]=-1.0
+  if adventure_invulnerable<=0.0 and player.distance_to(enemy["pos"])<31.0:
    adventure_lives-=1
    adventure_invulnerable=1.3
    vel=Vector2(-facing*140.0,-210.0)
@@ -159,6 +173,22 @@ func _attack():
    for piece in range(8):
     debris.append({"pos":Vector2(center-65+randf_range(-8,8),b.position.y-65+randf_range(0,45)),"velocity":Vector2(randf_range(-150,150),randf_range(-210,-50)),"life":0.65})
    score+=5
+ for i in range(adventure_enemies.size()-1,-1,-1):
+  var enemy=adventure_enemies[i]
+  var enemy_pos=enemy["pos"]
+  var hit_x=(enemy_pos.x-player.x)*facing
+  if absf(enemy_pos.y-player.y)<72.0 and hit_x>0.0 and hit_x<112.0 and enemy.get("hit_timer",0.0)<=0.0:
+   enemy["hp"]-=1
+   enemy["hit_timer"]=0.28
+   enemy["hurt_timer"]=0.22
+   enemy["pos"].x+=facing*12.0
+   if enemy["hp"]<=0:
+    for piece in range(7):
+     debris.append({"pos":Vector2(enemy_pos.x+randf_range(-12,12),enemy_pos.y-65+randf_range(-15,12)),"velocity":Vector2(randf_range(-135,135),randf_range(-190,-55)),"life":0.55})
+    adventure_enemies.remove_at(i)
+    score+=25
+    coins_wallet+=5
+    _save_game()
 
 func _all_coins_collected():
  for coin in coins:
@@ -189,10 +219,13 @@ func _load_adventure_level():
  if adventure_level%3==0: coins.append(Vector2(520,365))
  if adventure_level%4==0: bamboo=[Rect2(340,390,30,65)]
  if adventure_level%5==0: bamboo.append(Rect2(690,390,30,65))
- if adventure_level>=6:
-  adventure_enemies.append({"pos":Vector2(570,433),"min_x":520.0,"max_x":650.0,"dir":1.0,"speed":32.0})
- if adventure_level>=16:
-  adventure_enemies.append({"pos":Vector2(820,433),"min_x":770.0,"max_x":875.0,"dir":-1.0,"speed":36.0})
+ if adventure_level>=3:
+  var enemy_hp=2 if adventure_level>=11 else 1
+  var enemy_speed=34.0+float(adventure_level)*0.45
+  adventure_enemies.append({"pos":Vector2(570,433),"min_x":500.0,"max_x":665.0,"dir":1.0,"speed":enemy_speed,"hp":enemy_hp,"max_hp":enemy_hp,"kind":0,"hit_timer":0.0,"hurt_timer":0.0,"anim":0.0})
+ if adventure_level>=11:
+  var guard_hp=2 if adventure_level<21 else 3
+  adventure_enemies.append({"pos":Vector2(815,433),"min_x":750.0,"max_x":885.0,"dir":-1.0,"speed":42.0+float(adventure_level)*0.35,"hp":guard_hp,"max_hp":guard_hp,"kind":1 if adventure_level<21 else 2,"hit_timer":0.0,"hurt_timer":0.0,"anim":0.0})
  player=Vector2(65,433)
  vel=Vector2.ZERO
  adventure_checkpoint=Vector2(65,433)
@@ -570,6 +603,7 @@ func _draw_adventure():
    draw_colored_polygon(PackedVector2Array([dp+Vector2(0,-12),dp+Vector2(10,0),dp+Vector2(0,12),dp+Vector2(-10,0)]),Color("#4bdcff"))
    draw_line(dp+Vector2(-4,0),dp+Vector2(0,-7),Color("#e4fbff"),2)
  for b in bamboo: _draw_bamboo(b)
+ for enemy in adventure_enemies: _draw_adventure_enemy(enemy)
  for piece in debris:
   draw_rect(Rect2(piece.pos.x,piece.pos.y,8,3),Color("#b7df69"))
  _draw_ninja()
@@ -640,6 +674,38 @@ func _draw_bamboo(b):
   draw_line(Vector2(px,r.position.y+34),Vector2(px+5,r.position.y+34),Color("#b7df69"),2)
  draw_rect(Rect2(r.position.x-5,r.position.y+8,r.size.x+10,5),Color("#a66a36"))
  draw_rect(Rect2(r.position.x-5,r.position.y+34,r.size.x+10,5),Color("#a66a36"))
+
+func _draw_adventure_enemy(enemy):
+ var p=enemy["pos"]
+ var x=p.x
+ var y=p.y-65
+ var kind=int(enemy.get("kind",0))
+ var body=Color("#d94b55") if kind==0 else (Color("#8c4ed6") if kind==1 else Color("#bd8738"))
+ var dark=Color("#54232e") if kind==0 else (Color("#30234f") if kind==1 else Color("#503b1e"))
+ var bob=sin(enemy["anim"]*7.0)*2.0
+ if enemy.get("hurt_timer",0.0)>0.0:
+  body=Color("#fff0dc")
+ draw_circle(Vector2(x,y-10+bob),20 if kind<2 else 25,Color(body.r,body.g,body.b,0.16))
+ draw_rect(Rect2(x-12,y-12+bob,24,25),body,true,4)
+ draw_rect(Rect2(x-15,y-9+bob,7,18),dark)
+ draw_rect(Rect2(x+8,y-9+bob,7,18),dark)
+ draw_rect(Rect2(x-11,y-31+bob,22,20),dark,true,4)
+ draw_rect(Rect2(x-14,y-34+bob,28,7),body)
+ draw_rect(Rect2(x-8,y-24+bob,5,3),Color("#ffe66d"))
+ draw_rect(Rect2(x+3,y-24+bob,5,3),Color("#ffe66d"))
+ draw_rect(Rect2(x-10,y+13+bob,8,9),dark)
+ draw_rect(Rect2(x+2,y+13+bob,8,9),dark)
+ if kind==1:
+  draw_line(Vector2(x-18,y-33),Vector2(x,y-49),Color("#d8c5ff"),4)
+  draw_line(Vector2(x,y-49),Vector2(x+18,y-33),Color("#d8c5ff"),4)
+ elif kind==2:
+  draw_rect(Rect2(x-17,y-42+bob,34,10),Color("#e7b84c"),true,3)
+  draw_line(Vector2(x+14,y-10),Vector2(x+30,y-29),Color("#f4d58a"),5)
+ draw_rect(Rect2(x-17,y-51,34,5),Color("#18243a"),true,2)
+ var hp_ratio=float(enemy["hp"])/float(enemy["max_hp"])
+ draw_rect(Rect2(x-16,y-50,32.0*hp_ratio,3),Color("#ff5964"))
+ if kind==2:
+  _txt("ELITE",x-19,y-60,9,Color("#ffe66d"))
 
 func _draw_ninja():
  var x=player.x
