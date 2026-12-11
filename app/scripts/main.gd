@@ -28,6 +28,9 @@ var bamboo=[]
 var attack_touch=-1
 var attack_timer=0.0
 var attack_cooldown=0.0
+var ultimate_timer=0.0
+var ultimate_cooldown=0.0
+var ultimate_hit_flash=0.0
 var facing=1.0
 var debris=[]
 var animation_time=0.0
@@ -78,6 +81,9 @@ func _process(dt):
 func _adventure(dt):
  attack_timer=maxf(0.0,attack_timer-dt)
  attack_cooldown=maxf(0.0,attack_cooldown-dt)
+ ultimate_timer=maxf(0.0,ultimate_timer-dt)
+ ultimate_cooldown=maxf(0.0,ultimate_cooldown-dt)
+ ultimate_hit_flash=maxf(0.0,ultimate_hit_flash-dt)
  water_splash_timer=maxf(0.0,water_splash_timer-dt)
  adventure_invulnerable=maxf(0.0,adventure_invulnerable-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
@@ -201,6 +207,30 @@ func _attack():
     coins_wallet+=5
     _save_game()
 
+func _ultimate():
+ if mode!="adventure" or ultimate_cooldown>0.0: return
+ # Serangan kilat; posisi ninja tidak pernah diubah.
+ ultimate_timer=0.72
+ ultimate_cooldown=7.0
+ ultimate_hit_flash=0.42
+ attack_timer=0.28
+ for i in range(adventure_enemies.size()-1,-1,-1):
+  var enemy=adventure_enemies[i]
+  var enemy_pos=enemy["pos"]
+  if player.distance_to(enemy_pos)<255.0:
+   enemy["hp"]-=2
+   enemy["hurt_timer"]=0.55
+   enemy["hit_timer"]=0.38
+   enemy["airborne"]=true
+   enemy["launch_vy"]=-330.0 if int(enemy.get("kind",0))<2 else -275.0
+   enemy["pos"].x=clampf(enemy_pos.x+facing*18.0,float(enemy["min_x"]),float(enemy["max_x"]))
+   if enemy["hp"]<=0:
+    for piece in range(10):
+     debris.append({"pos":Vector2(enemy_pos.x+randf_range(-18,18),enemy_pos.y-65+randf_range(-18,12)),"velocity":Vector2(randf_range(-190,190),randf_range(-240,-65)),"life":0.7})
+    adventure_enemies.remove_at(i)
+    score+=40
+    coins_wallet+=8
+    _save_game()
 func _all_coins_collected():
  for coin in coins:
   if coin!=Vector2.ZERO: return false
@@ -618,9 +648,25 @@ func _draw_adventure():
  for piece in debris:
   draw_rect(Rect2(piece.pos.x,piece.pos.y,8,3),Color("#b7df69"))
  _draw_ninja()
+ _draw_ultimate_effect()
  _controls(true)
 
 
+func _draw_ultimate_effect():
+ if ultimate_timer<=0.0: return
+ var progress=1.0-ultimate_timer/0.72
+ var alpha=clampf(ultimate_timer/0.25,0.0,1.0)
+ for j in range(5):
+  var center=player+Vector2(facing*(j-2)*27.0,-83.0)
+  draw_circle(center,20.0,Color(0.20,0.82,1.0,0.10*alpha))
+  draw_arc(center,28.0+progress*12.0,progress*TAU+j*0.7,progress*TAU+j*0.7+1.8,16,Color(0.45,0.9,1.0,0.8*alpha),4.0)
+ for j in range(8):
+  var angle=progress*TAU+j*TAU/8.0
+  var start=player-Vector2(0,65)+Vector2(cos(angle),sin(angle))*35.0
+  var finish=player-Vector2(0,65)+Vector2(cos(angle),sin(angle))*105.0
+  draw_line(start,finish,Color(0.45,0.9,1.0,0.8*alpha),3.0)
+ if ultimate_hit_flash>0.0:
+  draw_circle(player-Vector2(0,65),75.0*(1.0-ultimate_hit_flash/0.42),Color(0.35,0.85,1.0,0.12))
 func _draw_water_floor():
  # Lantai air dangkal bergaya pixel-art dengan pantulan dan riak bergerak.
  draw_rect(Rect2(0,390,W,150),Color("#082f49"))
@@ -876,6 +922,9 @@ func _controls(can_jump):
   draw_circle(Vector2(735,350),48,Color(0.12,0.58,0.78,0.30))
   draw_circle(Vector2(735,350),36,Color(0.18,0.72,0.92,0.62))
   _txt("SLASH",698,357,17,Color.WHITE)
+  draw_circle(Vector2(865,175),42,Color(0.12,0.38,0.62,0.42) if ultimate_cooldown<=0.0 else Color(0.22,0.27,0.34,0.55))
+  draw_arc(Vector2(865,175),34,0,TAU,32,Color("#65e6ff"),3.0)
+  _txt("ULT" if ultimate_cooldown<=0.0 else str(int(ceil(ultimate_cooldown))),842,181,17,Color.WHITE)
   draw_circle(Vector2(850,430),63,Color(0.38,0.22,0.52,0.48))
   draw_circle(Vector2(850,430),49,Color(0.61,0.36,0.86,0.72))
   _txt("JUMP",812,438,22,Color.WHITE)
@@ -914,6 +963,7 @@ func _input(e):
    elif e.keycode==KEY_3: _start("breaker")
    elif e.keycode==KEY_4: _start("football")
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
+  elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: mode="menu"
@@ -941,6 +991,8 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
+    elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
+     _ultimate()
     elif mode=="adventure" and p.y<100 and p.x>820:
      shop_return_mode="adventure"
      mode="shop"
@@ -992,6 +1044,8 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
+    elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
+     _ultimate()
     elif mode=="adventure" and p.y<100 and p.x>820:
      shop_return_mode="adventure"
      mode="shop"
