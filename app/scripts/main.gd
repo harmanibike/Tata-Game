@@ -21,6 +21,9 @@ var jump=false
 var analog_axis=0.0
 var joystick_touch=-1
 var jump_touch=-1
+var adventure_level=1
+var snake_touch_index=-1
+var snake_touch_start=Vector2.ZERO
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -52,9 +55,43 @@ func _adventure(dt):
   if coins[i]!=Vector2.ZERO and player.distance_to(coins[i])<28:
    coins[i]=Vector2.ZERO
    score+=10
+ if not coins.is_empty() and _all_coins_collected():
+  if adventure_level<3:
+   adventure_level+=1
+   _load_adventure_level()
+  else:
+   mode="win"
  if player.y>600:
   player=Vector2(80,390)
   vel=Vector2.ZERO
+
+func _all_coins_collected():
+ for coin in coins:
+  if coin!=Vector2.ZERO: return false
+ return true
+
+func _load_adventure_level():
+ if adventure_level==1:
+  platforms=[Rect2(0,455,960,85),Rect2(220,375,150,18),Rect2(455,315,150,18),Rect2(700,385,150,18)]
+  coins=[Vector2(280,340),Vector2(510,280),Vector2(760,350)]
+  player=Vector2(100,390)
+ elif adventure_level==2:
+  platforms=[Rect2(0,455,960,85),Rect2(130,385,135,18),Rect2(330,320,135,18),Rect2(535,375,135,18),Rect2(735,300,145,18)]
+  coins=[Vector2(190,350),Vector2(390,285),Vector2(595,340),Vector2(800,265)]
+  player=Vector2(55,390)
+ else:
+  platforms=[Rect2(0,455,960,85),Rect2(160,385,120,18),Rect2(350,330,120,18),Rect2(545,275,120,18),Rect2(745,350,150,18)]
+  coins=[Vector2(215,350),Vector2(405,295),Vector2(600,240),Vector2(805,315),Vector2(900,420)]
+  player=Vector2(55,390)
+ vel=Vector2.ZERO
+
+func _snake_swipe(delta:Vector2):
+ if abs(delta.x)>abs(delta.y):
+  if delta.x>18 and dir!=Vector2i.LEFT: dir=Vector2i.RIGHT
+  elif delta.x < -18 and dir!=Vector2i.RIGHT: dir=Vector2i.LEFT
+ else:
+  if delta.y>18 and dir!=Vector2i.UP: dir=Vector2i.DOWN
+  elif delta.y < -18 and dir!=Vector2i.DOWN: dir=Vector2i.UP
 
 func _ground():
  for p in platforms:
@@ -107,6 +144,11 @@ func _draw():
  elif mode=="adventure": _draw_adventure()
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
+ elif mode=="win":
+  _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
+  _txt("Semua episode petualangan selesai",270,260,23,Color.WHITE)
+  _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
+  _txt("Tap layar untuk kembali ke menu",300,370,22,Color.WHITE)
  else:
   _txt("GAME OVER",365,220,42,Color("#ff595e"))
   _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
@@ -130,7 +172,7 @@ func _card(r,label,col):
  _txt(label,r.position.x+14,r.position.y+82,18)
 
 func _draw_adventure():
- _txt("RETRO ADVENTURE   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
+ _txt("RETRO ADVENTURE  EPISODE %d/3   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
  for p in platforms:
   draw_rect(p,Color("#386641"))
   draw_rect(Rect2(p.position.x,p.position.y,p.size.x,7),Color("#80b918"))
@@ -146,7 +188,7 @@ func _draw_snake():
   for y in range(16): draw_rect(Rect2(90+x*26,75+y*26,24,24),Color("#1b2945"),false)
  for s in snake: draw_rect(Rect2(90+s.x*26,75+s.y*26,23,23),Color("#80ed99"))
  draw_rect(Rect2(90+food.x*26,75+food.y*26,23,23),Color("#ff595e"))
- _txt("Gunakan tombol panah / keyboard",335,515,18)
+ _txt("Geser layar ke arah yang diinginkan untuk belok",285,515,18,Color("#8be9fd"))
 
 func _draw_breaker():
  _txt("BRICK BREAKER   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
@@ -200,8 +242,11 @@ func _input(e):
      if p.x<340: _start("adventure")
      elif p.x<620: _start("snake")
      else: _start("breaker")
-   elif mode=="over":
+   elif mode=="over" or mode=="win":
     mode="menu"
+   elif mode=="snake":
+    snake_touch_index=e.index
+    snake_touch_start=p
    elif mode=="adventure" or mode=="breaker":
     if p.x<280 and p.y>330:
      joystick_touch=e.index
@@ -212,6 +257,9 @@ func _input(e):
     elif mode=="breaker":
      paddle=p.x
   else:
+   if mode=="snake" and snake_touch_index==e.index:
+    _snake_swipe(p-snake_touch_start)
+    snake_touch_index=-1
    _release_controls(e.index)
 
  elif e is InputEventScreenDrag:
@@ -229,8 +277,11 @@ func _input(e):
      if p.x<340: _start("adventure")
      elif p.x<620: _start("snake")
      else: _start("breaker")
-   elif mode=="over":
+   elif mode=="over" or mode=="win":
     mode="menu"
+   elif mode=="snake":
+    snake_touch_index=-2
+    snake_touch_start=p
    elif mode=="adventure" or mode=="breaker":
     if p.x<280 and p.y>330:
      joystick_touch=-2
@@ -241,6 +292,9 @@ func _input(e):
     elif mode=="breaker":
      paddle=p.x
   else:
+   if mode=="snake" and snake_touch_index==-2:
+    _snake_swipe(p-snake_touch_start)
+    snake_touch_index=-1
    _release_controls(-2)
 
  elif e is InputEventMouseMotion:
@@ -259,9 +313,8 @@ func _start(which):
  right=false
  jump=false
  score=0
- player=Vector2(100,390)
- vel=Vector2.ZERO
- coins=[Vector2(280,340),Vector2(510,280),Vector2(760,350)]
+ adventure_level=1
+ _load_adventure_level()
  snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
  dir=Vector2i.RIGHT
  food=Vector2i(18,10)
