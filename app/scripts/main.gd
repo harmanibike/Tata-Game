@@ -26,6 +26,7 @@ var adventure_level=1
 var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0}
 var resume_snapshot={}
+var autosave_timer=0.0
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -85,6 +86,11 @@ func _process(dt):
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
+ if mode in ["adventure","snake","breaker","football"]:
+  autosave_timer+=dt
+  if autosave_timer>=5.0:
+   _save_game()
+   autosave_timer=0.0
  queue_redraw()
 
 func _adventure(dt):
@@ -185,6 +191,8 @@ func _adventure(dt):
    _load_adventure_level()
   else:
    mode="win"
+   best_scores["adventure"]=maxi(int(best_scores.get("adventure",0)),score)
+   resume_snapshot={}
    _save_game()
  if player.y>600:
   player=adventure_checkpoint
@@ -324,7 +332,7 @@ func _save_game():
  if mode in ["adventure","snake","breaker","football"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
-   resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time},true)
+   resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time,"double_jump_used":adventure_double_jump_used,"invulnerable":adventure_invulnerable,"ultimate_cooldown":ultimate_cooldown,"attack_cooldown":attack_cooldown},true)
   elif mode=="snake":
    resume_snapshot.merge({"snake":snake,"dir":dir,"food":food,"tick":tick},true)
   elif mode=="breaker":
@@ -549,6 +557,8 @@ func _snake(dt):
  var head=snake[0]+dir
  if head.x<0 or head.x>=30 or head.y<0 or head.y>=16 or head in snake:
   mode="over"
+  resume_snapshot={}
+  _save_game()
   return
  snake.push_front(head)
  if head==food:
@@ -575,7 +585,10 @@ func _breaker(dt):
    points_wallet+=5
    _save_game()
    break
- if ball.y>550 or bricks.is_empty(): mode="over"
+ if ball.y>550 or bricks.is_empty():
+  mode="over"
+  resume_snapshot={}
+  _save_game()
 
 func _reset_bricks():
  bricks.clear()
@@ -955,7 +968,10 @@ func _football(dt):
   _football_reset()
  if football_ball.y<75.0 or football_ball.y>465.0: football_ballv.y*=-0.75
  if football_ball.x<25.0 or football_ball.x>935.0: football_ballv.x*=-0.7
- if football_time<=0.0: mode="over"
+ if football_time<=0.0:
+  mode="over"
+  resume_snapshot={}
+  _save_game()
 
 func _football_kick(power:float):
  if mode!="football" or football_player.distance_to(football_ball)>75.0: return
@@ -1222,6 +1238,10 @@ func _resume_game():
   adventure_enemies=data.get("enemies",adventure_enemies)
   adventure_zone=str(data.get("zone",adventure_zone))
   water_time=float(data.get("water_time",0.0))
+  adventure_double_jump_used=bool(data.get("double_jump_used",false))
+  adventure_invulnerable=float(data.get("invulnerable",0.0))
+  ultimate_cooldown=float(data.get("ultimate_cooldown",0.0))
+  attack_cooldown=float(data.get("attack_cooldown",0.0))
  elif mode=="snake":
   snake=data.get("snake",snake)
   dir=data.get("dir",Vector2i.RIGHT)
