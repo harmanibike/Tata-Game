@@ -16,6 +16,32 @@ var current_level_index := 0
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GAMES_DIR))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://saves"))
+	_install_bundled_games()
+
+func _install_bundled_games() -> void:
+	# First launch: install the playable 2D packs embedded by the Android build.
+	var bundled := [
+		"pixel-hero.tata-game",
+		"super-pixel-adventure.tata-game",
+		"snake-classic.tata-game",
+		"tata-adventure.tata-game"
+	]
+	for package_name in bundled:
+		var source_path := "res://bundled_games".path_join(package_name)
+		if not FileAccess.file_exists(source_path):
+			continue
+		var game_id := package_name.trim_suffix(".tata-game")
+		if FileAccess.file_exists(GAMES_DIR.path_join(game_id).path_join("manifest.json")):
+			continue
+		var temp_path := "user://".path_join(package_name)
+		var output := FileAccess.open(temp_path, FileAccess.WRITE)
+		if output == null:
+			push_warning("Tidak dapat menyalin paket game bawaan: " + package_name)
+			continue
+		output.store_buffer(FileAccess.get_file_as_bytes(source_path))
+		output.close()
+		install_from_tata_game(temp_path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
 
 func get_installed_games() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
