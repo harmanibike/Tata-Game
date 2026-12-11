@@ -22,6 +22,8 @@ var analog_axis=Vector2.ZERO
 var joystick_touch=-1
 var jump_touch=-1
 var adventure_level=1
+var adventure_unlocked_level=1
+var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0}
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -173,8 +175,12 @@ func _adventure(dt):
   _save_game()
   if adventure_level<30:
    adventure_level+=1
+   adventure_unlocked_level=maxi(adventure_unlocked_level,adventure_level)
+   _save_game()
    _load_adventure_level()
-  else: mode="win"
+  else:
+   mode="win"
+   _save_game()
  if player.y>600:
   player=adventure_checkpoint
   vel=Vector2.ZERO
@@ -285,6 +291,8 @@ func _load_save():
   coins_wallet=int(cfg.get_value("wallet","coins",0))
   diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
   points_wallet=int(cfg.get_value("wallet","points",0))
+  adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
+  best_scores=cfg.get_value("progress","best_scores",best_scores)
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -294,6 +302,10 @@ func _load_save():
   equipped_cosmetics=cfg.get_value("wallet","equipped",equipped_cosmetics)
 
 func _save_game():
+ if mode in ["adventure","snake","breaker"]:
+  best_scores[mode]=maxi(int(best_scores.get(mode,0)),score)
+ elif mode=="football":
+  best_scores["football"]=maxi(int(best_scores.get("football",0)),football_score.x)
  var cfg=ConfigFile.new()
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
@@ -301,6 +313,8 @@ func _save_game():
  cfg.set_value("wallet","items",owned_items)
  cfg.set_value("wallet","cosmetics",owned_cosmetics)
  cfg.set_value("wallet","equipped",equipped_cosmetics)
+ cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
+ cfg.set_value("progress","best_scores",best_scores)
  cfg.save("user://tata_retro_save.cfg")
 
 func _shop_catalog():
@@ -1119,7 +1133,7 @@ func _start(which):
  football_ballv=Vector2.ZERO
  football_player=Vector2(220,270)
  football_enemy=Vector2(720,270)
- adventure_level=1
+ adventure_level=adventure_unlocked_level if which=="adventure" else 1
  adventure_lives=5 if not owned_items["heart"] else 6
  _load_adventure_level()
  snake=[Vector2i(10,10),Vector2i(9,10),Vector2i(8,10)]
