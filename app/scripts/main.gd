@@ -29,6 +29,7 @@ var attack_touch=-1
 var attack_timer=0.0
 var attack_cooldown=0.0
 var facing=1.0
+var debris=[]
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -36,6 +37,11 @@ func _ready():
  _reset_bricks()
 
 func _process(dt):
+ for i in range(debris.size()-1,-1,-1):
+  debris[i].life-=dt
+  debris[i].pos+=debris[i].velocity*dt
+  debris[i].velocity.y+=420.0*dt
+  if debris[i].life<=0.0: debris.remove_at(i)
  if mode=="adventure": _adventure(dt)
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
@@ -87,6 +93,8 @@ func _attack():
   var center=b.position.x+b.size.x*0.5
   if absf(player.y-b.position.y)<75 and (center-player.x)*facing>0 and absf(center-player.x)<105:
    bamboo.remove_at(i)
+   for piece in range(8):
+    debris.append({"pos":Vector2(center-65+randf_range(-8,8),b.position.y-65+randf_range(0,45)),"velocity":Vector2(randf_range(-150,150),randf_range(-210,-50)),"life":0.65})
    score+=5
 
 func _all_coins_collected():
@@ -225,8 +233,10 @@ func _draw_adventure():
   draw_rect(Rect2(raised.position.x,raised.position.y,raised.size.x,7),Color("#80b918"))
  for c in coins:
   if c!=Vector2.ZERO: draw_circle(c-Vector2(0,65),9,Color("#ffd60a"))
- draw_rect(Rect2(player.x-13,player.y-87,26,44),Color("#ff595e"))
- draw_rect(Rect2(player.x-7,player.y-79,5,5),Color.WHITE)
+ for b in bamboo: _draw_bamboo(b)
+ for piece in debris:
+  draw_rect(Rect2(piece.pos.x,piece.pos.y,8,3),Color("#b7df69"))
+ _draw_ninja()
  _controls(true)
 
 func _draw_bamboo(b):
@@ -288,6 +298,9 @@ func _controls(can_jump):
  draw_circle(knob,31,Color(0.55,0.85,1.0,0.42))
  draw_circle(knob,18,Color(0.85,0.97,1.0,0.58))
  if can_jump:
+  draw_circle(Vector2(735,350),48,Color(0.12,0.58,0.78,0.30))
+  draw_circle(Vector2(735,350),36,Color(0.18,0.72,0.92,0.62))
+  _txt("SLASH",698,357,17,Color.WHITE)
   draw_circle(Vector2(850,430),63,Color(0.38,0.22,0.52,0.48))
   draw_circle(Vector2(850,430),49,Color(0.61,0.36,0.86,0.72))
   _txt("JUMP",812,438,22,Color.WHITE)
@@ -313,6 +326,7 @@ func _release_controls(index):
  if jump_touch==index:
   jump_touch=-1
   jump=false
+ if attack_touch==index: attack_touch=-1
 
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
@@ -320,7 +334,8 @@ func _input(e):
    if e.keycode==KEY_1: _start("adventure")
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
-  elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()\n  elif e.keycode==KEY_ESCAPE: mode="menu"
+  elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
+  elif e.keycode==KEY_ESCAPE: mode="menu"
 
  if e is InputEventScreenTouch:
   var p=_to_game_pos(e.position)
@@ -339,7 +354,10 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
-    elif mode=="adventure" and p.x>700 and p.y>330:
+    elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
+     attack_touch=e.index
+     _attack()
+    elif mode=="adventure" and p.x>805 and p.y>330:
      jump_touch=e.index
      jump=true
     elif mode=="breaker":
@@ -374,7 +392,10 @@ func _input(e):
     if p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
-    elif mode=="adventure" and p.x>700 and p.y>330:
+    elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
+     attack_touch=-2
+     _attack()
+    elif mode=="adventure" and p.x>805 and p.y>330:
      jump_touch=-2
      jump=true
     elif mode=="breaker":
@@ -394,7 +415,11 @@ func _input(e):
 
 func _start(which):
  mode=which
- analog_axis=0.0
+ analog_axis=Vector2.ZERO
+ debris.clear()
+ attack_timer=0.0
+ attack_cooldown=0.0
+ facing=1.0
  joystick_touch=-1
  jump_touch=-1
  left=false
