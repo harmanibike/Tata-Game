@@ -23,6 +23,17 @@
       "package": "game-packs/super-pixel-adventure/super-pixel-adventure.tata-game"
     },
     {
+      "id": "snake-classic",
+      "title": "Snake Classic",
+      "genre": "arcade",
+      "version": "0.1.0",
+      "engine": "godot-4",
+      "orientation": "landscape",
+      "status": "playable-demo",
+      "collection": "tata-retro",
+      "package": "game-packs/snake-classic/snake-classic.tata-game"
+    },
+    {
       "id": "galaxy-war",
       "title": "Galaxy War",
       "genre": "shooter",
