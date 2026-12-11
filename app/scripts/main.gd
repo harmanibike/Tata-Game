@@ -44,10 +44,11 @@ var football_score=Vector2i.ZERO
 var football_time=90.0
 var football_facing=Vector2.RIGHT
 var coins_wallet=0
+var points_wallet=0
 var diamonds_wallet=0
 var diamonds=[]
 var adventure_lives=5
-var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false}
+var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false,"snake_slow":false,"breaker_wide":false,"football_power":false}
 var adventure_invulnerable=0.0
 var adventure_checkpoint=Vector2(65,390)
 var adventure_enemies=[]
@@ -123,6 +124,7 @@ func _adventure(dt):
    coins[i]=Vector2.ZERO
    coins_wallet+=10
    score+=10
+   points_wallet+=10
    _save_game()
  for i in range(diamonds.size()):
   if diamonds[i]!=Vector2.ZERO and player.distance_to(diamonds[i])<28:
@@ -165,6 +167,7 @@ func _adventure(dt):
     vel=Vector2.ZERO
  if player.x>=925.0 and player.y>360.0:
   coins_wallet+=35+adventure_level*2
+  points_wallet+=20+adventure_level*2
   if adventure_level%5==0: diamonds_wallet+=2
   _save_game()
   if adventure_level<30:
@@ -204,6 +207,7 @@ func _attack():
      debris.append({"pos":Vector2(enemy_pos.x+randf_range(-12,12),enemy_pos.y-65+randf_range(-15,12)),"velocity":Vector2(randf_range(-135,135),randf_range(-190,-55)),"life":0.55})
     adventure_enemies.remove_at(i)
     score+=25
+    points_wallet+=25
     coins_wallet+=5
     _save_game()
 
@@ -229,6 +233,7 @@ func _ultimate():
      debris.append({"pos":Vector2(enemy_pos.x+randf_range(-18,18),enemy_pos.y-65+randf_range(-18,12)),"velocity":Vector2(randf_range(-190,190),randf_range(-240,-65)),"life":0.7})
     adventure_enemies.remove_at(i)
     score+=40
+    points_wallet+=40
     coins_wallet+=8
     _save_game()
 func _all_coins_collected():
@@ -278,6 +283,7 @@ func _load_save():
  if cfg.load("user://tata_retro_save.cfg")==OK:
   coins_wallet=int(cfg.get_value("wallet","coins",0))
   diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
+  points_wallet=int(cfg.get_value("wallet","points",0))
   owned_items=cfg.get_value("wallet","items",owned_items)
   var saved_cosmetics=cfg.get_value("wallet","cosmetics",owned_cosmetics)
   for cosmetic_key in owned_cosmetics.keys():
@@ -288,6 +294,7 @@ func _save_game():
  var cfg=ConfigFile.new()
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
+ cfg.set_value("wallet","points",points_wallet)
  cfg.set_value("wallet","items",owned_items)
  cfg.set_value("wallet","cosmetics",owned_cosmetics)
  cfg.set_value("wallet","equipped",equipped_cosmetics)
@@ -313,10 +320,16 @@ func _shop_catalog():
    {"id":"aura_purple","name":"AURA UNGU","price":5,"currency":"DIAMOND","desc":"Aura bayangan misterius"},
    {"id":"trail_lightning","name":"JEJAK PETIR","price":7,"currency":"DIAMOND","desc":"Efek petir saat tebasan"}
   ]
+ if shop_category==3:
+  return [
+   {"id":"victory_pose","name":"POSE JUARA","price":180,"currency":"KOIN","desc":"Gaya kemenangan ninja"},
+   {"id":"victory_spin","name":"PUTARAN KATANA","price":8,"currency":"DIAMOND","desc":"Selebrasi berputar"},
+   {"id":"slash_wave","name":"TEBASAN GELOMBANG","price":6,"currency":"DIAMOND","desc":"Animasi tebasan khusus"}
+  ]
  return [
-  {"id":"victory_pose","name":"POSE JUARA","price":180,"currency":"KOIN","desc":"Gaya kemenangan ninja"},
-  {"id":"victory_spin","name":"PUTARAN KATANA","price":8,"currency":"DIAMOND","desc":"Selebrasi berputar"},
-  {"id":"slash_wave","name":"TEBASAN GELOMBANG","price":6,"currency":"DIAMOND","desc":"Animasi tebasan khusus"}
+  {"id":"snake_slow","name":"SNAKE SANTAI","price":180,"currency":"POIN","desc":"Ular bergerak lebih mudah dikendalikan"},
+  {"id":"breaker_wide","name":"PADDLE LEBAR","price":220,"currency":"POIN","desc":"Paddle lebih lebar di Brick Breaker"},
+  {"id":"football_power","name":"TENDANGAN KUAT","price":250,"currency":"POIN","desc":"Tendangan bola 25% lebih kuat"}
  ]
 
 func _cosmetic_owned(item_id:String)->bool:
@@ -335,12 +348,12 @@ func _draw_shop():
  draw_rect(Rect2(0,0,W,H),Color("#081426"))
  draw_rect(Rect2(30,24,900,490),Color("#172b45"),true,18)
  _txt("TATA ITEM SHOP",55,65,30,Color("#ffe66d"))
- _txt("KOIN: %d   DIAMOND: %d"%[coins_wallet,diamonds_wallet],590,62,19,Color("#9fe7ff"))
- var categories=["SKIN","ATRIBUT","EFEK","ANIMASI"]
- for i in range(4):
-  var tab=Rect2(55+i*215,83,195,38)
+ _txt("KOIN:%d  DIAMOND:%d  POIN:%d"%[coins_wallet,diamonds_wallet,points_wallet],520,62,16,Color("#9fe7ff"))
+ var categories=["SKIN","ATRIBUT","EFEK","ANIMASI","GAME LAIN"]
+ for i in range(5):
+  var tab=Rect2(55+i*170,83,155,38)
   draw_rect(tab,Color("#39718b") if shop_category==i else Color("#203750"),true,7)
-  _txt(categories[i],tab.position.x+57,108,15,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
+  _txt(categories[i],tab.position.x+12,108,13,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
  _txt("PREVIEW KARAKTER",70,198,14,Color("#ffe66d"))
  _draw_shop_character(Vector2(154,285))
  _txt("Tampilan item terpasang",68,375,12,Color("#c4d8ee"))
@@ -435,7 +448,7 @@ func _shop_click(p:Vector2):
   mode=shop_return_mode
   return
  if p.y>=80 and p.y<=125:
-  shop_category=clampi(int((p.x-55.0)/215.0),0,3)
+  shop_category=clampi(int((p.x-55.0)/170.0),0,4)
   return
  if p.y<160: return
  var index=int((p.x-270.0)/160.0)
@@ -453,10 +466,11 @@ func _shop_click(p:Vector2):
   elif item_id=="slash_wave": equipped_cosmetics["slash"]=item_id
   _save_game()
   return
- var can_pay=coins_wallet>=item.price if item.currency=="KOIN" else diamonds_wallet>=item.price
+ var can_pay=coins_wallet>=item.price if item.currency=="KOIN" else (diamonds_wallet>=item.price if item.currency=="DIAMOND" else points_wallet>=item.price)
  if not can_pay: return
  if item.currency=="KOIN": coins_wallet-=item.price
- else: diamonds_wallet-=item.price
+ elif item.currency=="DIAMOND": diamonds_wallet-=item.price
+ else: points_wallet-=item.price
  if legacy:
   owned_items[item_id]=true
   if item_id=="heart": adventure_lives=mini(6,adventure_lives+1)
@@ -496,7 +510,7 @@ func _snake(dt):
  if Input.is_action_just_pressed("ui_down") and dir!=Vector2i.UP: dir=Vector2i.DOWN
  if Input.is_action_just_pressed("ui_left") and dir!=Vector2i.RIGHT: dir=Vector2i.LEFT
  if Input.is_action_just_pressed("ui_right") and dir!=Vector2i.LEFT: dir=Vector2i.RIGHT
- if tick<0.14: return
+ if tick<(0.19 if owned_items.get("snake_slow",false) else 0.14): return
  tick=0
  var head=snake[0]+dir
  if head.x<0 or head.x>=30 or head.y<0 or head.y>=16 or head in snake:
@@ -505,6 +519,8 @@ func _snake(dt):
  snake.push_front(head)
  if head==food:
   score+=10
+  points_wallet+=10
+  _save_game()
   food=Vector2i(randi_range(1,28),randi_range(1,14))
  else: snake.pop_back()
 
@@ -516,12 +532,14 @@ func _breaker(dt):
  ball+=ballv*dt
  if ball.x<12 or ball.x>948: ballv.x*=-1
  if ball.y<65: ballv.y=abs(ballv.y)
- if ball.y>450 and ball.y<485 and abs(ball.x-paddle)<78: ballv.y=-abs(ballv.y)
+ if ball.y>450 and ball.y<485 and abs(ball.x-paddle)<(94 if owned_items.get("breaker_wide",false) else 78): ballv.y=-abs(ballv.y)
  for i in range(bricks.size()-1,-1,-1):
   if bricks[i].has_point(ball):
    bricks.remove_at(i)
    ballv.y*=-1
    score+=5
+   points_wallet+=5
+   _save_game()
    break
  if ball.y>550 or bricks.is_empty(): mode="over"
 
@@ -846,9 +864,13 @@ func _football(dt):
  # Gol kiri/kanan.
  if football_ball.x>920.0 and absf(football_ball.y-270.0)<85.0:
   football_score.x+=1
+  points_wallet+=50
+  _save_game()
   _football_reset()
  elif football_ball.x<40.0 and absf(football_ball.y-270.0)<85.0:
   football_score.y+=1
+  points_wallet+=10
+  _save_game()
   _football_reset()
  if football_ball.y<75.0 or football_ball.y>465.0: football_ballv.y*=-0.75
  if football_ball.x<25.0 or football_ball.x>935.0: football_ballv.x*=-0.7
@@ -857,7 +879,7 @@ func _football(dt):
 func _football_kick(power:float):
  if mode!="football" or football_player.distance_to(football_ball)>75.0: return
  var aim=Vector2(1.0,clamp((270.0-football_ball.y)/260.0,-0.45,0.45))
- football_ballv=aim.normalized()*(330.0*power)
+ football_ballv=aim.normalized()*(330.0*power*(1.25 if owned_items.get("football_power",false) else 1.0))
  football_ball+=aim.normalized()*8.0
 
 func _football_reset():
@@ -906,7 +928,8 @@ func _draw_snake():
 func _draw_breaker():
  _txt("BRICK BREAKER   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
  for b in bricks: draw_rect(b,Color("#ff595e"))
- draw_rect(Rect2(paddle-65,465,130,15),Color("#8be9fd"),true,5)
+ var paddle_width=180.0 if owned_items.get("breaker_wide",false) else 130.0
+ draw_rect(Rect2(paddle-paddle_width*0.5,465,paddle_width,15),Color("#8be9fd"),true,5)
  draw_circle(ball,9,Color("#ffe66d"))
  _controls(false)
 
