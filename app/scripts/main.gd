@@ -41,8 +41,8 @@ func _adventure(dt):
  if left: axis=-1
  if right: axis=1
  vel.x=move_toward(vel.x,axis*250,1100*dt)
- vel.y+=950*dt
- if (Input.is_action_just_pressed("ui_accept") or jump) and _ground(): vel.y=-470
+ vel.y+=850*dt
+ if (Input.is_action_just_pressed("ui_accept") or jump) and _ground(): vel.y=-480
  jump=false
  var old=player.y
  player+=vel*dt
@@ -56,7 +56,7 @@ func _adventure(dt):
    coins[i]=Vector2.ZERO
    score+=10
  if not coins.is_empty() and _all_coins_collected():
-  if adventure_level<3:
+  if adventure_level<10:
    adventure_level+=1
    _load_adventure_level()
   else:
@@ -71,18 +71,40 @@ func _all_coins_collected():
  return true
 
 func _load_adventure_level():
- if adventure_level==1:
-  platforms=[Rect2(0,455,960,85),Rect2(220,375,150,18),Rect2(455,315,150,18),Rect2(700,385,150,18)]
-  coins=[Vector2(280,340),Vector2(510,280),Vector2(760,350)]
-  player=Vector2(100,390)
- elif adventure_level==2:
-  platforms=[Rect2(0,455,960,85),Rect2(130,385,135,18),Rect2(330,320,135,18),Rect2(535,375,135,18),Rect2(735,300,145,18)]
-  coins=[Vector2(190,350),Vector2(390,285),Vector2(595,340),Vector2(800,265)]
-  player=Vector2(55,390)
- else:
-  platforms=[Rect2(0,455,960,85),Rect2(160,385,120,18),Rect2(350,330,120,18),Rect2(545,275,120,18),Rect2(745,350,150,18)]
-  coins=[Vector2(215,350),Vector2(405,295),Vector2(600,240),Vector2(805,315),Vector2(900,420)]
-  player=Vector2(55,390)
+ # Sepuluh level pendek dengan lompatan rendah dan jarak platform ramah pemula.
+ platforms=[Rect2(0,455,960,85)]
+ match adventure_level:
+  1:
+   platforms += [Rect2(190,405,170,18),Rect2(430,365,170,18),Rect2(680,405,170,18)]
+   coins=[Vector2(270,370),Vector2(510,330),Vector2(760,370)]
+  2:
+   platforms += [Rect2(150,410,180,18),Rect2(390,385,180,18),Rect2(640,410,180,18)]
+   coins=[Vector2(220,375),Vector2(470,350),Vector2(720,375)]
+  3:
+   platforms += [Rect2(170,400,190,18),Rect2(410,375,190,18),Rect2(660,400,190,18)]
+   coins=[Vector2(240,365),Vector2(500,340),Vector2(750,365),Vector2(900,420)]
+  4:
+   platforms += [Rect2(120,415,190,18),Rect2(350,390,190,18),Rect2(590,415,190,18)]
+   coins=[Vector2(180,380),Vector2(420,355),Vector2(660,380),Vector2(850,420)]
+  5:
+   platforms += [Rect2(150,405,180,18),Rect2(390,380,180,18),Rect2(630,405,180,18)]
+   coins=[Vector2(210,370),Vector2(450,345),Vector2(690,370),Vector2(870,420)]
+  6:
+   platforms += [Rect2(110,410,200,18),Rect2(360,385,200,18),Rect2(620,410,200,18)]
+   coins=[Vector2(170,375),Vector2(430,350),Vector2(690,375),Vector2(900,420)]
+  7:
+   platforms += [Rect2(140,405,190,18),Rect2(390,380,190,18),Rect2(640,405,190,18)]
+   coins=[Vector2(200,370),Vector2(450,345),Vector2(700,370),Vector2(880,420)]
+  8:
+   platforms += [Rect2(100,415,200,18),Rect2(350,390,200,18),Rect2(610,415,200,18)]
+   coins=[Vector2(160,380),Vector2(410,355),Vector2(670,380),Vector2(900,420)]
+  9:
+   platforms += [Rect2(130,405,200,18),Rect2(380,380,200,18),Rect2(640,405,200,18)]
+   coins=[Vector2(190,370),Vector2(440,345),Vector2(700,370),Vector2(900,420)]
+  _:
+   platforms += [Rect2(120,405,200,18),Rect2(370,380,200,18),Rect2(630,405,200,18),Rect2(820,375,110,18)]
+   coins=[Vector2(180,370),Vector2(430,345),Vector2(690,370),Vector2(870,340),Vector2(940,420)]
+ player=Vector2(65,390)
  vel=Vector2.ZERO
 
 func _snake_swipe(delta:Vector2):
@@ -146,7 +168,7 @@ func _draw():
  elif mode=="breaker": _draw_breaker()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
-  _txt("Semua episode petualangan selesai",270,260,23,Color.WHITE)
+  _txt("Semua 10 level petualangan selesai",270,260,23,Color.WHITE)
   _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
   _txt("Tap layar untuk kembali ke menu",300,370,22,Color.WHITE)
  else:
@@ -172,7 +194,7 @@ func _card(r,label,col):
  _txt(label,r.position.x+14,r.position.y+82,18)
 
 func _draw_adventure():
- _txt("RETRO ADVENTURE  EPISODE %d/3   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
+ _txt("RETRO ADVENTURE  LEVEL %d/10   SCORE: %d"%[adventure_level,score],24,38,22,Color("#ffe66d"))
  for p in platforms:
   draw_rect(p,Color("#386641"))
   draw_rect(Rect2(p.position.x,p.position.y,p.size.x,7),Color("#80b918"))
