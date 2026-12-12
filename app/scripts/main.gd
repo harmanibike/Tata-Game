@@ -1,6 +1,7 @@
 extends Node2D
 const W=960.0
 const H=540.0
+const GAME_CARD_ATLAS=preload("res://assets/game_cards.svg")
 var mode="menu"
 var last_played_mode="adventure"
 var game_paused=false
@@ -797,47 +798,25 @@ func _menu():
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
  var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS"]
- var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
- var scale=rect.size.x/360.0
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
  var h=rect.size.y
- draw_rect(Rect2(x+3,y+5,w,h),Color("#080e19"),true,14 if selected else 10)
- draw_rect(rect,colors[index],true,14 if selected else 10)
- draw_rect(Rect2(x+5,y+5,w-10,h-10),Color(0.04,0.08,0.14,0.16),false,2,true)
- var icon_center=Vector2(x+w*0.5,y+h*0.39)
- draw_circle(icon_center,29.0*scale,Color(0.02,0.06,0.1,0.28))
- if index==0:
-  draw_rect(Rect2(icon_center.x-8*scale,icon_center.y-3*scale,16*scale,28*scale),Color("#101827"),true,3)
-  draw_rect(Rect2(icon_center.x-6*scale,icon_center.y-20*scale,13*scale,15*scale),Color("#101827"),true,3)
-  draw_line(icon_center+Vector2(5,-2)*scale,icon_center+Vector2(25,-22)*scale,Color("#e8f4ff"),3*scale)
- elif index==1:
-  for j in range(4):
-   draw_rect(Rect2(icon_center.x-20*scale+j*12*scale,icon_center.y-5*scale,10*scale,10*scale),Color("#b6f078"),true,3)
-  draw_circle(icon_center+Vector2(23,-5)*scale,6*scale,Color("#ffdc65"))
- elif index==2:
-  draw_rect(Rect2(icon_center.x-23*scale,icon_center.y-15*scale,43*scale,6*scale),Color("#e5d7ff"),true,3)
-  draw_circle(icon_center+Vector2(0,10)*scale,7*scale,Color("#ffe27a"))
- elif index==3:
-  draw_circle(icon_center+Vector2(-10,0)*scale,7*scale,Color("#58b9ff"))
-  draw_circle(icon_center+Vector2(10,0)*scale,7*scale,Color("#ff6b75"))
-  draw_arc(icon_center,23*scale,0,TAU,24,Color("#e6fff1"),2*scale)
- elif index==4:
-  draw_circle(icon_center+Vector2(-15,12)*scale,8*scale,Color("#10151d"))
-  draw_circle(icon_center+Vector2(17,12)*scale,8*scale,Color("#10151d"))
-  draw_line(icon_center+Vector2(-15,12)*scale,icon_center+Vector2(17,12)*scale,Color("#ffd36a"),4*scale)
-  draw_polygon(PackedVector2Array([icon_center+Vector2(-14,7)*scale,icon_center+Vector2(-6,-15)*scale,icon_center+Vector2(11,-15)*scale,icon_center+Vector2(18,7)*scale]),PackedColorArray([Color("#e34e43")]))
- else:
-  for rr in range(3):
-   for cc in range(3):
-    draw_rect(Rect2(icon_center.x-19*scale+cc*13*scale,icon_center.y-18*scale+rr*13*scale,13*scale,13*scale),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
+ var radius=15 if selected else 11
+ draw_rect(Rect2(x+4,y+7,w,h),Color("#050914"),true,radius)
+ draw_rect(rect,Color("#263b59"),true,radius)
+ var source=Rect2((index%3)*320,int(index/3)*200,320,200)
+ draw_texture_rect_region(GAME_CARD_ATLAS,Rect2(x+4,y+4,w-8,h-8),source,Color.WHITE,false,true)
+ draw_rect(Rect2(x+4,y+4,w-8,h-8),Color(0.015,0.035,0.075,0.16),true,radius-3)
+ draw_rect(Rect2(x+4,y+h*0.64,w-8,h*0.36-4),Color(0.015,0.025,0.055,0.78),true,8)
  var title_size=19 if selected else 14
  _txt(labels[index],x+18,y+h-43,title_size,Color.WHITE)
  if selected:
-  draw_rect(Rect2(x+18,y+h-32,w-36,3),Color("#75d9f3"),true,2)
+  draw_rect(Rect2(x+2,y+2,w-4,h-4),Color("#ffd66b"),false,4,true)
+  draw_rect(Rect2(x+8,y+8,w-16,h-16),Color("#fff0ad"),false,1,true)
   _txt("PILIH GAME  ›",x+18,y+h-12,11,Color("#e3f6ff"))
  else:
+  draw_rect(Rect2(x+2,y+2,w-4,h-4),Color("#9bc9e9"),false,2,true)
   _txt("PILIH",x+18,y+h-14,10,Color("#d5e4f4"))
 
 func _handle_menu_gesture(p:Vector2):
