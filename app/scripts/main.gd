@@ -1359,6 +1359,9 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
+    elif mode=="moto" and p.y>330:
+     joystick_touch=e.index
+     analog_axis.x=-1.0 if p.x<W/2 else 1.0
     elif p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
@@ -1435,6 +1438,9 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
+    elif mode=="moto" and p.y>330:
+     joystick_touch=-2
+     analog_axis.x=-1.0 if p.x<W/2 else 1.0
     elif p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
