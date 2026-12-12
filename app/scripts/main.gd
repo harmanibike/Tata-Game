@@ -28,6 +28,7 @@ var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0}
 var resume_snapshot={}
 var autosave_timer=0.0
 var menu_selected_game=0
+var selected_game_return="menu"
 var menu_swipe_start=Vector2.ZERO
 var menu_swipe_active=false
 var exit_confirm_visible=false
@@ -627,11 +628,13 @@ func _reset_bricks():
 func _draw():
  draw_rect(Rect2(0,0,W,H),Color("#10172b"))
  if mode=="menu": _menu()
+ elif mode=="game_select": _draw_game_select()
  elif mode=="adventure": _draw_adventure()
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
  elif mode=="moto": _draw_race()
+ elif mode=="game_select": _draw_game_select()
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
  elif mode=="shop": _draw_shop()
@@ -713,9 +716,10 @@ func _handle_back_request():
    game_paused=true
    _save_game()
   exit_confirm_visible=true
- elif mode=="chess_select":
+ elif mode=="game_select":
   mode="menu"
-  exit_confirm_visible=true
+ elif mode=="chess_select":
+  mode="game_select"
  elif mode=="shop":
   mode=shop_return_mode
  else:
@@ -819,11 +823,14 @@ func _handle_menu_gesture(p:Vector2):
   elif p.x>670:
    menu_selected_game=posmod(menu_selected_game+1,6)
   else:
-   _launch_selected_game()
+   mode="game_select"
  menu_swipe_active=false
  queue_redraw()
 
 func _launch_selected_game():
+ mode="game_select"
+
+func _start_selected_game():
  match menu_selected_game:
   0: _start("adventure")
   1: _start("snake")
@@ -831,6 +838,32 @@ func _launch_selected_game():
   3: _start("football")
   4: _start("moto")
   5: mode="chess_select"
+
+func _draw_game_select():
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS"]
+ var descriptions=[
+  "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
+  "Kendalikan ular, makan makanan dan raih skor tertinggi.",
+  "Pantulkan bola untuk menghancurkan semua balok.",
+  "Pertandingan sepak bola 1 lawan 1 melawan komputer.",
+  "Balapan motor arcade, salip rival dan selesaikan 3 putaran.",
+  "Permainan catur melawan komputer dengan 3 tingkat kesulitan."
+ ]
+ draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
+ draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
+ draw_rect(Rect2(25,25,910,490),Color("#101a2d"),true,20)
+ draw_rect(Rect2(45,42,140,42),Color("#35516e"),true,8)
+ _txt("‹ KEMBALI",62,70,16,Color.WHITE)
+ _txt("DETAIL PERMAINAN",350,83,25,Color("#f4f8ff"))
+ _draw_game_card(menu_selected_game,Rect2(95,145,300,220),true)
+ _txt(labels[menu_selected_game],445,190,27,Color("#ffe28a"))
+ _txt(descriptions[menu_selected_game],445,230,16,Color("#d5e4f4"))
+ _txt("MODE OFFLINE  •  SIMPAN PROGRES OTOMATIS",445,270,13,Color("#75cce5"))
+ var can_resume=not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]
+ draw_rect(Rect2(300,345,360,58),Color("#287b63"),true,10)
+ _txt(("LANJUTKAN" if can_resume else ("PILIH KESULITAN" if menu_selected_game==5 else "MULAI PERMAINAN")),365,382,20,Color.WHITE)
+ draw_rect(Rect2(300,420,360,55),Color("#416887"),true,10)
+ _txt("KEMBALI KE LOBBY",365,455,19,Color.WHITE)
 
 func _draw_chess_select():
  draw_rect(Rect2(0,0,W,H),Color("#101827"))
@@ -845,7 +878,8 @@ func _draw_chess_select():
   _txt(labels[i],x+54,267,24,Color.WHITE)
   _txt("Pilih level",x+62,305,15,Color("#e6edf5"))
  _txt("Tap salah satu tingkat untuk mulai",320,425,18,Color("#f5d9a6"))
- _txt("Tombol Back HP untuk kembali",345,470,14,Color("#9fb1c7"))
+ draw_rect(Rect2(300,420,360,55),Color("#416887"),true,10)
+ _txt("KEMBALI KE PILIH GAME",345,455,18,Color.WHITE)
 
 func _start_chess():
  _start("chess")
@@ -1558,12 +1592,12 @@ func _input(e):
    if e.keycode==KEY_S:
     shop_return_mode="menu"
     mode="shop"
-   elif e.keycode==KEY_1: _start("adventure")
-   elif e.keycode==KEY_2: _start("snake")
-   elif e.keycode==KEY_3: _start("breaker")
-   elif e.keycode==KEY_4: _start("football")
-   elif e.keycode==KEY_5: _start("moto")
-   elif e.keycode==KEY_6: mode="chess_select"
+   elif e.keycode==KEY_1: menu_selected_game=0; mode="game_select"
+   elif e.keycode==KEY_2: menu_selected_game=1; mode="game_select"
+   elif e.keycode==KEY_3: menu_selected_game=2; mode="game_select"
+   elif e.keycode==KEY_4: menu_selected_game=3; mode="game_select"
+   elif e.keycode==KEY_5: menu_selected_game=4; mode="game_select"
+   elif e.keycode==KEY_6: menu_selected_game=5; mode="game_select"
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
@@ -1573,9 +1607,6 @@ func _input(e):
  if e is InputEventScreenTouch:
   var p=_to_game_pos(e.position)
   if e.pressed:
-   if exit_confirm_visible:
-    _exit_confirm_click(p)
-    return
    if exit_confirm_visible:
     _exit_confirm_click(p)
     return
@@ -1591,8 +1622,20 @@ func _input(e):
     elif p.y>=150 and p.y<=420:
      menu_swipe_start=p
      menu_swipe_active=true
+   elif mode=="game_select":
+    if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
+     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]:
+      _resume_game()
+     elif menu_selected_game==5:
+      mode="chess_select"
+     else:
+      _start_selected_game()
+    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660:
+     mode="menu"
    elif mode=="chess_select":
-    if p.y>180 and p.y<390:
+    if p.y>=420 and p.y<=495 and p.x>=300 and p.x<=660:
+     mode="game_select"
+    elif p.y>180 and p.y<390:
      chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
@@ -1601,6 +1644,16 @@ func _input(e):
      _save_game()
     elif chess_game_over: mode="menu"
     else: _chess_click(p)
+   elif mode=="game_select":
+    if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
+     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]:
+      _resume_game()
+     elif menu_selected_game==5:
+      mode="chess_select"
+     else:
+      _start_selected_game()
+    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660:
+     mode="menu"
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
@@ -1688,7 +1741,9 @@ func _input(e):
      snake_touch_index=-2
      snake_touch_start=p
    elif mode=="chess_select":
-    if p.y>180 and p.y<390:
+    if p.y>=420 and p.y<=495 and p.x>=300 and p.x<=660:
+     mode="game_select"
+    elif p.y>180 and p.y<390:
      chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
