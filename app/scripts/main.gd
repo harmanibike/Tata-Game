@@ -419,6 +419,8 @@ func _save_game():
    resume_snapshot.merge({"ball":ball,"ballv":ballv,"paddle":paddle,"bricks":bricks},true)
   elif mode=="football":
    resume_snapshot.merge({"football_player":football_player,"football_enemy":football_enemy,"football_ball":football_ball,"football_ballv":football_ballv,"football_score":football_score,"football_time":football_time},true)
+  elif mode=="moto":
+   resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
  cfg.save("user://tata_retro_save.cfg")
  _backup_shared_save()
@@ -767,10 +769,11 @@ func _menu():
  _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
  _txt("GAME LIBRARY     04 TITLES",720,164,13,Color("#8ba8c4"))
  # Empat cover game dengan gaya menu konsol genggam.
- _card(Rect2(48,190,204,230),"ADVENTURE",Color("#23634f"),1)
- _card(Rect2(268,190,204,230),"SNAKE",Color("#315b3d"),2)
- _card(Rect2(488,190,204,230),"BREAKER",Color("#55417e"),3)
- _card(Rect2(708,190,204,230),"FOOTBALL",Color("#17634e"),4)
+ _card(Rect2(43,190,164,230),"ADVENTURE",Color("#23634f"),1)
+ _card(Rect2(217,190,164,230),"SNAKE",Color("#315b3d"),2)
+ _card(Rect2(391,190,164,230),"BREAKER",Color("#55417e"),3)
+ _card(Rect2(565,190,164,230),"FOOTBALL",Color("#17634e"),4)
+ _card(Rect2(739,190,164,230),"MOTO RACE",Color("#8b3e32"),5)
  # Footer seperti petunjuk tombol pada konsol.
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
  if not resume_snapshot.is_empty():
@@ -792,8 +795,8 @@ func _menu():
  _txt("PULIHKAN",793,481,14,Color.WHITE)
 
 func _card(r,label,col,number):
- var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e")]
- var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4")]
+ var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32")]
+ var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4"),Color("#ffd36a")]
  # Bayangan dan bingkai cover.
  draw_rect(Rect2(r.position.x+4,r.position.y+6,r.size.x,r.size.y),Color("#080e19"),true,12)
  draw_rect(r,colors[number-1],true,12)
@@ -1504,6 +1507,13 @@ func _resume_game():
   football_ballv=data.get("football_ballv",football_ballv)
   football_score=data.get("football_score",football_score)
   football_time=float(data.get("football_time",90.0))
+ elif mode=="moto":
+  race_x=float(data.get("race_x",480.0))
+  race_speed=float(data.get("race_speed",210.0))
+  race_distance=float(data.get("race_distance",0.0))
+  race_lap=int(data.get("race_lap",1))
+  race_rivals=data.get("race_rivals",[])
+  race_spawn=float(data.get("race_spawn",0.0))
  analog_axis=Vector2.ZERO
  joystick_touch=-1
  left=false
