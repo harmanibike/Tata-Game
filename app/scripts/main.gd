@@ -2,6 +2,7 @@ extends Node2D
 const W=960.0
 const H=540.0
 var mode="menu"
+var last_played_mode="adventure"
 var game_paused=false
 var score=0
 var player=Vector2(100,390)
@@ -654,11 +655,10 @@ func _draw():
    _txt("★ NINJA JUARA ★",365,345,24,Color("#ffe66d"))
   _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
   _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
-  _txt("Tap layar untuk kembali ke menu",300,370,22,Color.WHITE)
+  _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
+  _draw_end_buttons("LEVEL SELESAI","Skor: %d"%score)
  else:
-  _txt("GAME OVER",365,220,42,Color("#ff595e"))
-  _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
-  _txt("Tap layar untuk kembali ke menu",300,350,22,Color("#8be9fd"))
+  _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
  if mode in ["adventure","snake","breaker","football","moto","chess"]:
   _draw_game_exit_button()
@@ -666,6 +666,28 @@ func _draw():
   _draw_pause_overlay()
  if exit_confirm_visible:
   _draw_exit_confirm()
+
+func _draw_end_buttons(heading:String,detail:String):
+ draw_rect(Rect2(220,135,520,330),Color("#172b45"),true,20)
+ draw_rect(Rect2(228,143,504,314),Color("#42617e"),false,3,true)
+ _txt(heading,350,205,34,Color("#ffe28a") if heading!="GAME OVER" else Color("#ff777d"))
+ _txt(detail,390,255,22,Color.WHITE)
+ draw_rect(Rect2(270,335,190,65),Color("#287b63"),true,11)
+ _txt("MAIN LAGI",315,375,22,Color.WHITE)
+ draw_rect(Rect2(500,335,190,65),Color("#416887"),true,11)
+ _txt("KE LOBBY",545,375,22,Color.WHITE)
+
+func _end_screen_click(p:Vector2):
+ if p.y>=325 and p.y<=410 and p.x>=260 and p.x<=470:
+  if last_played_mode=="chess":
+   _start_chess()
+  else:
+   _start(last_played_mode)
+ elif p.y>=325 and p.y<=410 and p.x>=490 and p.x<=710:
+  mode="menu"
+  game_paused=false
+  resume_snapshot={}
+  _save_game()
 
 func _draw_game_exit_button():
  draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
@@ -1118,7 +1140,8 @@ func _draw_chess():
  if chess_game_over:
   draw_rect(Rect2(700,100,225,100),Color("#101827"),true,12)
   _txt("SELESAI",755,140,22,Color("#ffe28a"))
-  _txt("Tap untuk menu",730,175,16,Color.WHITE)
+  _txt("SELESAI",755,140,22,Color("#ffe28a"))
+  _draw_end_buttons("PERMAINAN SELESAI",chess_status)
 
 func _race(dt):
  var steer=analog_axis.x
@@ -1649,7 +1672,7 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
-    elif chess_game_over: mode="menu"
+    elif chess_game_over: _end_screen_click(p)
     else: _chess_click(p)
    elif mode=="game_select":
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
@@ -1664,7 +1687,7 @@ func _input(e):
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
-    mode="menu"
+    _end_screen_click(p)
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -1739,7 +1762,7 @@ func _input(e):
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
-    mode="menu"
+    _end_screen_click(p)
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -1757,7 +1780,7 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
-    elif chess_game_over: mode="menu"
+    elif chess_game_over: _end_screen_click(p)
     else: _chess_click(p)
    elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
@@ -1866,6 +1889,7 @@ func _resume_game():
 
 func _start(which):
  resume_snapshot={}
+ last_played_mode=which
  mode=which
  game_paused=false
  analog_axis=Vector2.ZERO
