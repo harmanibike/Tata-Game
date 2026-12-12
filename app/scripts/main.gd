@@ -69,6 +69,15 @@ var chess_difficulty="Mudah"
 var chess_status="Giliran Anda"
 var chess_game_over=false
 var chess_ai_busy=false
+var pet_hatched=false
+var pet_name="BYTE"
+var pet_hunger=85.0
+var pet_happiness=80.0
+var pet_energy=90.0
+var pet_clean=90.0
+var pet_age=0.0
+var pet_action_message="Telur digital menunggu menetas!"
+var pet_action_timer=0.0
 var coins_wallet=0
 var points_wallet=0
 var diamonds_wallet=0
@@ -108,8 +117,9 @@ func _process(dt):
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
  elif mode=="moto": _race(dt)
+ elif mode=="pet": _pet_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -331,6 +341,13 @@ func _load_save():
   adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
   best_scores=cfg.get_value("progress","best_scores",best_scores)
   resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
+  pet_hatched=bool(cfg.get_value("pet","hatched",pet_hatched))
+  pet_name=str(cfg.get_value("pet","name",pet_name))
+  pet_hunger=float(cfg.get_value("pet","hunger",pet_hunger))
+  pet_happiness=float(cfg.get_value("pet","happiness",pet_happiness))
+  pet_energy=float(cfg.get_value("pet","energy",pet_energy))
+  pet_clean=float(cfg.get_value("pet","clean",pet_clean))
+  pet_age=float(cfg.get_value("pet","age",pet_age))
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -355,7 +372,14 @@ func _save_game():
  cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
- if mode in ["adventure","snake","breaker","football","moto","chess"]:
+ cfg.set_value("pet","hatched",pet_hatched)
+ cfg.set_value("pet","name",pet_name)
+ cfg.set_value("pet","hunger",pet_hunger)
+ cfg.set_value("pet","happiness",pet_happiness)
+ cfg.set_value("pet","energy",pet_energy)
+ cfg.set_value("pet","clean",pet_clean)
+ cfg.set_value("pet","age",pet_age)
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
    resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time,"double_jump_used":adventure_double_jump_used,"invulnerable":adventure_invulnerable,"ultimate_cooldown":ultimate_cooldown,"attack_cooldown":attack_cooldown},true)
@@ -369,6 +393,8 @@ func _save_game():
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
   elif mode=="chess":
    resume_snapshot.merge({"chess_board":chess_board,"chess_turn":chess_turn,"chess_difficulty":chess_difficulty,"chess_status":chess_status,"chess_game_over":chess_game_over},true)
+  elif mode=="pet":
+   resume_snapshot.merge({"pet_hatched":pet_hatched,"pet_name":pet_name,"pet_hunger":pet_hunger,"pet_happiness":pet_happiness,"pet_energy":pet_energy,"pet_clean":pet_clean,"pet_age":pet_age},true)
   elif mode=="moto":
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
@@ -646,6 +672,7 @@ func _draw():
  elif mode=="moto": _draw_race()
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
+ elif mode=="pet": _draw_pet()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -660,7 +687,7 @@ func _draw():
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
- if mode in ["adventure","snake","breaker","football","moto","chess"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
@@ -740,7 +767,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   if not game_paused:
    game_paused=true
    _save_game()
@@ -759,7 +786,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football","moto","chess"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto","chess","pet"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -777,9 +804,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 06"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+5)%6
- var right_index=(menu_selected_game+1)%6
+ _txt("%02d / 07"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+6)%7
+ var right_index=(menu_selected_game+1)%7
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -797,7 +824,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -806,7 +833,14 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
  draw_rect(Rect2(x+4,y+7,w,h),Color("#050914"),true,radius)
  draw_rect(rect,Color("#263b59"),true,radius)
  var source=Rect2((index%3)*320,int(index/3)*200,320,200)
- draw_texture_rect_region(GAME_CARD_ATLAS,Rect2(x+4,y+4,w-8,h-8),source,Color.WHITE,false,true)
+ if index<6:
+  draw_texture_rect_region(GAME_CARD_ATLAS,Rect2(x+4,y+4,w-8,h-8),source,Color.WHITE,false,true)
+ else:
+  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#6bc9c4"),true,8)
+  draw_circle(Vector2(x+w*0.5,y+h*0.47),minf(w,h)*0.19,Color("#66a7e8"))
+  draw_colored_polygon(PackedVector2Array([Vector2(x+w*0.34,y+h*0.39),Vector2(x+w*0.30,y+h*0.22),Vector2(x+w*0.44,y+h*0.34),Vector2(x+w*0.57,y+h*0.34),Vector2(x+w*0.70,y+h*0.22),Vector2(x+w*0.66,y+h*0.41)]),Color("#4385c8"))
+  draw_circle(Vector2(x+w*0.44,y+h*0.46),4,Color.WHITE)
+  draw_circle(Vector2(x+w*0.56,y+h*0.46),4,Color.WHITE)
  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color(0.015,0.035,0.075,0.16),true,radius-3)
  draw_rect(Rect2(x+4,y+h*0.64,w-8,h*0.36-4),Color(0.015,0.025,0.055,0.78),true,8)
  var title_size=19 if selected else 14
@@ -823,12 +857,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),6)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),7)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,6)
+   menu_selected_game=posmod(menu_selected_game-1,7)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,6)
+   menu_selected_game=posmod(menu_selected_game+1,7)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -845,16 +879,18 @@ func _start_selected_game():
   3: _start("football")
   4: _start("moto")
   5: mode="chess_select"
+  6: _start("pet")
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
   "Pantulkan bola untuk menghancurkan semua balok.",
   "Pertandingan sepak bola 1 lawan 1 melawan komputer.",
   "Balapan motor arcade, salip rival dan selesaikan 3 putaran.",
-  "Permainan catur melawan komputer dengan 3 tingkat kesulitan."
+  "Permainan catur melawan komputer dengan 3 tingkat kesulitan.",
+  "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -866,7 +902,7 @@ func _draw_game_select():
  _txt(labels[menu_selected_game],445,190,27,Color("#ffe28a"))
  _txt(descriptions[menu_selected_game],445,230,16,Color("#d5e4f4"))
  _txt("MODE OFFLINE  •  SIMPAN PROGRES OTOMATIS",445,270,13,Color("#75cce5"))
- var can_resume=not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]
+ var can_resume=not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]
  draw_rect(Rect2(300,345,360,58),Color("#287b63"),true,10)
  _txt(("LANJUTKAN" if can_resume else ("PILIH KESULITAN" if menu_selected_game==5 else "MULAI PERMAINAN")),365,382,20,Color.WHITE)
  draw_rect(Rect2(300,420,360,55),Color("#416887"),true,10)
@@ -1552,6 +1588,118 @@ func _draw_football():
  draw_circle(Vector2(125,430),78,Color(0.18,0.25,0.38,0.28))
  draw_circle(Vector2(125,430)+analog_axis*43.0,30,Color(0.65,0.85,1.0,0.5))
 
+func _pet_update(dt):
+ pet_age+=dt
+ pet_hunger=maxf(0.0,pet_hunger-0.10*dt)
+ pet_happiness=maxf(0.0,pet_happiness-0.035*dt)
+ pet_energy=maxf(0.0,pet_energy-0.045*dt)
+ pet_clean=maxf(0.0,pet_clean-0.025*dt)
+ if pet_hunger<15.0 or pet_clean<12.0:
+  pet_happiness=maxf(0.0,pet_happiness-0.12*dt)
+ pet_action_timer=maxf(0.0,pet_action_timer-dt)
+
+func _pet_action(action:String):
+ if not pet_hatched:
+  if action=="hatch":
+   pet_hatched=true
+   pet_action_message="Telur menetas! Kenalkan BYTE, monster digitalmu."
+  else: pet_action_message="Tetaskan telur terlebih dahulu."
+ else:
+  match action:
+   "feed":
+    pet_hunger=minf(100.0,pet_hunger+32.0)
+    pet_action_message="Nyam! BYTE sudah kenyang."
+   "play":
+    if pet_energy>=12.0:
+     pet_happiness=minf(100.0,pet_happiness+25.0)
+     pet_energy=maxf(0.0,pet_energy-12.0)
+     pet_hunger=maxf(0.0,pet_hunger-5.0)
+     pet_action_message="BYTE senang bermain!"
+    else: pet_action_message="BYTE lelah. Ajak tidur dulu."
+   "train":
+    if pet_energy>=20.0:
+     pet_age+=18.0
+     pet_happiness=maxf(0.0,pet_happiness-5.0)
+     pet_energy=maxf(0.0,pet_energy-20.0)
+     pet_action_message="Latihan berhasil! EXP bertambah."
+    else: pet_action_message="Energi kurang untuk latihan."
+   "clean":
+    pet_clean=100.0
+    pet_happiness=minf(100.0,pet_happiness+8.0)
+    pet_action_message="Kandang sudah bersih."
+   "sleep":
+    pet_energy=100.0
+    pet_action_message="BYTE sudah beristirahat."
+ _save_game()
+ queue_redraw()
+
+func _draw_pet():
+ draw_rect(Rect2(0,0,W,H),Color("#101c32"))
+ draw_rect(Rect2(18,18,924,504),Color("#1a2e4b"),true,22)
+ draw_rect(Rect2(42,42,876,60),Color("#13263e"),true,12)
+ _txt("DIGITAL PET WORLD",65,80,25,Color("#9be8ff"))
+ _txt("PELIHARAAN VIRTUAL • OFFLINE",650,76,13,Color("#b8d8ed"))
+ draw_rect(Rect2(70,125,820,260),Color("#8ac8c4"),true,18)
+ draw_rect(Rect2(82,137,796,236),Color("#b6e2d4"),true,14)
+ draw_rect(Rect2(82,290,796,83),Color("#6ba68c"),true,12)
+ for i in range(18):
+  draw_circle(Vector2(105+i*44,315+(i%3)*12),3,Color("#e5f4c9"))
+ if not pet_hatched:
+  draw_colored_polygon(PackedVector2Array([Vector2(445,250),Vector2(455,205),Vector2(480,185),Vector2(505,205),Vector2(515,250),Vector2(505,285),Vector2(455,285)]),Color("#f5e8a8"))
+  draw_arc(Vector2(480,238),42,0,TAU,48,Color("#c49b58"),4)
+  draw_circle(Vector2(466,240),4,Color("#34445a"))
+  draw_circle(Vector2(494,240),4,Color("#34445a"))
+  _txt("TELUR DIGITAL",420,330,18,Color("#34536b"))
+ else:
+  var stage="BABY" if pet_age<120.0 else ("CHAMPION" if pet_age<360.0 else "ULTIMATE")
+  var body=Color("#52d6c6") if stage=="BABY" else (Color("#68a8ff") if stage=="CHAMPION" else Color("#bb83f5"))
+  draw_colored_polygon(PackedVector2Array([Vector2(415,250),Vector2(390,205),Vector2(420,218),Vector2(440,180),Vector2(462,212),Vector2(498,212),Vector2(520,180),Vector2(540,220),Vector2(565,205),Vector2(545,255)]),body.darkened(0.12))
+  draw_circle(Vector2(480,260),62,body)
+  draw_circle(Vector2(438,300),24,body)
+  draw_circle(Vector2(522,300),24,body)
+  draw_circle(Vector2(460,248),10,Color.WHITE)
+  draw_circle(Vector2(500,248),10,Color.WHITE)
+  draw_circle(Vector2(462,250),5,Color("#17243b"))
+  draw_circle(Vector2(502,250),5,Color("#17243b"))
+  draw_arc(Vector2(480,272),18,0.2,PI-0.2,20,Color("#24334a"),3)
+  draw_circle(Vector2(480,205),16,Color("#ffe27b"))
+  _txt(stage,445,350,18,Color("#17364a"))
+ _txt(pet_name,445,165,18,Color("#17364a"))
+ _txt(pet_action_message,250,120,15,Color("#17364a"))
+ draw_rect(Rect2(70,400,820,48),Color("#142940"),true,10)
+ _txt("LAPAR %d%%"%int(pet_hunger),88,430,16,Color("#ffd47a"))
+ draw_rect(Rect2(230,413,140,12),Color("#43576d"),true,5)
+ draw_rect(Rect2(230,413,140.0*pet_hunger/100.0,12),Color("#ffbd59"),true,5)
+ _txt("SENANG %d%%"%int(pet_happiness),405,430,16,Color("#ff9bc8"))
+ draw_rect(Rect2(570,413,120,12),Color("#43576d"),true,5)
+ draw_rect(Rect2(570,413,120.0*pet_happiness/100.0,12),Color("#ed83b9"),true,5)
+ _txt("ENERGI %d%%"%int(pet_energy),715,430,16,Color("#a7e8ff"))
+ draw_rect(Rect2(70,463,820,12),Color("#43576d"),true,5)
+ draw_rect(Rect2(70,463,820.0*pet_clean/100.0,12),Color("#70dcae"),true,5)
+ _txt("BERSIH %d%%"%int(pet_clean),72,495,12,Color("#d7f4e7"))
+ _txt("USIA %.1f MENIT"%[pet_age/60.0],720,495,12,Color("#d7f4e7"))
+ if not pet_hatched:
+  draw_rect(Rect2(370,455,220,48),Color("#d69d42"),true,9)
+  _txt("TETASKAN TELUR",395,485,17,Color.WHITE)
+ else:
+  var labels=["MAKAN","BERMAIN","LATIHAN","BERSIHKAN","TIDUR"]
+  for i in range(5):
+   var x=48+i*174
+   draw_rect(Rect2(x,455,158,48),Color("#315b78") if i%2==0 else Color("#386b66"),true,9)
+   _txt(labels[i],x+24,485,15,Color.WHITE)
+
+func _pet_click(p:Vector2):
+ if p.y<100 and p.x<140:
+  game_paused=true
+  _save_game()
+ elif not pet_hatched:
+  if p.y>=450 and p.y<=515 and p.x>=350 and p.x<=610:
+   _pet_action("hatch")
+ else:
+  if p.y>=450 and p.y<=515:
+   var idx=clampi(int((p.x-48)/174.0),0,4)
+   _pet_action(["feed","play","train","clean","sleep"][idx])
+
 func _draw_snake():
  draw_rect(Rect2(0,0,W,H),Color("#071522"))
  draw_rect(Rect2(68,57,824,440),Color("#152d3b"),true,16)
@@ -1684,7 +1832,7 @@ func _input(e):
      menu_swipe_active=true
    elif mode=="game_select":
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
-     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]:
+     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
       _resume_game()
      elif menu_selected_game==5:
       mode="chess_select"
@@ -1718,6 +1866,10 @@ func _input(e):
     _shop_click(p)
    elif mode=="over" or mode=="win":
     _end_screen_click(p)
+   elif mode=="pet":
+    _pet_click(p)
+   elif mode=="pet":
+    _pet_click(p)
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -1895,6 +2047,14 @@ func _resume_game():
   football_ballv=data.get("football_ballv",football_ballv)
   football_score=data.get("football_score",football_score)
   football_time=float(data.get("football_time",90.0))
+ elif mode=="pet":
+  pet_hatched=bool(data.get("pet_hatched",pet_hatched))
+  pet_name=str(data.get("pet_name",pet_name))
+  pet_hunger=float(data.get("pet_hunger",pet_hunger))
+  pet_happiness=float(data.get("pet_happiness",pet_happiness))
+  pet_energy=float(data.get("pet_energy",pet_energy))
+  pet_clean=float(data.get("pet_clean",pet_clean))
+  pet_age=float(data.get("pet_age",pet_age))
  elif mode=="chess":
   chess_board=data.get("chess_board",chess_board)
   chess_turn=str(data.get("chess_turn","w"))
