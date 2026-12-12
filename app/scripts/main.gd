@@ -56,6 +56,7 @@ var football_score=Vector2i.ZERO
 var football_time=90.0
 var football_facing=Vector2.RIGHT
 var race_x=480.0
+var race_lean=0.0
 var race_speed=210.0
 var race_distance=0.0
 var race_elapsed=0.0
@@ -1481,6 +1482,7 @@ func _race(dt):
  else:
   race_speed=move_toward(race_speed,145.0,22.0*dt)
  race_x=clampf(race_x+steer*(250.0+race_speed*0.48)*dt,210.0,750.0)
+ race_lean=move_toward(race_lean,steer,3.8*dt)
  var previous_laps=int(race_distance/1200.0)
  race_distance+=race_speed*dt
  race_elapsed+=dt
@@ -1531,7 +1533,7 @@ func _draw_race():
   draw_line(Vector2(0,yy),Vector2(265+row*5,yy+62),Color("#a9b4bf"),2.0)
   for col in range(24):
    var px=8.0+col*11.0
-   draw_circle(Vector2(px,yy+randf_range(-2.0,2.0)),2.0,Color("#d6a6a0") if (col+row)%3==0 else Color("#e2e6ea"))
+   draw_circle(Vector2(px,yy+sin(float(col*17+row*31))*2.0),2.0,Color("#d6a6a0") if (col+row)%3==0 else Color("#e2e6ea"))
  # Gedung pit dan pagar sponsor di kanan.
  draw_colored_polygon(PackedVector2Array([Vector2(710,130),Vector2(960,86),Vector2(960,298),Vector2(710,270)]),Color("#d6d9dc"))
  draw_rect(Rect2(725,154,235,62),Color("#45515d"))
@@ -1580,14 +1582,15 @@ func _draw_race():
   draw_circle(Vector2(rx,y-rh*0.45),rw*0.28,Color("#f1d4ad"))
  # Motor pemain tampak dari belakang, rider membungkuk.
  var bike_x=race_x
+ var lean_shift=race_lean*7.0
  draw_circle(Vector2(bike_x,493),28,Color("#080b10"))
  draw_circle(Vector2(bike_x,493),15,Color("#69747d"))
  draw_rect(Rect2(bike_x-9,456,18,44),Color("#c8d2d9"),true,5)
  draw_colored_polygon(PackedVector2Array([Vector2(bike_x-48,464),Vector2(bike_x-40,432),Vector2(bike_x-24,408),Vector2(bike_x+24,408),Vector2(bike_x+40,432),Vector2(bike_x+48,464),Vector2(bike_x+25,482),Vector2(bike_x-25,482)]),Color("#101a27"))
  draw_colored_polygon(PackedVector2Array([Vector2(bike_x-29,438),Vector2(bike_x-20,412),Vector2(bike_x+20,412),Vector2(bike_x+29,438),Vector2(bike_x+18,459),Vector2(bike_x-18,459)]),Color("#087eb7"))
  draw_rect(Rect2(bike_x-24,444,48,10),Color("#e7edf0"),true,3)
- draw_line(Vector2(bike_x-34,430),Vector2(bike_x-55,420),Color("#141b24"),7)
- draw_line(Vector2(bike_x+34,430),Vector2(bike_x+55,420),Color("#141b24"),7)
+ draw_line(Vector2(bike_x-34+lean_shift,430),Vector2(bike_x-55+lean_shift*1.5,420),Color("#141b24"),7)
+ draw_line(Vector2(bike_x+34+lean_shift,430),Vector2(bike_x+55+lean_shift*1.5,420),Color("#141b24"),7)
  # Pembalap: helm, bahu dan punggung.
  draw_colored_polygon(PackedVector2Array([Vector2(bike_x-32,420),Vector2(bike_x-24,389),Vector2(bike_x-13,375),Vector2(bike_x+13,375),Vector2(bike_x+24,389),Vector2(bike_x+32,420),Vector2(bike_x+17,438),Vector2(bike_x-17,438)]),Color("#202a35"))
  draw_colored_polygon(PackedVector2Array([Vector2(bike_x-23,397),Vector2(bike_x-15,378),Vector2(bike_x+15,378),Vector2(bike_x+23,397),Vector2(bike_x+15,414),Vector2(bike_x-15,414)]),Color("#b52e54"))
