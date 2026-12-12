@@ -1549,7 +1549,10 @@ func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_pl
  var accent=Color("#b52e54") if is_player else Color("#d9e1e8")
  # Bayangan dan ban belakang berlapis dengan pelek serta jari-jari.
  draw_colored_polygon(PackedVector2Array([center+Vector2(-19*scale,34*scale),center+Vector2(-13*scale,30*scale),center+Vector2(0,29*scale),center+Vector2(13*scale,30*scale),center+Vector2(19*scale,34*scale),center+Vector2(13*scale,38*scale),center+Vector2(0,39*scale),center+Vector2(-13*scale,38*scale)]),Color(0,0,0,0.28))
+ # Ban tampak tebal dengan sisi terang dan tapak gelap.
+ draw_circle(center+Vector2(0,31*scale),13.0*scale,Color("#05070a"))
  draw_circle(center+Vector2(0,31*scale),11.2*scale,rubber)
+ draw_arc(center+Vector2(0,31*scale),11.8*scale,PI*1.08,PI*1.92,24,Color("#424b55"),1.1*scale)
  draw_arc(center+Vector2(0,31*scale),9.3*scale,0.15,TAU-0.15,28,Color("#343b43"),1.2*scale)
  draw_circle(center+Vector2(0,31*scale),6.0*scale,Color("#697680"))
  draw_circle(center+Vector2(0,31*scale),4.0*scale,Color("#242d36"))
@@ -1568,6 +1571,11 @@ func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_pl
  draw_colored_polygon(PackedVector2Array([center+Vector2(-12*scale,9*scale),center+Vector2(-10*scale,-5*scale),center+Vector2(-6*scale,-14*scale),center+Vector2(6*scale,-14*scale),center+Vector2(10*scale,-5*scale),center+Vector2(12*scale,9*scale),center+Vector2(7*scale,16*scale),center+Vector2(-7*scale,16*scale)]),fairing)
  draw_colored_polygon(PackedVector2Array([center+Vector2(-10*scale,-3*scale),center+Vector2(-6*scale,-12*scale),center+Vector2(-2*scale,-8*scale),center+Vector2(-5*scale,6*scale),center+Vector2(-11*scale,10*scale)]),fairing.lightened(0.22))
  draw_colored_polygon(PackedVector2Array([center+Vector2(10*scale,-3*scale),center+Vector2(6*scale,-12*scale),center+Vector2(2*scale,-8*scale),center+Vector2(5*scale,6*scale),center+Vector2(11*scale,10*scale)]),fairing.darkened(0.22))
+ # Pantulan cahaya dan garis panel memberi kesan fairing berlapis.
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-6*scale,-13*scale),center+Vector2(-2*scale,-15*scale),center+Vector2(1*scale,-8*scale),center+Vector2(-2*scale,5*scale),center+Vector2(-7*scale,8*scale)]),Color(1.0,1.0,1.0,0.18))
+ draw_line(center+Vector2(-11*scale,2*scale),center+Vector2(-8*scale,12*scale),Color("#d9e6ef",0.55),0.9*scale)
+ draw_line(center+Vector2(11*scale,2*scale),center+Vector2(8*scale,12*scale),Color("#080d13",0.72),1.2*scale)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-4*scale,13*scale),center+Vector2(4*scale,13*scale),center+Vector2(3*scale,19*scale),center+Vector2(-3*scale,19*scale)]),Color("#151c25"))
  draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14,3.5)*scale),Color("#ff343b"),true,1.4*scale)
  draw_line(center+Vector2(-5*scale,10*scale),center+Vector2(5*scale,10*scale),Color("#ffd0c9"),0.8*scale)
  # Jok dan posisi rider membungkuk dengan kaki serta sepatu balap.
@@ -1630,6 +1638,23 @@ func _draw_race():
  var bottom_width=505.0
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width-32,road_top),Vector2(center_top+top_width+32,road_top),Vector2(center_bottom+bottom_width+32,road_bottom),Vector2(center_bottom-bottom_width-32,road_bottom)]),Color("#d7d9d5"))
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width,road_top),Vector2(center_top+top_width,road_top),Vector2(center_bottom+bottom_width,road_bottom),Vector2(center_bottom-bottom_width,road_bottom)]),Color("#45484d"))
+ # Gradasi aspal dan bayangan sisi untuk ilusi kedalaman 3D.
+ draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width*0.58,road_top),Vector2(center_top+top_width*0.58,road_top),Vector2(center_bottom+bottom_width*0.58,road_bottom),Vector2(center_bottom-bottom_width*0.58,road_bottom)]),Color("#555a60",0.72))
+ draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width,road_top),Vector2(center_top-top_width*0.72,road_top),Vector2(center_bottom-bottom_width*0.72,road_bottom),Vector2(center_bottom-bottom_width,road_bottom)]),Color("#252a30",0.42))
+ draw_colored_polygon(PackedVector2Array([Vector2(center_top+top_width*0.72,road_top),Vector2(center_top+top_width,road_top),Vector2(center_bottom+bottom_width,road_bottom),Vector2(center_bottom+bottom_width*0.72,road_bottom)]),Color("#252a30",0.42))
+ # Pagar pembatas mengikuti perspektif lintasan.
+ for side in [-1.0,1.0]:
+  var rail_top=Vector2(center_top+side*(top_width+27.0),road_top+8.0)
+  var rail_bottom=Vector2(center_bottom+side*(bottom_width+30.0),road_bottom)
+  draw_line(rail_top+Vector2(0,-12),rail_bottom+Vector2(0,-28),Color("#aeb9c1"),5.0)
+  draw_line(rail_top+Vector2(0,-17),rail_bottom+Vector2(0,-33),Color("#eef2f4"),2.0)
+ # Garis melintang bergerak, semakin tebal saat mendekati kamera.
+ for mark in range(8):
+  var my=fposmod(float(mark)*82.0+race_distance*2.7,430.0)+126.0
+  var mt=clampf((my-road_top)/(road_bottom-road_top),0.0,1.0)
+  var mc=480.0+sin((race_distance+my*2.0)/680.0)*58.0
+  var mw=lerpf(top_width,bottom_width,mt)*0.82
+  draw_line(Vector2(mc-mw,my),Vector2(mc+mw,my),Color(0.88,0.91,0.93,0.10+mt*0.13),1.0+mt*2.0)
  # Efek garis kecepatan di sisi lintasan saat motor melaju kencang.
  if race_speed>245.0:
   var streak_alpha=clampf((race_speed-245.0)/130.0,0.0,0.65)
