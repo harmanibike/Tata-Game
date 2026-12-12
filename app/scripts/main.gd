@@ -775,8 +775,8 @@ func _menu():
  _txt(shared_save_message,540,440,10,Color("#9ed8bd"))
  draw_rect(Rect2(540,454,105,42),Color("#315b78"),true,7)
  _txt("FOLDER",563,480,13,Color.WHITE)
- draw_rect(Rect2(655,454,105,42),Color("#287b63"),true,7)
- _txt("BACKUP",676,480,13,Color.WHITE)
+ draw_rect(Rect2(655,454,95,42),Color("#287b63"),true,7)
+ _txt("BACKUP",670,480,13,Color.WHITE)
  draw_rect(Rect2(765,452,155,46),Color("#238b70"),true,8)
  draw_rect(Rect2(769,456,147,38),Color("#17634f"),false,2,true)
  _txt("PULIHKAN",793,481,14,Color.WHITE)
@@ -1176,9 +1176,9 @@ func _input(e):
    if mode=="menu":
     if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
      _request_shared_folder()
-    elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
+    elif p.y>=440 and p.y<=520 and p.x>=655 and p.x<=750:
      _backup_shared_save()
-    elif p.y>=440 and p.y<=520 and p.x>=745 and p.x<=940:
+    elif p.y>=430 and p.y<=525 and p.x>=755 and p.x<=945:
      _restore_shared_save()
     elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
@@ -1247,9 +1247,9 @@ func _input(e):
    if mode=="menu":
     if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
      _request_shared_folder()
-    elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
+    elif p.y>=440 and p.y<=520 and p.x>=655 and p.x<=750:
      _backup_shared_save()
-    elif p.y>=440 and p.y<=520 and p.x>=745 and p.x<=940:
+    elif p.y>=430 and p.y<=525 and p.x>=755 and p.x<=945:
      _restore_shared_save()
     elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
