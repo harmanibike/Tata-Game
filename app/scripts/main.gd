@@ -655,7 +655,6 @@ func _draw():
    _txt("★ NINJA JUARA ★",365,345,24,Color("#ffe66d"))
   _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
   _txt("SCORE: %d"%score,400,310,26,Color("#8be9fd"))
-  _txt("Koin: %d   Diamond: %d"%[coins_wallet,diamonds_wallet],330,310,22,Color("#8be9fd"))
   _draw_end_buttons("LEVEL SELESAI","Skor: %d"%score)
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
