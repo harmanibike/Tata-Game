@@ -1544,21 +1544,14 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=205 and not resume_snapshot.is_empty():
+    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=215 and not resume_snapshot.is_empty():
      _resume_game()
-    elif p.x>790 and p.y<100:
+    elif p.x>790 and p.y<115:
      shop_return_mode="menu"
      mode="shop"
-    elif p.y>=153 and p.y<=435:
-     var row=0 if p.y<295 else 1
-     var col=clampi(int((p.x-55)/285),0,2)
-     var idx=row*3+col
-     if idx==0: _start("adventure")
-     elif idx==1: _start("snake")
-     elif idx==2: _start("breaker")
-     elif idx==3: _start("football")
-     elif idx==4: _start("moto")
-     else: mode="chess_select"
+    elif p.y>=150 and p.y<=420:
+     menu_swipe_start=p
+     menu_swipe_active=true
    elif mode=="chess_select":
     if p.y>180 and p.y<390:
      chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
@@ -1633,21 +1626,14 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=205 and not resume_snapshot.is_empty():
+    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=215 and not resume_snapshot.is_empty():
      _resume_game()
-    elif p.x>790 and p.y<100:
+    elif p.x>790 and p.y<115:
      shop_return_mode="menu"
      mode="shop"
-    elif p.y>=153 and p.y<=435:
-     var row=0 if p.y<295 else 1
-     var col=clampi(int((p.x-55)/285),0,2)
-     var idx=row*3+col
-     if idx==0: _start("adventure")
-     elif idx==1: _start("snake")
-     elif idx==2: _start("breaker")
-     elif idx==3: _start("football")
-     elif idx==4: _start("moto")
-     else: mode="chess_select"
+    elif p.y>=150 and p.y<=420:
+     menu_swipe_start=p
+     menu_swipe_active=true
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
