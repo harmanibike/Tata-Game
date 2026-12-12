@@ -124,9 +124,23 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
       - name: Import and validate project
-        run: godot --headless --path app --editor --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path app --editor --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
+            echo "Godot script validation failed."
+            exit 1
+          fi
       - name: Smoke test main scene
-        run: godot --headless --path app --quit-after 2
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path app --quit-after 2 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-smoke.log; then
+            echo "Godot main scene smoke test failed."
+            exit 1
+          fi
       - name: Export APK
         working-directory: app
         shell: bash
