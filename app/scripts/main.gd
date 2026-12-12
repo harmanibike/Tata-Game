@@ -2269,7 +2269,7 @@ func _draw_wild():
   var x=start_x+i*(button_width+button_gap)
   draw_rect(Rect2(x,445,button_width,50),Color("#39745a") if i==0 else Color("#315c78"),true,8)
   draw_rect(Rect2(x+2,447,button_width-4,46),Color("#8ac7a5",0.20),false,2,true)
-  _txt(labels[i],x+(button_width-(_measure_text(labels[i],12)))*0.5,476,12,Color.WHITE)
+  _txt(labels[i],x+31,476,12,Color.WHITE)
  _txt("Gerakkan karakter dengan tombol arah / joystick",270,389,12,Color("#e1f2dc"))
 
 func _wild_click(p:Vector2):
