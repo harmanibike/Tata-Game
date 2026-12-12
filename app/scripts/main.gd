@@ -634,7 +634,6 @@ func _draw():
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
  elif mode=="moto": _draw_race()
- elif mode=="game_select": _draw_game_select()
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
  elif mode=="shop": _draw_shop()
