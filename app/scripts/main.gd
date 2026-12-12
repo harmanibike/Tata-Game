@@ -123,6 +123,10 @@ var wild_health=100.0
 var wild_meat=0
 var wild_hide=0
 var wild_hunger_timer=0.0
+var wild_in_cave=false
+var wild_pickaxe=false
+var wild_ore=0
+var wild_cave_attack_timer=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -396,6 +400,8 @@ func _load_save():
   wild_health=float(cfg.get_value("wild","health",100.0))
   wild_meat=int(cfg.get_value("wild","meat",0))
   wild_hide=int(cfg.get_value("wild","hide",0))
+  wild_pickaxe=bool(cfg.get_value("wild","pickaxe",false))
+  wild_ore=int(cfg.get_value("wild","ore",0))
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -444,6 +450,8 @@ func _save_game():
  cfg.set_value("wild","health",wild_health)
  cfg.set_value("wild","meat",wild_meat)
  cfg.set_value("wild","hide",wild_hide)
+ cfg.set_value("wild","pickaxe",wild_pickaxe)
+ cfg.set_value("wild","ore",wild_ore)
  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
@@ -459,7 +467,7 @@ func _save_game():
   elif mode=="chess":
    resume_snapshot.merge({"chess_board":chess_board,"chess_turn":chess_turn,"chess_difficulty":chess_difficulty,"chess_status":chess_status,"chess_game_over":chess_game_over},true)
   elif mode=="wild":
-   resume_snapshot.merge({"wild_player":wild_player,"wild_wood":wild_wood,"wild_stone":wild_stone,"wild_fish":wild_fish,"wild_seeds":wild_seeds,"wild_food":wild_food,"wild_house_level":wild_house_level,"wild_chickens":wild_chickens,"wild_cows":wild_cows,"wild_crop_stage":wild_crop_stage,"wild_day":wild_day,"wild_weather":wild_weather,"wild_hunger":wild_hunger,"wild_health":wild_health,"wild_meat":wild_meat,"wild_hide":wild_hide},true)
+   resume_snapshot.merge({"wild_player":wild_player,"wild_wood":wild_wood,"wild_stone":wild_stone,"wild_fish":wild_fish,"wild_seeds":wild_seeds,"wild_food":wild_food,"wild_house_level":wild_house_level,"wild_chickens":wild_chickens,"wild_cows":wild_cows,"wild_crop_stage":wild_crop_stage,"wild_day":wild_day,"wild_weather":wild_weather,"wild_hunger":wild_hunger,"wild_health":wild_health,"wild_meat":wild_meat,"wild_hide":wild_hide,"wild_pickaxe":wild_pickaxe,"wild_ore":wild_ore,"wild_in_cave":wild_in_cave},true)
   elif mode=="pet":
    resume_snapshot.merge({"pet_hatched":pet_hatched,"pet_name":pet_name,"pet_hunger":pet_hunger,"pet_happiness":pet_happiness,"pet_energy":pet_energy,"pet_clean":pet_clean,"pet_age":pet_age},true)
   elif mode=="moto":
@@ -1991,6 +1999,12 @@ func _wild_update(dt:float):
  wild_action_cooldown=maxf(0.0,wild_action_cooldown-dt)
  wild_weather_timer+=dt
  wild_hunger_timer+=dt
+ if wild_in_cave:
+  wild_cave_attack_timer+=dt
+  if wild_cave_attack_timer>=28.0:
+   wild_cave_attack_timer=0.0
+   wild_health=maxf(0.0,wild_health-7.0)
+   wild_message="Kelelawar gua menyerang! Segera keluar atau siapkan perlengkapan."
  if wild_weather_timer>=90.0:
   wild_weather_timer=0.0
   wild_weather="HUJAN" if wild_weather=="CERAH" else "CERAH"
@@ -2029,7 +2043,14 @@ func _wild_action(action:String):
  wild_action_cooldown=0.35
  match action:
   "gather":
-   if wild_player.distance_to(Vector2(250,185))<115.0:
+   if wild_in_cave:
+    if wild_pickaxe:
+     wild_ore+=2
+     wild_stone+=1
+     wild_message="Menambang berhasil: bijih +2, batu +1."
+    else:
+     wild_message="Buat beliung dahulu: 5 kayu + 3 batu."
+   elif wild_player.distance_to(Vector2(250,185))<115.0:
     wild_wood+=3
     wild_message="Kayu +3 berhasil dikumpulkan."
    elif wild_player.distance_to(Vector2(420,320))<110.0:
@@ -2060,7 +2081,12 @@ func _wild_action(action:String):
    else:
     wild_message="Benih habis. Cari persediaan benih."
   "build":
-   if wild_house_level==0 and wild_wood>=12 and wild_stone>=4:
+   if not wild_pickaxe and wild_wood>=5 and wild_stone>=3:
+    wild_wood-=5
+    wild_stone-=3
+    wild_pickaxe=true
+    wild_message="Beliung batu berhasil dibuat! Sekarang bisa menambang di gua."
+   elif wild_house_level==0 and wild_wood>=12 and wild_stone>=4:
     wild_wood-=12
     wild_stone-=4
     wild_house_level=1
@@ -2080,6 +2106,16 @@ func _wild_action(action:String):
     wild_message="Berhasil berburu babi hutan! Daging +2, kulit +1."
    else:
     wild_message="Dekati babi hutan di dekat pepohonan untuk berburu."
+  "cave":
+   if wild_in_cave:
+    wild_in_cave=false
+    wild_message="Kamu keluar dari gua dengan selamat."
+   elif wild_player.distance_to(Vector2(650,340))<115.0:
+    wild_in_cave=true
+    wild_cave_attack_timer=0.0
+    wild_message="Masuk gua! Tekan AMBIL untuk menambang. Waspadai kelelawar."
+   else:
+    wild_message="Dekati mulut gua di sisi kanan hutan."
   "animal":
    if wild_chickens<5 and wild_food>=2:
     wild_food-=2
@@ -2124,6 +2160,18 @@ func _draw_wild():
   _txt("RUMAH LV.%d"%wild_house_level,505,320,12,Color.WHITE)
  else:
   draw_rect(Rect2(500,245,70,45),Color("#8d7650"),false,2,true)
+ draw_circle(Vector2(650,340),26,Color("#342c32"))
+ draw_arc(Vector2(650,340),27,PI,TAU,24,Color("#b4a58d"),4)
+ _txt("GUA",630,380,11,Color("#f0d9ad"))
+ if wild_in_cave:
+  draw_rect(Rect2(35,105,890,285),Color("#171b2b"),true,18)
+  for i in range(12):
+   var rock=Vector2(75+(i*73)%810,145+(i*47)%220)
+   draw_circle(rock,10+(i%4)*3,Color("#59606d"))
+   draw_circle(rock-Vector2(3,3),4,Color("#8e98a2"))
+  draw_circle(Vector2(650,340),35,Color("#302c3a"))
+  draw_circle(Vector2(650,340),25,Color("#11131d"))
+  _txt("GUA BATU - BIJIH TERSEMBUNYI",300,130,19,Color("#f1d5a4"))
  draw_circle(Vector2(350,205),12,Color("#543a2d"))
  draw_circle(Vector2(339,199),5,Color("#654938"))
  draw_circle(Vector2(360,199),5,Color("#654938"))
@@ -2139,6 +2187,7 @@ func _draw_wild():
  _txt("HARI %d"%wild_day,40,72,14,Color("#ffe28a"))
  _txt("KAYU %d   BATU %d   IKAN %d   MAKANAN %d   BENIH %d"%[wild_wood,wild_stone,wild_fish,wild_food,wild_seeds],220,43,16,Color.WHITE)
  _txt("AYAM %d  SAPI %d  RUMAH LV.%d  CUACA %s"%[wild_chickens,wild_cows,wild_house_level,wild_weather],220,70,13,Color("#bde8ff"))
+ _txt("BELIUNG: %s  BIJIH: %d"%["ADA" if wild_pickaxe else "BELUM",wild_ore],610,43,12,Color("#ffe1b0"))
  _txt("LAPAR %d%%  NYAWA %d%%  DAGING %d  KULIT %d"%[int(wild_hunger),int(wild_health),wild_meat,wild_hide],610,70,12,Color("#ffe1b0"))
  if wild_weather=="HUJAN":
   for i in range(38):
@@ -2147,11 +2196,11 @@ func _draw_wild():
    draw_line(Vector2(rx,ry),Vector2(rx-5,ry+12),Color("#b9eaff",0.55),1.5)
  draw_rect(Rect2(25,400,910,112),Color("#10283a"),true,14)
  _txt(wild_message,45,425,14,Color("#ffe7a5"))
- var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK","BURU"]
- for i in range(6):
-  var x=28+i*151
-  draw_rect(Rect2(x,443,142,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
-  _txt(labels[i],x+34,477,15,Color.WHITE)
+ var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK","BURU","GUA"]
+ for i in range(7):
+  var x=25+i*130
+  draw_rect(Rect2(x,443,122,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
+  _txt(labels[i],x+30,477,14,Color.WHITE)
  _txt("Gerakkan karakter dengan tombol arah / joystick",270,389,12,Color("#e1f2dc"))
 
 func _wild_click(p:Vector2):
@@ -2159,8 +2208,8 @@ func _wild_click(p:Vector2):
   game_paused=true
   _save_game()
  elif p.y>=438 and p.y<=505:
-  var idx=clampi(int((p.x-28)/151.0),0,5)
-  _wild_action(["gather","fish","plant","build","animal","hunt"][idx])
+  var idx=clampi(int((p.x-25)/130.0),0,6)
+  _wild_action(["gather","fish","plant","build","animal","hunt","cave"][idx])
  else:
   wild_player=Vector2(clampf(p.x,55.0,905.0),clampf(p.y,115.0,370.0))
   queue_redraw()
@@ -2561,6 +2610,9 @@ func _resume_game():
   wild_health=float(data.get("wild_health",wild_health))
   wild_meat=int(data.get("wild_meat",wild_meat))
   wild_hide=int(data.get("wild_hide",wild_hide))
+  wild_pickaxe=bool(data.get("wild_pickaxe",wild_pickaxe))
+  wild_ore=int(data.get("wild_ore",wild_ore))
+  wild_in_cave=bool(data.get("wild_in_cave",false))
  elif mode=="moto":
   race_x=float(data.get("race_x",480.0))
   race_speed=float(data.get("race_speed",210.0))
