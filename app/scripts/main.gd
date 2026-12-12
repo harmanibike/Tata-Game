@@ -1854,7 +1854,7 @@ func _input(e):
     else: _chess_click(p)
    elif mode=="game_select":
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
-     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess"][menu_selected_game]:
+     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
       _resume_game()
      elif menu_selected_game==5:
       mode="chess_select"
@@ -1866,8 +1866,6 @@ func _input(e):
     _shop_click(p)
    elif mode=="over" or mode=="win":
     _end_screen_click(p)
-   elif mode=="pet":
-    _pet_click(p)
    elif mode=="pet":
     _pet_click(p)
    elif mode=="snake":
@@ -1945,6 +1943,8 @@ func _input(e):
     _shop_click(p)
    elif mode=="over" or mode=="win":
     _end_screen_click(p)
+   elif mode=="pet":
+    _pet_click(p)
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
