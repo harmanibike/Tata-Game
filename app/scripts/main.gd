@@ -116,6 +116,13 @@ var wild_crop_stage=0.0
 var wild_day=1
 var wild_time=0.0
 var wild_message="Jelajahi hutan dan bangun tempat tinggalmu."
+var wild_weather="CERAH"
+var wild_weather_timer=0.0
+var wild_hunger=100.0
+var wild_health=100.0
+var wild_meat=0
+var wild_hide=0
+var wild_hunger_timer=0.0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -384,6 +391,11 @@ func _load_save():
   wild_cows=int(cfg.get_value("wild","cows",0))
   wild_crop_stage=float(cfg.get_value("wild","crop_stage",0.0))
   wild_day=int(cfg.get_value("wild","day",1))
+  wild_weather=str(cfg.get_value("wild","weather","CERAH"))
+  wild_hunger=float(cfg.get_value("wild","hunger",100.0))
+  wild_health=float(cfg.get_value("wild","health",100.0))
+  wild_meat=int(cfg.get_value("wild","meat",0))
+  wild_hide=int(cfg.get_value("wild","hide",0))
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -427,6 +439,11 @@ func _save_game():
  cfg.set_value("wild","cows",wild_cows)
  cfg.set_value("wild","crop_stage",wild_crop_stage)
  cfg.set_value("wild","day",wild_day)
+ cfg.set_value("wild","weather",wild_weather)
+ cfg.set_value("wild","hunger",wild_hunger)
+ cfg.set_value("wild","health",wild_health)
+ cfg.set_value("wild","meat",wild_meat)
+ cfg.set_value("wild","hide",wild_hide)
  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
@@ -442,7 +459,7 @@ func _save_game():
   elif mode=="chess":
    resume_snapshot.merge({"chess_board":chess_board,"chess_turn":chess_turn,"chess_difficulty":chess_difficulty,"chess_status":chess_status,"chess_game_over":chess_game_over},true)
   elif mode=="wild":
-   resume_snapshot.merge({"wild_player":wild_player,"wild_wood":wild_wood,"wild_stone":wild_stone,"wild_fish":wild_fish,"wild_seeds":wild_seeds,"wild_food":wild_food,"wild_house_level":wild_house_level,"wild_chickens":wild_chickens,"wild_cows":wild_cows,"wild_crop_stage":wild_crop_stage,"wild_day":wild_day},true)
+   resume_snapshot.merge({"wild_player":wild_player,"wild_wood":wild_wood,"wild_stone":wild_stone,"wild_fish":wild_fish,"wild_seeds":wild_seeds,"wild_food":wild_food,"wild_house_level":wild_house_level,"wild_chickens":wild_chickens,"wild_cows":wild_cows,"wild_crop_stage":wild_crop_stage,"wild_day":wild_day,"wild_weather":wild_weather,"wild_hunger":wild_hunger,"wild_health":wild_health,"wild_meat":wild_meat,"wild_hide":wild_hide},true)
   elif mode=="pet":
    resume_snapshot.merge({"pet_hatched":pet_hatched,"pet_name":pet_name,"pet_hunger":pet_hunger,"pet_happiness":pet_happiness,"pet_energy":pet_energy,"pet_clean":pet_clean,"pet_age":pet_age},true)
   elif mode=="moto":
@@ -1972,10 +1989,28 @@ func _pet_click(p:Vector2):
 func _wild_update(dt:float):
  wild_time+=dt
  wild_action_cooldown=maxf(0.0,wild_action_cooldown-dt)
+ wild_weather_timer+=dt
+ wild_hunger_timer+=dt
+ if wild_weather_timer>=90.0:
+  wild_weather_timer=0.0
+  wild_weather="HUJAN" if wild_weather=="CERAH" else "CERAH"
+  wild_message="Hujan turun. Tanaman tumbuh lebih cepat." if wild_weather=="HUJAN" else "Cuaca kembali cerah."
+ if wild_hunger_timer>=45.0:
+  wild_hunger_timer=0.0
+  wild_hunger=maxf(0.0,wild_hunger-8.0)
+  if wild_hunger<=0.0: wild_health=maxf(0.0,wild_health-5.0)
+  elif wild_hunger<35.0 and wild_food>0:
+   wild_food-=1
+   wild_hunger=minf(100.0,wild_hunger+22.0)
+  if wild_health<=0.0:
+   wild_health=55.0
+   wild_hunger=35.0
+   wild_food=maxi(0,wild_food-1)
+   wild_message="Kamu kelelahan dan kembali ke rumah. Jaga makananmu!"
  if wild_time>=150.0:
   wild_time=0.0
   wild_day+=1
-  if wild_crop_stage>0.0 and wild_crop_stage<3.0: wild_crop_stage+=1.0
+  if wild_crop_stage>0.0 and wild_crop_stage<3.0: wild_crop_stage=minf(3.0,wild_crop_stage+(2.0 if wild_weather=="HUJAN" else 1.0))
   _save_game()
  var axis=analog_axis
  if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis.x=-1.0
@@ -2037,6 +2072,14 @@ func _wild_action(action:String):
     wild_message="Rumah ditingkatkan ke level %d."%wild_house_level
    else:
     wild_message="Rumah perlu 12 kayu + 4 batu."
+  "hunt":
+   if wild_player.distance_to(Vector2(350,205))<105.0:
+    wild_meat+=2
+    wild_hide+=1
+    wild_food+=2
+    wild_message="Berhasil berburu babi hutan! Daging +2, kulit +1."
+   else:
+    wild_message="Dekati babi hutan di dekat pepohonan untuk berburu."
   "animal":
    if wild_chickens<5 and wild_food>=2:
     wild_food-=2
@@ -2081,6 +2124,11 @@ func _draw_wild():
   _txt("RUMAH LV.%d"%wild_house_level,505,320,12,Color.WHITE)
  else:
   draw_rect(Rect2(500,245,70,45),Color("#8d7650"),false,2,true)
+ draw_circle(Vector2(350,205),12,Color("#543a2d"))
+ draw_circle(Vector2(339,199),5,Color("#654938"))
+ draw_circle(Vector2(360,199),5,Color("#654938"))
+ draw_circle(Vector2(346,204),2,Color("#f2d7a2"))
+ draw_circle(Vector2(354,204),2,Color("#f2d7a2"))
  draw_circle(wild_player+Vector2(0,7),13,Color(0,0,0,0.28))
  draw_circle(wild_player,12,Color("#e8bd8b"))
  draw_rect(Rect2(wild_player.x-10,wild_player.y+7,20,18),Color("#315d82"),true,5)
@@ -2090,14 +2138,20 @@ func _draw_wild():
  _txt("TATA WILD SURVIVAL",38,42,23,Color("#d5f4c1"))
  _txt("HARI %d"%wild_day,40,72,14,Color("#ffe28a"))
  _txt("KAYU %d   BATU %d   IKAN %d   MAKANAN %d   BENIH %d"%[wild_wood,wild_stone,wild_fish,wild_food,wild_seeds],220,43,16,Color.WHITE)
- _txt("AYAM %d  SAPI %d  RUMAH LV.%d"%[wild_chickens,wild_cows,wild_house_level],220,70,14,Color("#bde8ff"))
+ _txt("AYAM %d  SAPI %d  RUMAH LV.%d  CUACA %s"%[wild_chickens,wild_cows,wild_house_level,wild_weather],220,70,13,Color("#bde8ff"))
+ _txt("LAPAR %d%%  NYAWA %d%%  DAGING %d  KULIT %d"%[int(wild_hunger),int(wild_health),wild_meat,wild_hide],610,70,12,Color("#ffe1b0"))
+ if wild_weather=="HUJAN":
+  for i in range(38):
+   var rx=fposmod(i*79.0+animation_time*190.0,W)
+   var ry=fposmod(i*53.0+animation_time*270.0,390.0)
+   draw_line(Vector2(rx,ry),Vector2(rx-5,ry+12),Color("#b9eaff",0.55),1.5)
  draw_rect(Rect2(25,400,910,112),Color("#10283a"),true,14)
  _txt(wild_message,45,425,14,Color("#ffe7a5"))
- var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK"]
- for i in range(5):
-  var x=42+i*180
-  draw_rect(Rect2(x,443,164,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
-  _txt(labels[i],x+42,477,16,Color.WHITE)
+ var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK","BURU"]
+ for i in range(6):
+  var x=28+i*151
+  draw_rect(Rect2(x,443,142,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
+  _txt(labels[i],x+34,477,15,Color.WHITE)
  _txt("Gerakkan karakter dengan tombol arah / joystick",270,389,12,Color("#e1f2dc"))
 
 func _wild_click(p:Vector2):
@@ -2105,8 +2159,8 @@ func _wild_click(p:Vector2):
   game_paused=true
   _save_game()
  elif p.y>=438 and p.y<=505:
-  var idx=clampi(int((p.x-42)/180.0),0,4)
-  _wild_action(["gather","fish","plant","build","animal"][idx])
+  var idx=clampi(int((p.x-28)/151.0),0,5)
+  _wild_action(["gather","fish","plant","build","animal","hunt"][idx])
  else:
   wild_player=Vector2(clampf(p.x,55.0,905.0),clampf(p.y,115.0,370.0))
   queue_redraw()
@@ -2502,6 +2556,11 @@ func _resume_game():
   wild_cows=int(data.get("wild_cows",wild_cows))
   wild_crop_stage=float(data.get("wild_crop_stage",wild_crop_stage))
   wild_day=int(data.get("wild_day",wild_day))
+  wild_weather=str(data.get("wild_weather",wild_weather))
+  wild_hunger=float(data.get("wild_hunger",wild_hunger))
+  wild_health=float(data.get("wild_health",wild_health))
+  wild_meat=int(data.get("wild_meat",wild_meat))
+  wild_hide=int(data.get("wild_hide",wild_hide))
  elif mode=="moto":
   race_x=float(data.get("race_x",480.0))
   race_speed=float(data.get("race_speed",210.0))
