@@ -1542,6 +1542,8 @@ func _race(dt):
 
 func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_player:bool):
  var sx=lean*3.0*scale
+ # Gerakan suspensi dan badan rider saat motor melaju serta menikung.
+ center+=Vector2(lean*2.0*scale,sin(race_elapsed*maxf(1.0,race_speed/38.0))*0.75*scale)
  var dark=Color("#111923")
  var suit=Color("#202b38")
  var rubber=Color("#080a0d")
@@ -1558,7 +1560,7 @@ func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_pl
  draw_circle(center+Vector2(0,31*scale),4.0*scale,Color("#242d36"))
  draw_circle(center+Vector2(0,31*scale),1.8*scale,Color("#d8e0e5"))
  for spoke in range(6):
-  var a=float(spoke)*TAU/6.0
+  var a=float(spoke)*TAU/6.0+race_distance*0.055
   draw_line(center+Vector2(0,31*scale)+Vector2(cos(a),sin(a))*2.0*scale,center+Vector2(0,31*scale)+Vector2(cos(a),sin(a))*5.2*scale,Color("#c1cbd2"),0.8*scale)
  # Swingarm, shock, rangka dan knalpot.
  draw_line(center+Vector2(-7*scale,13*scale),center+Vector2(0,31*scale),metal,2.4*scale)
@@ -1576,8 +1578,11 @@ func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_pl
  draw_line(center+Vector2(-11*scale,2*scale),center+Vector2(-8*scale,12*scale),Color("#d9e6ef",0.55),0.9*scale)
  draw_line(center+Vector2(11*scale,2*scale),center+Vector2(8*scale,12*scale),Color("#080d13",0.72),1.2*scale)
  draw_colored_polygon(PackedVector2Array([center+Vector2(-4*scale,13*scale),center+Vector2(4*scale,13*scale),center+Vector2(3*scale,19*scale),center+Vector2(-3*scale,19*scale)]),Color("#151c25"))
- draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14,3.5)*scale),Color("#ff343b"),true,1.4*scale)
- draw_line(center+Vector2(-5*scale,10*scale),center+Vector2(5*scale,10*scale),Color("#ffd0c9"),0.8*scale)
+ var brake_glow=Color("#ff2028") if race_brake and is_player else Color("#ff343b")
+ draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14,3.5)*scale),brake_glow,true,1.4*scale)
+ draw_line(center+Vector2(-5*scale,10*scale),center+Vector2(5*scale,10*scale),Color("#fff0e8") if race_brake and is_player else Color("#ffd0c9"),0.8*scale)
+ if race_brake and is_player:
+  draw_circle(center+Vector2(0,10*scale),5.0*scale,Color(1.0,0.08,0.08,0.16))
  # Jok dan posisi rider membungkuk dengan kaki serta sepatu balap.
  draw_colored_polygon(PackedVector2Array([center+Vector2(-7*scale,-15*scale),center+Vector2(-5*scale,-21*scale),center+Vector2(5*scale,-21*scale),center+Vector2(7*scale,-15*scale)]),Color("#151d27"))
  draw_colored_polygon(PackedVector2Array([center+Vector2(-9*scale,-21*scale),center+Vector2(-7*scale,-28*scale),center+Vector2(-4*scale,-32*scale),center+Vector2(4*scale,-32*scale),center+Vector2(7*scale,-28*scale),center+Vector2(9*scale,-21*scale),center+Vector2(5*scale,-13*scale),center+Vector2(-5*scale,-13*scale)]),suit)
