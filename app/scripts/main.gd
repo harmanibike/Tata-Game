@@ -362,9 +362,10 @@ func _restore_shared_save():
  if not saf.hasFolder():
   shared_save_message="Pilih folder cadangan terlebih dahulu"
   return
+ shared_save_message="Memeriksa file cadangan..."
  var contents=str(saf.readSave())
  if contents.is_empty():
-  shared_save_message="File cadangan tidak ditemukan"
+  shared_save_message="File cadangan tidak ditemukan di folder ini"
   return
  _restore_shared_save_data(contents)
 
@@ -776,8 +777,9 @@ func _menu():
  _txt("FOLDER",563,480,13,Color.WHITE)
  draw_rect(Rect2(655,454,105,42),Color("#287b63"),true,7)
  _txt("BACKUP",676,480,13,Color.WHITE)
- draw_rect(Rect2(770,454,140,42),Color("#795b35"),true,7)
- _txt("PULIHKAN",795,480,13,Color.WHITE)
+ draw_rect(Rect2(765,452,155,46),Color("#238b70"),true,8)
+ draw_rect(Rect2(769,456,147,38),Color("#17634f"),false,2,true)
+ _txt("PULIHKAN",793,481,14,Color.WHITE)
 
 func _card(r,label,col,number):
  var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e")]
@@ -1176,7 +1178,7 @@ func _input(e):
      _request_shared_folder()
     elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
      _backup_shared_save()
-    elif p.y>=450 and p.y<=505 and p.x>=770 and p.x<=915:
+    elif p.y>=440 and p.y<=520 and p.x>=745 and p.x<=940:
      _restore_shared_save()
     elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
@@ -1247,7 +1249,7 @@ func _input(e):
      _request_shared_folder()
     elif p.y>=450 and p.y<=505 and p.x>=655 and p.x<=765:
      _backup_shared_save()
-    elif p.y>=450 and p.y<=505 and p.x>=770 and p.x<=915:
+    elif p.y>=440 and p.y<=520 and p.x>=745 and p.x<=940:
      _restore_shared_save()
     elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
