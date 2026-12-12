@@ -67,6 +67,9 @@ var race_rivals=[]
 var race_spawn=0.0
 var race_position=21
 var race_overtakes=0
+var race_reward_paid=false
+var race_reward_coins=0
+var race_reward_diamonds=0
 var race_gas=false
 var race_brake=false
 var race_gas_touch=-1
@@ -1514,9 +1517,26 @@ func _race(dt):
   race_speed=0.0
   race_gas=false
   race_brake=false
-  coins_wallet+=75
-  diamonds_wallet+=3
-  points_wallet+=100
+  if not race_reward_paid:
+   if race_position==1:
+    race_reward_coins=150
+    race_reward_diamonds=8
+   elif race_position==2:
+    race_reward_coins=120
+    race_reward_diamonds=6
+   elif race_position==3:
+    race_reward_coins=100
+    race_reward_diamonds=5
+   elif race_position<=10:
+    race_reward_coins=75
+    race_reward_diamonds=3
+   else:
+    race_reward_coins=50
+    race_reward_diamonds=2
+   coins_wallet+=race_reward_coins
+   diamonds_wallet+=race_reward_diamonds
+   points_wallet+=100+(11-race_position)*10
+   race_reward_paid=true
   resume_snapshot={}
   _save_game()
 
@@ -1657,16 +1677,26 @@ func _draw_race_controls():
  _txt("GAS",817,438,23,Color.WHITE)
 
 func _draw_race_finish():
- draw_rect(Rect2(0,0,W,H),Color("#101d2d",0.92))
- draw_rect(Rect2(220,120,520,330),Color("#173653"),true,20)
- draw_rect(Rect2(232,132,496,306),Color("#66d6ff"),false,3,true)
- _txt("GRAND PRIX FINISH!",300,205,34,Color("#ffe17a"))
- _txt("Kamu berhasil mencapai garis finish!",285,255,20,Color.WHITE)
- _txt("HADIAH  +75 KOIN   +3 DIAMOND",300,305,21,Color("#8dffbb"))
- draw_rect(Rect2(270,350,190,62),Color("#287b63"),true,10)
- _txt("BALAP LAGI",305,389,20,Color.WHITE)
- draw_rect(Rect2(500,350,190,62),Color("#416887"),true,10)
- _txt("KE LOBBY",545,389,20,Color.WHITE)
+ draw_rect(Rect2(0,0,W,H),Color("#101d2d",0.94))
+ draw_rect(Rect2(170,55,620,430),Color("#173653"),true,20)
+ draw_rect(Rect2(182,67,596,406),Color("#66d6ff"),false,3,true)
+ _txt("GRAND PRIX  •  HASIL BALAP",285,105,27,Color("#ffe17a"))
+ var rank_label="JUARA 1" if race_position==1 else ("JUARA 2" if race_position==2 else ("JUARA 3" if race_position==3 else "POSISI AKHIR"))
+ _txt(rank_label,405,153,19,Color("#9feaff"))
+ _txt("#%02d"%race_position,430,211,55,Color.WHITE)
+ # Podium tiga tingkat sebagai penanda hasil akhir.
+ draw_rect(Rect2(300,300,105,75),Color("#a7b8c9"),true,7)
+ draw_rect(Rect2(428,265,105,110),Color("#e5b94e"),true,7)
+ draw_rect(Rect2(556,320,105,55),Color("#b77b55"),true,7)
+ _txt("2",343,345,28,Color.WHITE)
+ _txt("1",470,315,30,Color("#3a2b12"))
+ _txt("3",598,357,26,Color.WHITE)
+ _txt("WAKTU  %02d:%02d"%[int(race_elapsed)/60,int(race_elapsed)%60],365,410,16,Color("#cce8fa"))
+ _txt("+%d KOIN   +%d DIAMOND"%[race_reward_coins,race_reward_diamonds],350,443,19,Color("#8dffbb"))
+ draw_rect(Rect2(220,455,210,42),Color("#287b63"),true,9)
+ _txt("BALAP LAGI",265,483,18,Color.WHITE)
+ draw_rect(Rect2(530,455,210,42),Color("#416887"),true,9)
+ _txt("KE LOBBY",590,483,18,Color.WHITE)
 
 func _draw_adventure():
  _draw_forest_backdrop()
@@ -2863,6 +2893,9 @@ func _start(which):
   race_spawn=0.4
   race_position=21
   race_overtakes=0
+  race_reward_paid=false
+  race_reward_coins=0
+  race_reward_diamonds=0
  left=false
  right=false
  jump=false
