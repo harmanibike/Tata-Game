@@ -735,7 +735,7 @@ func _pause_menu_click(p):
   mode="menu"
 
 func _handle_back_request():
- if mode in ["adventure","snake","breaker","football"]:
+ if mode in ["adventure","snake","breaker","football","moto"]:
   game_paused=not game_paused
   if game_paused: _save_game()
  elif mode=="shop":
@@ -746,7 +746,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
