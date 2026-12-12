@@ -64,6 +64,8 @@ var race_spawn=0.0
 var chess_board=[]
 var chess_turn="w"
 var chess_selected=Vector2i(-1,-1)
+var chess_last_from=Vector2i(-1,-1)
+var chess_last_to=Vector2i(-1,-1)
 var chess_legal_moves=[]
 var chess_difficulty="Mudah"
 var chess_status="Giliran Anda"
@@ -1129,6 +1131,8 @@ func _start_chess():
   ["R","N","B","Q","K","B","N","R"]]
  chess_turn="w"
  chess_selected=Vector2i(-1,-1)
+ chess_last_from=Vector2i(-1,-1)
+ chess_last_to=Vector2i(-1,-1)
  chess_legal_moves=[]
  chess_status="Giliran Anda"
  chess_game_over=false
@@ -1241,9 +1245,9 @@ func _chess_legal(board,side):
 
 func _chess_click(pos):
  if chess_game_over or chess_turn!="w": return
- if pos.x<245 or pos.x>=685 or pos.y<55 or pos.y>=495: return
- var x=int((pos.x-245)/55)
- var y=int((pos.y-55)/55)
+ if pos.x<72 or pos.x>=512 or pos.y<68 or pos.y>=508: return
+ var x=int((pos.x-72)/55)
+ var y=int((pos.y-68)/55)
  var piece=chess_board[y][x]
  if chess_selected.x<0:
   if _chess_side(piece)=="w":
@@ -1256,6 +1260,8 @@ func _chess_click(pos):
   for move in chess_legal_moves:
    if move["to"]==Vector2i(x,y): chosen=move
   if chosen!=null:
+   chess_last_from=chosen["from"]
+   chess_last_to=chosen["to"]
    chess_board=_chess_apply(chess_board,chosen)
    chess_turn="b"
    chess_status="Komputer berpikir..."
@@ -1306,6 +1312,8 @@ func _chess_ai_move():
    if value>best:
     best=value
     chosen=move
+ chess_last_from=chosen["from"]
+ chess_last_to=chosen["to"]
  chess_board=_chess_apply(chess_board,chosen)
  chess_turn="w"
  chess_ai_busy=false
@@ -1324,28 +1332,57 @@ func _chess_check_end():
   chess_status="Giliran Anda" if side=="w" else "Giliran komputer"
 
 func _draw_chess():
- draw_rect(Rect2(0,0,W,H),Color("#172033"))
- _txt("TATA CHESS",35,34,23,Color("#f5d9a6"))
- _txt("LEVEL: "+chess_difficulty.to_upper(),250,34,17,Color("#a9d5ff"))
- _txt(chess_status,500,34,16,Color("#ffe28a"))
+ draw_rect(Rect2(0,0,W,H),Color("#101827"))
+ # Panel dan header bergaya papan catur klasik.
+ draw_rect(Rect2(18,14,924,512),Color("#1b2940"),true,20)
+ draw_rect(Rect2(30,24,900,62),Color("#243751"),true,13)
+ _txt("TATA CHESS",52,62,26,Color("#f6d69b"))
+ _txt("LEVEL  "+chess_difficulty.to_upper(),300,61,15,Color("#9fd8ff"))
+ draw_rect(Rect2(690,37,220,34),Color("#152338"),true,9)
+ _txt(chess_status,704,60,13,Color("#ffe28a"))
+ # Papan 8x8 dengan koordinat dan bingkai kayu.
+ draw_rect(Rect2(64,60,456,456),Color("#080e18"),true,12)
+ draw_rect(Rect2(70,64,444,444),Color("#c99b62"),true,7)
  for y in range(8):
   for x in range(8):
-   var rect=Rect2(245+x*55,55+y*55,55,55)
-   draw_rect(rect,Color("#ead9b8") if (x+y)%2==0 else Color("#795f48"))
+   var rect=Rect2(72+x*55,68+y*55,55,55)
+   var light=Color("#f0dfc2")
+   var dark=Color("#78916f")
+   draw_rect(rect,light if (x+y)%2==0 else dark)
+   if chess_last_from==Vector2i(x,y) or chess_last_to==Vector2i(x,y):
+    draw_rect(rect,Color("#f5d34f",0.58))
    if chess_selected==Vector2i(x,y):
-    draw_rect(rect,Color(0.25,0.75,0.95,0.48))
+    draw_rect(rect,Color("#38bdf8",0.48))
    for move in chess_legal_moves:
     if move["to"]==Vector2i(x,y):
-     draw_circle(rect.get_center(),8,Color("#54d99b"))
+     if chess_board[y][x]==".":
+      draw_circle(rect.get_center(),7,Color("#176b50",0.72))
+     else:
+      draw_arc(rect.get_center(),23,0,TAU,40,Color("#e05c55"),4)
    var piece=chess_board[y][x]
    if piece!=".":
     var white_piece=_chess_side(piece)=="w"
-    draw_circle(rect.get_center(),20,Color("#fff1d6") if white_piece else Color("#202b3c"))
-    _txt(piece.to_upper(),rect.position.x+17,rect.position.y+39,23,Color("#293447") if white_piece else Color("#ffffff"))
- _txt("Pilih bidak lalu kotak tujuan • Promosi pion otomatis jadi ratu",205,515,14,Color("#d5e2f2"))
+    var center=rect.get_center()
+    draw_circle(center+Vector2(1,3),22,Color(0,0,0,0.24))
+    draw_circle(center,21,Color("#fff7e8") if white_piece else Color("#26364b"))
+    draw_arc(center,20,0,TAU,36,Color("#b7a58b") if white_piece else Color("#8297b0"),1.5)
+    var symbol={"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
+    _txt(symbol.get(piece,piece.to_upper()),rect.position.x+12,rect.position.y+43,34,Color("#243247") if white_piece else Color("#f8f4e9"))
+   if x==0: _txt(str(8-y),rect.position.x-16,rect.position.y+19,12,Color("#f6d69b"))
+   if y==7: _txt("abcdefgh"[x],rect.position.x+43,rect.position.y+53,12,Color("#f6d69b"))
+ # Panel informasi dan legenda.
+ draw_rect(Rect2(555,105,350,260),Color("#243751"),true,16)
+ _txt("PANDUAN",580,145,18,Color("#f6d69b"))
+ _txt("Pilih bidak putih untuk melihat langkah.",580,185,14,Color("#e4edf7"))
+ _txt("Titik hijau = kotak tujuan legal.",580,215,14,Color("#a9e6c4"))
+ _txt("Sorotan emas = perpindahan terakhir.",580,245,14,Color("#ffe28a"))
+ _txt("Anda bermain sebagai Putih.",580,295,16,Color("#9fd8ff"))
+ _txt("KOMPUTER  •  "+chess_difficulty.to_upper(),580,330,13,Color("#c4d2e4"))
+ draw_rect(Rect2(555,390,350,82),Color("#152338"),true,12)
+ _txt("TATA RETRO  /  CHESS",580,422,16,Color("#f6d69b"))
+ _txt("Sentuh bidak, lalu pilih tujuan",580,450,13,Color("#cbd8e8"))
  if chess_game_over:
   draw_rect(Rect2(700,100,225,100),Color("#101827"),true,12)
-  _txt("SELESAI",755,140,22,Color("#ffe28a"))
   _txt("SELESAI",755,140,22,Color("#ffe28a"))
   _draw_end_buttons("PERMAINAN SELESAI",chess_status)
 
