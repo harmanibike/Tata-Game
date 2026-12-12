@@ -819,16 +819,22 @@ func _card(r,label,col,number):
   draw_circle(Vector2(r.position.x+101,r.position.y+110),12,Color("#ffe27a"))
   for j in range(4):
    draw_rect(Rect2(r.position.x+45+j*31,r.position.y+143,25,15),accent[number-1],true,3)
+ elif number==4:
+  draw_rect(Rect2(r.position.x+26,r.position.y+50,112,110),Color("#24865a"))
+  draw_line(Vector2(r.position.x+82,r.position.y+50),Vector2(r.position.x+82,r.position.y+160),Color("#e6fff1"),2)
+  draw_arc(Vector2(r.position.x+82,r.position.y+105),23,0,TAU,24,Color("#e6fff1"),2)
+  draw_circle(Vector2(r.position.x+60,r.position.y+104),10,Color("#58b9ff"))
+  draw_circle(Vector2(r.position.x+104,r.position.y+104),10,Color("#ff6b75"))
  else:
-  draw_rect(Rect2(r.position.x+26,r.position.y+50,152,110),Color("#24865a"))
-  draw_line(Vector2(r.position.x+102,r.position.y+50),Vector2(r.position.x+102,r.position.y+160),Color("#e6fff1"),2)
-  draw_arc(Vector2(r.position.x+102,r.position.y+105),23,0,TAU,24,Color("#e6fff1"),2)
-  draw_circle(Vector2(r.position.x+78,r.position.y+104),10,Color("#58b9ff"))
-  draw_circle(Vector2(r.position.x+130,r.position.y+104),10,Color("#ff6b75"))
+  draw_circle(Vector2(r.position.x+53,r.position.y+145),13,Color("#10151d"))
+  draw_circle(Vector2(r.position.x+126,r.position.y+145),13,Color("#10151d"))
+  draw_line(Vector2(r.position.x+53,r.position.y+145),Vector2(r.position.x+126,r.position.y+145),Color("#ffd36a"),5)
+  draw_polygon(PackedVector2Array([Vector2(r.position.x+55,r.position.y+137),Vector2(r.position.x+72,r.position.y+93),Vector2(r.position.x+111,r.position.y+91),Vector2(r.position.x+127,r.position.y+137)]),PackedColorArray([Color("#e34e43")]))
+  draw_circle(Vector2(r.position.x+94,r.position.y+78),13,Color("#182238"))
  # Strip judul ala cartridge.
  draw_rect(Rect2(r.position.x+8,r.position.y+174,r.size.x-16,42),Color("#0c1728"),true,7)
  _txt("%02d"%number,r.position.x+17,r.position.y+201,14,accent[number-1])
- _txt(label,r.position.x+48,r.position.y+201,16,Color("#f5f8ff"))
+ _txt(label,r.position.x+34,r.position.y+201,13,Color("#f5f8ff"))
 
 func _race(dt):
  var steer=analog_axis.x
