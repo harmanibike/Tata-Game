@@ -857,6 +857,228 @@ func _card(r,label,col,number):
  _txt("%02d"%number,r.position.x+17,r.position.y+201,14,accent[number-1])
  _txt(label,r.position.x+34,r.position.y+201,13,Color("#f5f8ff"))
 
+func _draw_chess_select():
+ draw_rect(Rect2(0,0,W,H),Color("#101827"))
+ _txt("PILIH TINGKAT KESULITAN",260,100,30,Color("#f5d9a6"))
+ _txt("Kamu bermain putih • Komputer bermain hitam",275,145,17,Color("#cbd6e4"))
+ var labels=["MUDAH","MEDIUM","SULIT"]
+ var colors=[Color("#287b63"),Color("#326b9b"),Color("#9a4d43")]
+ for i in range(3):
+  var x=95+i*260
+  draw_rect(Rect2(x,205,220,150),colors[i],true,14)
+  draw_rect(Rect2(x+8,213,204,134),Color(0.02,0.04,0.08,0.2),false,2,true)
+  _txt(labels[i],x+54,267,24,Color.WHITE)
+  _txt("Pilih level",x+62,305,15,Color("#e6edf5"))
+ _txt("Tap salah satu tingkat untuk mulai",320,425,18,Color("#f5d9a6"))
+ _txt("Tombol Back HP untuk kembali",345,470,14,Color("#9fb1c7"))
+
+func _start_chess():
+ _start("chess")
+ chess_board=[
+  ["r","n","b","q","k","b","n","r"],
+  ["p","p","p","p","p","p","p","p"],
+  [".",".",".",".",".",".",".","."],
+  [".",".",".",".",".",".",".","."],
+  [".",".",".",".",".",".",".","."],
+  [".",".",".",".",".",".",".","."],
+  ["P","P","P","P","P","P","P","P"],
+  ["R","N","B","Q","K","B","N","R"]]
+ chess_turn="w"
+ chess_selected=Vector2i(-1,-1)
+ chess_legal_moves=[]
+ chess_status="Giliran Anda"
+ chess_game_over=false
+
+func _chess_side(piece):
+ if piece==".":
+  return ""
+ return "w" if piece==piece.to_upper() else "b"
+
+func _chess_apply(board,move):
+ var result=board.duplicate(true)
+ var from=move["from"]
+ var to=move["to"]
+ var piece=result[from.y][from.x]
+ result[from.y][from.x]="."
+ if piece=="P" and to.y==0: piece="Q"
+ if piece=="p" and to.y==7: piece="q"
+ result[to.y][to.x]=piece
+ return result
+
+func _chess_pseudo(board,side):
+ var moves=[]
+ var dirs=[Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]
+ for y in range(8):
+  for x in range(8):
+   var piece=board[y][x]
+   if _chess_side(piece)!=side: continue
+   var kind=piece.to_lower()
+   if kind=="p":
+    var step=-1 if side=="w" else 1
+    var start=6 if side=="w" else 1
+    var ny=y+step
+    if ny>=0 and ny<8 and board[ny][x]==".":
+     moves.append({"from":Vector2i(x,y),"to":Vector2i(x,ny)})
+     if y==start and board[y+step*2][x]==".":
+      moves.append({"from":Vector2i(x,y),"to":Vector2i(x,y+step*2)})
+    for dx in [-1,1]:
+     var nx=x+dx
+     if nx>=0 and nx<8 and ny>=0 and ny<8 and _chess_side(board[ny][nx])==("b" if side=="w" else "w"):
+      moves.append({"from":Vector2i(x,y),"to":Vector2i(nx,ny)})
+   elif kind=="n":
+    var jumps=[Vector2i(1,2),Vector2i(2,1),Vector2i(-1,2),Vector2i(-2,1),Vector2i(1,-2),Vector2i(2,-1),Vector2i(-1,-2),Vector2i(-2,-1)]
+    for d in jumps:
+     var nx=x+d.x
+     var ny=y+d.y
+     if nx>=0 and nx<8 and ny>=0 and ny<8 and _chess_side(board[ny][nx])!=side:
+      moves.append({"from":Vector2i(x,y),"to":Vector2i(nx,ny)})
+   else:
+    var selected_dirs=[]
+    var limit=1
+    if kind=="b": selected_dirs=dirs.slice(4,8); limit=8
+    elif kind=="r": selected_dirs=dirs.slice(0,4); limit=8
+    elif kind=="q": selected_dirs=dirs; limit=8
+    elif kind=="k": selected_dirs=dirs; limit=1
+    for d in selected_dirs:
+     for n in range(1,limit+1):
+      var nx=x+d.x*n
+      var ny=y+d.y*n
+      if nx<0 or nx>=8 or ny<0 or ny>=8: break
+      var target=board[ny][nx]
+      if _chess_side(target)==side: break
+      moves.append({"from":Vector2i(x,y),"to":Vector2i(nx,ny)})
+      if target!=".": break
+ return moves
+
+func _chess_in_check(board,side):
+ var king="K" if side=="w" else "k"
+ var pos=Vector2i(-1,-1)
+ for y in range(8):
+  for x in range(8):
+   if board[y][x]==king: pos=Vector2i(x,y)
+ if pos.x<0: return true
+ var enemy="b" if side=="w" else "w"
+ for move in _chess_pseudo(board,enemy):
+  if move["to"]==pos: return true
+ return false
+
+func _chess_legal(board,side):
+ var result=[]
+ for move in _chess_pseudo(board,side):
+  var next=_chess_apply(board,move)
+  if not _chess_in_check(next,side):
+   result.append(move)
+ return result
+
+func _chess_click(pos):
+ if chess_game_over or chess_turn!="w": return
+ if pos.x<245 or pos.x>=685 or pos.y<55 or pos.y>=495: return
+ var x=int((pos.x-245)/55)
+ var y=int((pos.y-55)/55)
+ var piece=chess_board[y][x]
+ if chess_selected.x<0:
+  if _chess_side(piece)=="w":
+   chess_selected=Vector2i(x,y)
+   chess_legal_moves=[]
+   for move in _chess_legal(chess_board,"w"):
+    if move["from"]==chess_selected: chess_legal_moves.append(move)
+ else:
+  var chosen=null
+  for move in chess_legal_moves:
+   if move["to"]==Vector2i(x,y): chosen=move
+  if chosen!=null:
+   chess_board=_chess_apply(chess_board,chosen)
+   chess_turn="b"
+   chess_status="Komputer berpikir..."
+   chess_selected=Vector2i(-1,-1)
+   chess_legal_moves=[]
+   _chess_check_end()
+  elif _chess_side(piece)=="w":
+   chess_selected=Vector2i(x,y)
+   chess_legal_moves=[]
+   for move in _chess_legal(chess_board,"w"):
+    if move["from"]==chess_selected: chess_legal_moves.append(move)
+  else:
+   chess_selected=Vector2i(-1,-1)
+   chess_legal_moves=[]
+
+func _chess_value(piece):
+ var values={"p":100,"n":320,"b":330,"r":500,"q":900,"k":20000}
+ var value=int(values.get(piece.to_lower(),0))
+ return value if _chess_side(piece)=="b" else -value
+
+func _chess_evaluate(board):
+ var total=0
+ for row in board:
+  for piece in row:
+   total+=_chess_value(piece)
+ return total
+
+func _chess_ai_move():
+ chess_ai_busy=true
+ var moves=_chess_legal(chess_board,"b")
+ if moves.is_empty():
+  chess_ai_busy=false
+  _chess_check_end()
+  return
+ var chosen=moves[randi_range(0,moves.size()-1)]
+ if chess_difficulty!="Mudah":
+  var best=-999999
+  for move in moves:
+   var next=_chess_apply(chess_board,move)
+   var value=_chess_evaluate(next)
+   if chess_difficulty=="Sulit":
+    var replies=_chess_legal(next,"w")
+    var worst=999999
+    for reply in replies:
+     var after=_chess_apply(next,reply)
+     worst=mini(worst,_chess_evaluate(after))
+    if not replies.is_empty(): value=worst
+   if value>best:
+    best=value
+    chosen=move
+ chess_board=_chess_apply(chess_board,chosen)
+ chess_turn="w"
+ chess_ai_busy=false
+ _chess_check_end()
+
+func _chess_check_end():
+ var side=chess_turn
+ var moves=_chess_legal(chess_board,side)
+ if moves.is_empty():
+  chess_game_over=true
+  if _chess_in_check(chess_board,side):
+   chess_status="SKAKMAT - "+("Anda kalah" if side=="w" else "Anda menang!")
+  else:
+   chess_status="REMIS - tidak ada langkah legal"
+ else:
+  chess_status="Giliran Anda" if side=="w" else "Giliran komputer"
+
+func _draw_chess():
+ draw_rect(Rect2(0,0,W,H),Color("#172033"))
+ _txt("TATA CHESS",35,34,23,Color("#f5d9a6"))
+ _txt("LEVEL: "+chess_difficulty.to_upper(),250,34,17,Color("#a9d5ff"))
+ _txt(chess_status,500,34,16,Color("#ffe28a"))
+ for y in range(8):
+  for x in range(8):
+   var rect=Rect2(245+x*55,55+y*55,55,55)
+   draw_rect(rect,Color("#ead9b8") if (x+y)%2==0 else Color("#795f48"))
+   if chess_selected==Vector2i(x,y):
+    draw_rect(rect,Color(0.25,0.75,0.95,0.48))
+   for move in chess_legal_moves:
+    if move["to"]==Vector2i(x,y):
+     draw_circle(rect.get_center(),8,Color("#54d99b"))
+   var piece=chess_board[y][x]
+   if piece!=".":
+    var white_piece=_chess_side(piece)=="w"
+    draw_circle(rect.get_center(),20,Color("#fff1d6") if white_piece else Color("#202b3c"))
+    _txt(piece.to_upper(),rect.position.x+17,rect.position.y+39,23,Color("#293447") if white_piece else Color("#ffffff"))
+ _txt("Pilih bidak lalu kotak tujuan • Promosi pion otomatis jadi ratu",205,515,14,Color("#d5e2f2"))
+ if chess_game_over:
+  draw_rect(Rect2(700,100,225,100),Color("#101827"),true,12)
+  _txt("SELESAI",755,140,22,Color("#ffe28a"))
+  _txt("Tap untuk menu",730,175,16,Color.WHITE)
+
 func _race(dt):
  var steer=analog_axis.x
  if Input.is_action_pressed("ui_left"): steer=-1.0
