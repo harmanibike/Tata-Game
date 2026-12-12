@@ -427,7 +427,7 @@ func _save_game():
  cfg.set_value("wild","cows",wild_cows)
  cfg.set_value("wild","crop_stage",wild_crop_stage)
  cfg.set_value("wild","day",wild_day)
- if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
    resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time,"double_jump_used":adventure_double_jump_used,"invulnerable":adventure_invulnerable,"ultimate_cooldown":ultimate_cooldown,"attack_cooldown":attack_cooldown},true)
