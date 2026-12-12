@@ -154,3 +154,5 @@ jobs:
 # Rebuild after final exit dialog input fix.
 
 # Rebuild with Snake screen-edge wraparound behavior.
+
+# Rebuild with replay and lobby options on game-over screens.
