@@ -1,5 +1,5 @@
 name: Build Tata Retro Android
-# Rebuild APK when the Android app or its build workflow changes.
+# Rebuild APK when the Android app or its build workflow changes. Touch-input regression guard.
 on:
   workflow_dispatch:
   push:
