@@ -93,6 +93,14 @@ var shop_return_mode="adventure"
 var shop_category=0
 var owned_cosmetics={"skin_crimson":false,"skin_shadow":false,"skin_gold":false,"aura_blue":false,"aura_purple":false,"trail_lightning":false,"victory_spin":false,"victory_pose":false,"slash_wave":false}
 var equipped_cosmetics={"skin":"skin_default","aura":"none","trail":"none","victory":"classic","slash":"classic"}
+var card_deck=[]
+var player_hand=[]
+var dealer_hand=[]
+var card_message="Pilih Blackjack untuk mulai."
+var card_round_over=true
+var card_wins=0
+var card_streak=0
+var card_reward_message=""
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -348,6 +356,8 @@ func _load_save():
   pet_energy=float(cfg.get_value("pet","energy",pet_energy))
   pet_clean=float(cfg.get_value("pet","clean",pet_clean))
   pet_age=float(cfg.get_value("pet","age",pet_age))
+  card_wins=int(cfg.get_value("cards","wins",0))
+  card_streak=int(cfg.get_value("cards","streak",0))
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -379,6 +389,8 @@ func _save_game():
  cfg.set_value("pet","energy",pet_energy)
  cfg.set_value("pet","clean",pet_clean)
  cfg.set_value("pet","age",pet_age)
+ cfg.set_value("cards","wins",card_wins)
+ cfg.set_value("cards","streak",card_streak)
  if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
@@ -673,6 +685,8 @@ func _draw():
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
  elif mode=="pet": _draw_pet()
+ elif mode=="cards": _draw_cards_menu()
+ elif mode=="blackjack": _draw_blackjack()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -776,6 +790,10 @@ func _handle_back_request():
   mode="menu"
  elif mode=="chess_select":
   mode="game_select"
+ elif mode=="cards":
+  mode="game_select"
+ elif mode=="blackjack":
+  mode="cards"
  elif mode=="shop":
   mode=shop_return_mode
  else:
@@ -804,9 +822,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 07"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+6)%7
- var right_index=(menu_selected_game+1)%7
+ _txt("%02d / 08"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+7)%8
+ var right_index=(menu_selected_game+1)%8
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -824,7 +842,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -835,12 +853,19 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
  var source=Rect2((index%3)*320,int(index/3)*200,320,200)
  if index<6:
   draw_texture_rect_region(GAME_CARD_ATLAS,Rect2(x+4,y+4,w-8,h-8),source,Color.WHITE,false,true)
- else:
+ elif index==6:
   draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#6bc9c4"),true,8)
   draw_circle(Vector2(x+w*0.5,y+h*0.47),minf(w,h)*0.19,Color("#66a7e8"))
   draw_colored_polygon(PackedVector2Array([Vector2(x+w*0.34,y+h*0.39),Vector2(x+w*0.30,y+h*0.22),Vector2(x+w*0.44,y+h*0.34),Vector2(x+w*0.57,y+h*0.34),Vector2(x+w*0.70,y+h*0.22),Vector2(x+w*0.66,y+h*0.41)]),Color("#4385c8"))
   draw_circle(Vector2(x+w*0.44,y+h*0.46),4,Color.WHITE)
   draw_circle(Vector2(x+w*0.56,y+h*0.46),4,Color.WHITE)
+ else:
+  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#163a50"),true,8)
+  for k in range(3):
+   var card_x=x+w*0.5+(k-1)*w*0.14
+   draw_rect(Rect2(card_x-22,y+h*0.24,44,h*0.42),Color("#f5f0df"),true,5)
+   draw_rect(Rect2(card_x-18,y+h*0.27,36,h*0.36),Color("#244c70"),false,2,true)
+  _txt("CARD",x+w*0.38,y+h*0.57,16,Color("#ffe28a"))
  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color(0.015,0.035,0.075,0.16),true,radius-3)
  draw_rect(Rect2(x+4,y+h*0.64,w-8,h*0.36-4),Color(0.015,0.025,0.055,0.78),true,8)
  var title_size=19 if selected else 14
@@ -857,12 +882,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),7)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),8)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,7)
+   menu_selected_game=posmod(menu_selected_game-1,8)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,7)
+   menu_selected_game=posmod(menu_selected_game+1,8)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -880,9 +905,10 @@ func _start_selected_game():
   4: _start("moto")
   5: mode="chess_select"
   6: _start("pet")
+  7: mode="cards"
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -890,7 +916,8 @@ func _draw_game_select():
   "Pertandingan sepak bola 1 lawan 1 melawan komputer.",
   "Balapan motor arcade, salip rival dan selesaikan 3 putaran.",
   "Permainan catur melawan komputer dengan 3 tingkat kesulitan.",
-  "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi."
+  "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi.",
+  "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -902,11 +929,175 @@ func _draw_game_select():
  _txt(labels[menu_selected_game],445,190,27,Color("#ffe28a"))
  _txt(descriptions[menu_selected_game],445,230,16,Color("#d5e4f4"))
  _txt("MODE OFFLINE  •  SIMPAN PROGRES OTOMATIS",445,270,13,Color("#75cce5"))
- var can_resume=not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]
+ var can_resume=menu_selected_game<7 and not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]
  draw_rect(Rect2(300,345,360,58),Color("#287b63"),true,10)
- _txt(("LANJUTKAN" if can_resume else ("PILIH KESULITAN" if menu_selected_game==5 else "MULAI PERMAINAN")),365,382,20,Color.WHITE)
+ _txt(("LANJUTKAN" if can_resume else ("BUKA KOLEKSI KARTU" if menu_selected_game==7 else ("PILIH KESULITAN" if menu_selected_game==5 else "MULAI PERMAINAN"))),345,382,20,Color.WHITE)
  draw_rect(Rect2(300,420,360,55),Color("#416887"),true,10)
  _txt("KEMBALI KE LOBBY",365,455,19,Color.WHITE)
+
+func _draw_cards_menu():
+ draw_rect(Rect2(0,0,W,H),Color("#081426"))
+ draw_rect(Rect2(18,18,924,504),Color("#172b45"),true,20)
+ draw_rect(Rect2(42,38,876,58),Color("#10243b"),true,10)
+ _txt("TATA CARD GAMES",65,76,27,Color("#ffe28a"))
+ _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],650,74,17,Color("#9fe7ff"))
+ var names=["BLACKJACK","POKER","SOLITAIRE","BACCARAT","CAPSA SUSUN","CRAZY EIGHTS","HIGH CARD"]
+ var desc=["Kejar nilai 21 melawan dealer.","Texas Hold'em dan Five Card Draw.","Susun kartu hingga selesai.","Bandingkan Player dan Banker.","Susun 13 kartu terbaik.","Cocokkan angka atau simbol.","Ambil kartu tertinggi."]
+ for i in range(7):
+  var col=i%4
+  var row=int(i/4)
+  var x=55+col*220
+  var y=125+row*165
+  var active=i==0
+  draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
+  draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
+  draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
+  draw_rect(Rect2(x+65,y+20,54,66),Color("#f5f0df"),true,5)
+  draw_rect(Rect2(x+70,y+25,44,56),Color("#244c70"),false,2,true)
+  _txt("A" if i%2==0 else "K",x+84,y+57,22,Color("#ffe28a"))
+  _txt(names[i],x+12,y+116,14,Color.WHITE)
+  _txt("MAIN" if active else "SEGERA",x+137,y+116,10,Color("#9df0bc") if active else Color("#b5c2d1"))
+  if active: draw_rect(Rect2(x+2,y+2,194,136),Color("#ffe28a"),false,3,true)
+  _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
+ draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
+ _txt("KEMBALI",102,483,16,Color.WHITE)
+ _txt("Blackjack tersedia sekarang • permainan lain ditambahkan bertahap.",280,482,14,Color("#a9c7df"))
+
+func _cards_click(p:Vector2):
+ if p.y>=445 and p.x<250:
+  mode="game_select"
+ elif p.y>=120 and p.y<=280 and p.x>=55 and p.x<=253:
+  _blackjack_start()
+ else:
+  card_message="Mode ini akan hadir pada pembaruan Card Games berikutnya."
+ queue_redraw()
+
+func _card_draw_one():
+ if card_deck.is_empty():
+  for suit in ["S","H","D","C"]:
+   for rank in range(1,14):
+    card_deck.append({"rank":rank,"suit":suit})
+ card_deck.shuffle()
+ return card_deck.pop_back()
+
+func _blackjack_start():
+ card_deck.clear()
+ player_hand.clear()
+ dealer_hand.clear()
+ card_round_over=false
+ card_message="Giliran Anda: HIT untuk mengambil kartu atau STAND untuk berhenti."
+ card_reward_message=""
+ player_hand.append(_card_draw_one())
+ dealer_hand.append(_card_draw_one())
+ player_hand.append(_card_draw_one())
+ dealer_hand.append(_card_draw_one())
+ mode="blackjack"
+ if _blackjack_value(player_hand)==21:
+  _blackjack_finish()
+
+func _blackjack_value(hand:Array)->int:
+ var total=0
+ var aces=0
+ for card in hand:
+  var rank=int(card.rank)
+  if rank==1:
+   total+=11
+   aces+=1
+  else:
+   total+=mini(rank,10)
+ while total>21 and aces>0:
+  total-=10
+  aces-=1
+ return total
+
+func _blackjack_finish():
+ if card_round_over: return
+ while _blackjack_value(dealer_hand)<17:
+  dealer_hand.append(_card_draw_one())
+ var player_total=_blackjack_value(player_hand)
+ var dealer_total=_blackjack_value(dealer_hand)
+ card_round_over=true
+ if player_total>21:
+  card_message="Bust! Dealer menang."
+  card_streak=0
+ elif dealer_total>21 or player_total>dealer_total:
+  card_wins+=1
+  card_streak+=1
+  var coin_reward=30+mini(card_streak-1,5)*5
+  coins_wallet+=coin_reward
+  card_reward_message="+%d KOIN"%coin_reward
+  if card_wins%3==0:
+   diamonds_wallet+=1
+   card_reward_message+="  +1 DIAMOND"
+  card_message="MENANG! Anda %d • Dealer %d"%[player_total,dealer_total]
+ elif player_total==dealer_total:
+  card_message="SERI! Anda %d • Dealer %d"%[player_total,dealer_total]
+ else:
+  card_message="Dealer menang. Anda %d • Dealer %d"%[player_total,dealer_total]
+  card_streak=0
+ _save_game()
+
+func _blackjack_click(p:Vector2):
+ if p.y<100 and p.x<150:
+  mode="cards"
+ elif card_round_over:
+  if p.x>=285 and p.x<=475 and p.y>=410 and p.y<=480:
+   _blackjack_start()
+  elif p.x>=490 and p.x<=700 and p.y>=410 and p.y<=480:
+   mode="cards"
+ else:
+  if p.x>=270 and p.x<=470 and p.y>=410 and p.y<=480:
+   player_hand.append(_card_draw_one())
+   if _blackjack_value(player_hand)>21:
+    card_message="Bust! Nilai Anda melewati 21."
+    card_round_over=true
+    card_streak=0
+    _save_game()
+  elif p.x>=490 and p.x<=700 and p.y>=410 and p.y<=480:
+   _blackjack_finish()
+ queue_redraw()
+
+func _draw_playing_card(card:Dictionary,center:Vector2,hidden:bool=false):
+ var rect=Rect2(center.x-39,center.y-57,78,114)
+ draw_rect(Rect2(rect.position+Vector2(3,5),rect.size),Color(0,0,0,0.28),true,7)
+ draw_rect(rect,Color("#f6f1e4") if not hidden else Color("#214d70"),true,7)
+ if hidden:
+  draw_rect(Rect2(rect.position+Vector2(6,6),rect.size-Vector2(12,12)),Color("#326b8d"),false,3,true)
+ else:
+  var rank=int(card.rank)
+  var rank_text="A" if rank==1 else ("J" if rank==11 else ("Q" if rank==12 else ("K" if rank==13 else str(rank))))
+  var col=Color("#d94b55") if card.suit in ["H","D"] else Color("#17283a")
+  _txt(rank_text,rect.position.x+8,rect.position.y+27,20,col)
+  _txt(card.suit,rect.position.x+9,rect.position.y+48,17,col)
+  _txt(card.suit,rect.position.x+48,rect.position.y+99,17,col)
+
+func _draw_blackjack():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,24)
+ draw_rect(Rect2(32,32,896,476),Color("#0b493d"),false,4,true)
+ draw_rect(Rect2(20,20,120,38),Color("#294b61"),true,7)
+ _txt("‹ KEMBALI",29,46,13,Color.WHITE)
+ _txt("BLACKJACK  •  TARGET 21",330,64,25,Color("#ffe28a"))
+ _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],680,64,15,Color("#a9f0e0"))
+ _txt("DEALER  •  NILAI %s"%("?" if not card_round_over else str(_blackjack_value(dealer_hand))),95,145,17,Color("#e7f4e9"))
+ for i in range(dealer_hand.size()):
+  _draw_playing_card(dealer_hand[i],Vector2(390+i*90,215),i==1 and not card_round_over)
+ _txt("ANDA  •  NILAI %d"%_blackjack_value(player_hand),95,310,17,Color("#e7f4e9"))
+ var start_x=390.0-(player_hand.size()-1)*45.0
+ for i in range(player_hand.size()):
+  _draw_playing_card(player_hand[i],Vector2(start_x+i*90,375),false)
+ _txt(card_message,200,465,17,Color("#ffe28a"))
+ _txt(card_reward_message,405,492,16,Color("#8df0b6"))
+ if card_round_over:
+  draw_rect(Rect2(285,420,185,55),Color("#287b63"),true,9)
+  _txt("MAIN LAGI",333,454,18,Color.WHITE)
+  draw_rect(Rect2(490,420,185,55),Color("#416887"),true,9)
+  _txt("MENU KARTU",523,454,17,Color.WHITE)
+ else:
+  draw_rect(Rect2(270,420,200,55),Color("#287b63"),true,9)
+  _txt("HIT  + KARTU",310,454,17,Color.WHITE)
+  draw_rect(Rect2(490,420,200,55),Color("#416887"),true,9)
+  _txt("STAND",557,454,17,Color.WHITE)
 
 func _draw_chess_select():
  draw_rect(Rect2(0,0,W,H),Color("#101827"))
@@ -1832,7 +2023,9 @@ func _input(e):
      menu_swipe_active=true
    elif mode=="game_select":
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
-     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
+     if menu_selected_game==7:
+      mode="cards"
+     elif not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
       _resume_game()
      elif menu_selected_game==5:
       mode="chess_select"
@@ -1854,7 +2047,9 @@ func _input(e):
     else: _chess_click(p)
    elif mode=="game_select":
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
-     if not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
+     if menu_selected_game==7:
+      mode="cards"
+     elif not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
       _resume_game()
      elif menu_selected_game==5:
       mode="chess_select"
@@ -1862,6 +2057,10 @@ func _input(e):
       _start_selected_game()
     elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
+   elif mode=="cards":
+    _cards_click(p)
+   elif mode=="blackjack":
+    _blackjack_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
