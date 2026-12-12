@@ -1661,6 +1661,9 @@ func _input(e):
    return
   var p=_to_game_pos(e.position)
   if e.pressed:
+   if exit_confirm_visible:
+    _exit_confirm_click(p)
+    return
    if game_paused:
     _pause_menu_click(p)
     return
