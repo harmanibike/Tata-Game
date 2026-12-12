@@ -1,4 +1,5 @@
 name: Build Tata Retro Android
+# Rebuild APK when the Android app or its build workflow changes.
 on:
   workflow_dispatch:
   push:
