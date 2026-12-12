@@ -1540,6 +1540,54 @@ func _race(dt):
   resume_snapshot={}
   _save_game()
 
+func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_player:bool):
+ var sx=lean*3.0*scale
+ var dark=Color("#101923")
+ var rubber=Color("#080b10")
+ var metal=Color("#aebbc5")
+ # Ban belakang dan pelek.
+ draw_circle(center+Vector2(0,31*scale),10.5*scale,rubber)
+ draw_circle(center+Vector2(0,31*scale),5.2*scale,Color("#65717b"))
+ draw_circle(center+Vector2(0,31*scale),2.0*scale,Color("#d4dce2"))
+ # Lengan ayun, rangka, dan knalpot.
+ draw_line(center+Vector2(-4*scale,19*scale),center+Vector2(0,31*scale),metal,3.0*scale)
+ draw_line(center+Vector2(4*scale,19*scale),center+Vector2(0,31*scale),metal,3.0*scale)
+ draw_rect(Rect2(center+Vector2(7*scale,13*scale),Vector2(4.0,13.0)*scale),Color("#b9c4cc"),true,2.0*scale)
+ # Fairing belakang motor sport.
+ draw_colored_polygon(PackedVector2Array([
+  center+Vector2(-15*scale,12*scale),center+Vector2(-13*scale,-3*scale),
+  center+Vector2(-8*scale,-15*scale),center+Vector2(8*scale,-15*scale),
+  center+Vector2(13*scale,-3*scale),center+Vector2(15*scale,12*scale),
+  center+Vector2(9*scale,20*scale),center+Vector2(-9*scale,20*scale)
+ ]),dark)
+ draw_colored_polygon(PackedVector2Array([
+  center+Vector2(-11*scale,8*scale),center+Vector2(-9*scale,-5*scale),
+  center+Vector2(-6*scale,-13*scale),center+Vector2(6*scale,-13*scale),
+  center+Vector2(9*scale,-5*scale),center+Vector2(11*scale,8*scale),
+  center+Vector2(6*scale,15*scale),center+Vector2(-6*scale,15*scale)
+ ]),fairing)
+ # Lampu belakang dan detail fairing.
+ draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14.0,3.5)*scale),Color("#ff4545"),true,1.5*scale)
+ draw_line(center+Vector2(-10*scale,-3*scale),center+Vector2(-14*scale,-8*scale),dark,2.5*scale)
+ draw_line(center+Vector2(10*scale,-3*scale),center+Vector2(14*scale,-8*scale),dark,2.5*scale)
+ # Rider membungkuk: bahu, punggung, lengan dan helm.
+ draw_colored_polygon(PackedVector2Array([
+  center+Vector2(-12*scale,-13*scale),center+Vector2(-10*scale,-25*scale),
+  center+Vector2(-6*scale,-31*scale),center+Vector2(6*scale,-31*scale),
+  center+Vector2(10*scale,-25*scale),center+Vector2(12*scale,-13*scale),
+  center+Vector2(7*scale,-8*scale),center+Vector2(-7*scale,-8*scale)
+ ]),Color("#202a35"))
+ draw_colored_polygon(PackedVector2Array([
+  center+Vector2(-8*scale,-24*scale),center+Vector2(-6*scale,-30*scale),
+  center+Vector2(6*scale,-30*scale),center+Vector2(8*scale,-24*scale),
+  center+Vector2(5*scale,-15*scale),center+Vector2(-5*scale,-15*scale)
+ ]),Color("#b52e54") if is_player else Color("#d9e1e8"))
+ # Helm full-face, visor, dan handlebar.
+ draw_circle(center+Vector2(sx,-34*scale),7.0*scale,Color("#17212b"))
+ draw_arc(center+Vector2(sx,-34*scale),5.0*scale,PI*1.05,PI*1.95,16,Color("#91dfff"),1.8*scale)
+ draw_line(center+Vector2(-9*scale,-14*scale),center+Vector2(-17*scale,-10*scale),dark,2.8*scale)
+ draw_line(center+Vector2(9*scale,-14*scale),center+Vector2(17*scale,-10*scale),dark,2.8*scale)
+
 func _draw_race():
  # Panorama sirkuit gaya balap motor konsol: langit, tribun, pit building.
  draw_rect(Rect2(0,0,W,H),Color("#6ea6e4"))
@@ -1596,35 +1644,18 @@ func _draw_race():
    var t=clampf((y-road_top)/(road_bottom-road_top),0.0,1.0)
    var xx=480.0+sin((race_distance+y*2.0)/680.0)*58.0+lane*lerpf(top_width,bottom_width,t)
    draw_rect(Rect2(xx-2,y,4,lerpf(5,34,t)),Color(0.9,0.91,0.88,0.75))
- # Pembalap lain, makin besar saat mendekat.
+ # Semua motor memakai model 2D rear-view yang sama; ukuran mengikuti perspektif.
  for rival in race_rivals:
   var y=float(rival.y)
   if y<95.0: continue
   var t=clampf((y-road_top)/(road_bottom-road_top),0.08,1.0)
   var curve=480.0+sin((race_distance+y*2.0)/680.0)*58.0
   var rx=curve+float(rival.x)*lerpf(top_width*0.7,bottom_width*0.78,t)
-  var rw=lerpf(9.0,28.0,t)
-  var rh=lerpf(22.0,68.0,t)
-  var body=Color("#e34e43") if int(rival.get("color",0))==0 else (Color("#f0c64e") if int(rival.get("color",0))==1 else Color("#287eb7"))
-  draw_circle(Vector2(rx,y+rh*0.32),rw*0.55,Color("#101319"))
-  draw_circle(Vector2(rx,y-rh*0.18),rw*0.36,Color("#101319"))
-  draw_colored_polygon(PackedVector2Array([Vector2(rx-rw*0.5,y),Vector2(rx-rw*0.35,y-rh*0.35),Vector2(rx+rw*0.35,y-rh*0.35),Vector2(rx+rw*0.5,y)]),body)
-  draw_circle(Vector2(rx,y-rh*0.45),rw*0.28,Color("#f1d4ad"))
- # Motor pemain tampak dari belakang, rider membungkuk.
- var bike_x=race_x
- var lean_shift=race_lean*7.0
- draw_circle(Vector2(bike_x,493),28,Color("#080b10"))
- draw_circle(Vector2(bike_x,493),15,Color("#69747d"))
- draw_rect(Rect2(bike_x-9,456,18,44),Color("#c8d2d9"),true,5)
- draw_colored_polygon(PackedVector2Array([Vector2(bike_x-48,464),Vector2(bike_x-40,432),Vector2(bike_x-24,408),Vector2(bike_x+24,408),Vector2(bike_x+40,432),Vector2(bike_x+48,464),Vector2(bike_x+25,482),Vector2(bike_x-25,482)]),Color("#101a27"))
- draw_colored_polygon(PackedVector2Array([Vector2(bike_x-29,438),Vector2(bike_x-20,412),Vector2(bike_x+20,412),Vector2(bike_x+29,438),Vector2(bike_x+18,459),Vector2(bike_x-18,459)]),Color("#087eb7"))
- draw_rect(Rect2(bike_x-24,444,48,10),Color("#e7edf0"),true,3)
- draw_line(Vector2(bike_x-34+lean_shift,430),Vector2(bike_x-55+lean_shift*1.5,420),Color("#141b24"),7)
- draw_line(Vector2(bike_x+34+lean_shift,430),Vector2(bike_x+55+lean_shift*1.5,420),Color("#141b24"),7)
- # Pembalap: helm, bahu dan punggung.
- draw_colored_polygon(PackedVector2Array([Vector2(bike_x-32,420),Vector2(bike_x-24,389),Vector2(bike_x-13,375),Vector2(bike_x+13,375),Vector2(bike_x+24,389),Vector2(bike_x+32,420),Vector2(bike_x+17,438),Vector2(bike_x-17,438)]),Color("#202a35"))
- draw_colored_polygon(PackedVector2Array([Vector2(bike_x-23,397),Vector2(bike_x-15,378),Vector2(bike_x+15,378),Vector2(bike_x+23,397),Vector2(bike_x+15,414),Vector2(bike_x-15,414)]),Color("#b52e54"))
- draw_arc(Vector2(bike_x,390),15,PI,TAU,24,Color("#f3a8bc"),4)
+  var bike_scale=lerpf(0.48,1.05,t)
+  var rival_color=Color("#e34e43") if int(rival.get("color",0))==0 else (Color("#f0c64e") if int(rival.get("color",0))==1 else Color("#287eb7"))
+  _draw_gp_bike(Vector2(rx,y+12.0*bike_scale),bike_scale,rival_color,0.0,false)
+ # Motor pemain menggunakan model dan proporsi yang sama, hanya lebih besar.
+ _draw_gp_bike(Vector2(race_x,450.0),2.0,Color("#087eb7"),race_lean,true)
  # HUD posisi dan lap kiri atas.
  draw_rect(Rect2(18,18,290,90),Color("#071522",0.84),true,7)
  _txt("POSISI",32,44,15,Color("#c8f05c"))
