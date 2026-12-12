@@ -27,6 +27,9 @@ var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0}
 var resume_snapshot={}
 var autosave_timer=0.0
+var menu_selected_game=0
+var menu_swipe_start=Vector2.ZERO
+var menu_swipe_active=false
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -708,51 +711,93 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("06 GAME",835,139,12,Color("#8ba8c4"))
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS"]
- var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
- for i in range(6):
-  var col=i%3
-  var row=int(i/3)
-  var x=55+col*285
-  var y=153+row*142
-  draw_rect(Rect2(x+3,y+4,270,128),Color("#080e19"),true,12)
-  draw_rect(Rect2(x,y,270,128),colors[i],true,12)
-  draw_rect(Rect2(x+5,y+5,260,118),Color(0.04,0.08,0.14,0.18),false,2,true)
-  draw_circle(Vector2(x+48,y+55),27,Color(0.02,0.06,0.1,0.28))
-  if i==0:
-   draw_rect(Rect2(x+39,y+38,18,34),Color("#101827"),true,3)
-   draw_rect(Rect2(x+42,y+27,13,15),Color("#101827"),true,3)
-   draw_line(Vector2(x+55,y+47),Vector2(x+76,y+27),Color("#e8f4ff"),3)
-  elif i==1:
-   for j in range(4): draw_rect(Rect2(x+31+j*12,y+44,10,10),Color("#b6f078"),true,3)
-   draw_circle(Vector2(x+73,y+44),6,Color("#ffdc65"))
-  elif i==2:
-   draw_rect(Rect2(x+27,y+35,43,6),Color("#e5d7ff"),true,3)
-   draw_circle(Vector2(x+50,y+59),7,Color("#ffe27a"))
-  elif i==3:
-   draw_circle(Vector2(x+39,y+55),7,Color("#58b9ff"))
-   draw_circle(Vector2(x+59,y+55),7,Color("#ff6b75"))
-   draw_arc(Vector2(x+49,y+55),23,0,TAU,24,Color("#e6fff1"),2)
-  elif i==4:
-   draw_circle(Vector2(x+34,y+66),8,Color("#10151d"))
-   draw_circle(Vector2(x+66,y+66),8,Color("#10151d"))
-   draw_line(Vector2(x+34,y+66),Vector2(x+66,y+66),Color("#ffd36a"),4)
-   draw_polygon(PackedVector2Array([Vector2(x+35,y+61),Vector2(x+43,y+39),Vector2(x+60,y+39),Vector2(x+67,y+61)]),PackedColorArray([Color("#e34e43")]))
-  else:
-   for rr in range(3):
-    for cc in range(3):
-     draw_rect(Rect2(x+29+cc*13,y+34+rr*13,13,13),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
-  _txt(labels[i],x+91,y+50,18,Color.WHITE)
-  _txt("MAIN SEKARANG  ›",x+91,y+76,11,Color("#d5e4f4"))
-  draw_line(Vector2(x+15,y+105),Vector2(x+255,y+105),Color(1,1,1,0.25),1)
+ _txt("%02d / 06"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+5)%6
+ var right_index=(menu_selected_game+1)%6
+ _draw_game_card(left_index,Rect2(55,205,220,158),false)
+ _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
+ _draw_game_card(right_index,Rect2(685,205,220,158),false)
+ draw_circle(Vector2(35,284),17,Color("#29445f"))
+ _txt("‹",27,293,28,Color("#e8f4ff"))
+ draw_circle(Vector2(925,284),17,Color("#29445f"))
+ _txt("›",917,293,28,Color("#e8f4ff"))
+ _txt("GESER KE SAMPING UNTUK PILIH GAME",310,427,14,Color("#9fc6df"))
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
  if not resume_snapshot.is_empty():
   draw_rect(Rect2(55,458,150,38),Color("#287b63"),true,8)
   _txt("LANJUTKAN",78,483,14,Color.WHITE)
  else:
-  _txt("PILIH KARTU GAME UNTUK MULAI",55,483,13,Color("#dce8f5"))
- _txt("KOIN %d     DIAMOND %d     POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
+  _txt("KETUK KARTU TENGAH UNTUK MULAI",55,483,12,Color("#dce8f5"))
+ _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
+
+func _draw_game_card(index:int,rect:Rect2,selected:bool):
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS"]
+ var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
+ var scale=rect.size.x/360.0
+ var x=rect.position.x
+ var y=rect.position.y
+ var w=rect.size.x
+ var h=rect.size.y
+ draw_rect(Rect2(x+3,y+5,w,h),Color("#080e19"),true,14 if selected else 10)
+ draw_rect(rect,colors[index],true,14 if selected else 10)
+ draw_rect(Rect2(x+5,y+5,w-10,h-10),Color(0.04,0.08,0.14,0.16),false,2,true)
+ var icon_center=Vector2(x+w*0.5,y+h*0.39)
+ draw_circle(icon_center,29.0*scale,Color(0.02,0.06,0.1,0.28))
+ if index==0:
+  draw_rect(Rect2(icon_center.x-8*scale,icon_center.y-3*scale,16*scale,28*scale),Color("#101827"),true,3)
+  draw_rect(Rect2(icon_center.x-6*scale,icon_center.y-20*scale,13*scale,15*scale),Color("#101827"),true,3)
+  draw_line(icon_center+Vector2(5,-2)*scale,icon_center+Vector2(25,-22)*scale,Color("#e8f4ff"),3*scale)
+ elif index==1:
+  for j in range(4):
+   draw_rect(Rect2(icon_center.x-20*scale+j*12*scale,icon_center.y-5*scale,10*scale,10*scale),Color("#b6f078"),true,3)
+  draw_circle(icon_center+Vector2(23,-5)*scale,6*scale,Color("#ffdc65"))
+ elif index==2:
+  draw_rect(Rect2(icon_center.x-23*scale,icon_center.y-15*scale,43*scale,6*scale),Color("#e5d7ff"),true,3)
+  draw_circle(icon_center+Vector2(0,10)*scale,7*scale,Color("#ffe27a"))
+ elif index==3:
+  draw_circle(icon_center+Vector2(-10,0)*scale,7*scale,Color("#58b9ff"))
+  draw_circle(icon_center+Vector2(10,0)*scale,7*scale,Color("#ff6b75"))
+  draw_arc(icon_center,23*scale,0,TAU,24,Color("#e6fff1"),2*scale)
+ elif index==4:
+  draw_circle(icon_center+Vector2(-15,12)*scale,8*scale,Color("#10151d"))
+  draw_circle(icon_center+Vector2(17,12)*scale,8*scale,Color("#10151d"))
+  draw_line(icon_center+Vector2(-15,12)*scale,icon_center+Vector2(17,12)*scale,Color("#ffd36a"),4*scale)
+  draw_polygon(PackedVector2Array([icon_center+Vector2(-14,7)*scale,icon_center+Vector2(-6,-15)*scale,icon_center+Vector2(11,-15)*scale,icon_center+Vector2(18,7)*scale]),PackedColorArray([Color("#e34e43")]))
+ else:
+  for rr in range(3):
+   for cc in range(3):
+    draw_rect(Rect2(icon_center.x-19*scale+cc*13*scale,icon_center.y-18*scale+rr*13*scale,13*scale,13*scale),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
+ var title_size=19 if selected else 14
+ _txt(labels[index],x+18,y+h-43,title_size,Color.WHITE)
+ if selected:
+  draw_rect(Rect2(x+18,y+h-32,w-36,3),Color("#75d9f3"),true,2)
+  _txt("KETUK UNTUK MAIN  ›",x+18,y+h-12,11,Color("#e3f6ff"))
+ else:
+  _txt("PILIH",x+18,y+h-14,10,Color("#d5e4f4"))
+
+func _handle_menu_gesture(p:Vector2):
+ var delta=p.x-menu_swipe_start.x
+ if absf(delta)>42.0:
+  var steps=maxi(1,int(absf(delta)/180.0))
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),6)
+ elif p.y>=155 and p.y<=415:
+  if p.x<290:
+   menu_selected_game=posmod(menu_selected_game-1,6)
+  elif p.x>670:
+   menu_selected_game=posmod(menu_selected_game+1,6)
+  else:
+   _launch_selected_game()
+ menu_swipe_active=false
+ queue_redraw()
+
+func _launch_selected_game():
+ match menu_selected_game:
+  0: _start("adventure")
+  1: _start("snake")
+  2: _start("breaker")
+  3: _start("football")
+  4: _start("moto")
+  5: mode="chess_select"
 
 func _draw_chess_select():
  draw_rect(Rect2(0,0,W,H),Color("#101827"))
@@ -1499,85 +1544,6 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
-     _resume_game()
-    elif p.x>780 and p.y<115:
-     shop_return_mode="menu"
-     mode="shop"
-    elif p.y>190 and p.y<410:
-     if p.x<180: _start("adventure")
-     elif p.x<326: _start("snake")
-     elif p.x<472: _start("breaker")
-     elif p.x<618: _start("football")
-     elif p.x<764: _start("moto")
-     else: mode="chess_select"
-   elif mode=="chess_select":
-    if p.y>180 and p.y<390:
-     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
-     _start_chess()
-   elif mode=="chess":
-    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
-     game_paused=true
-     _save_game()
-    elif chess_game_over: mode="menu"
-    else: _chess_click(p)
-   elif mode=="shop":
-    _shop_click(p)
-   elif mode=="over" or mode=="win":
-    mode="menu"
-   elif mode=="snake":
-    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
-     game_paused=true
-     _save_game()
-    else:
-     snake_touch_index=e.index
-     snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
-    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
-     game_paused=true
-     _save_game()
-    elif mode=="moto" and p.y>330:
-     joystick_touch=e.index
-     analog_axis.x=-1.0 if p.x<W/2 else 1.0
-    elif p.x<280 and p.y>330:
-     joystick_touch=e.index
-     _move_analog(p)
-    elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
-     _ultimate()
-    elif mode=="adventure" and p.y<100 and p.x>820:
-     shop_return_mode="adventure"
-     mode="shop"
-    elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
-     attack_touch=e.index
-     _attack()
-    elif mode=="adventure" and p.x>805 and p.y>330:
-     jump_touch=e.index
-     jump=true
-    elif mode=="football" and p.x>620 and p.x<func _input(e):
- if e is InputEventKey and e.pressed and not e.echo:
-  if mode=="menu":
-   if e.keycode==KEY_S:
-    shop_return_mode="menu"
-    mode="shop"
-   elif e.keycode==KEY_1: _start("adventure")
-   elif e.keycode==KEY_2: _start("snake")
-   elif e.keycode==KEY_3: _start("breaker")
-   elif e.keycode==KEY_4: _start("football")
-   elif e.keycode==KEY_5: _start("moto")
-   elif e.keycode==KEY_6: mode="chess_select"
-  elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
-  elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
-  elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
-  elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
-  elif e.keycode==KEY_ESCAPE: _handle_back_request()
-
- if e is InputEventScreenTouch:
-  var p=_to_game_pos(e.position)
-  if e.pressed:
-   if game_paused:
-    _pause_menu_click(p)
-    return
-   if mode=="menu":
     if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=205 and not resume_snapshot.is_empty():
      _resume_game()
     elif p.x>790 and p.y<100:
@@ -1642,6 +1608,8 @@ func _input(e):
     elif mode=="breaker":
      paddle=p.x
   else:
+   if mode=="menu" and menu_swipe_active:
+    _handle_menu_gesture(p)
    if mode=="snake" and snake_touch_index==e.index:
     _snake_swipe(p-snake_touch_start)
     snake_touch_index=-1
@@ -1729,6 +1697,8 @@ func _input(e):
     elif mode=="breaker":
      paddle=p.x
   else:
+   if mode=="menu" and menu_swipe_active:
+    _handle_menu_gesture(p)
    if mode=="snake" and snake_touch_index==-2:
     _snake_swipe(p-snake_touch_start)
     snake_touch_index=-1
