@@ -24,7 +24,7 @@ var joystick_touch=-1
 var jump_touch=-1
 var adventure_level=1
 var adventure_unlocked_level=1
-var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0}
+var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0}
 var resume_snapshot={}
 var autosave_timer=0.0
 var shared_save_pending=false
@@ -50,6 +50,12 @@ var football_ballv=Vector2.ZERO
 var football_score=Vector2i.ZERO
 var football_time=90.0
 var football_facing=Vector2.RIGHT
+var race_x=480.0
+var race_speed=210.0
+var race_distance=0.0
+var race_lap=1
+var race_rivals=[]
+var race_spawn=0.0
 var coins_wallet=0
 var points_wallet=0
 var diamonds_wallet=0
@@ -90,7 +96,8 @@ func _process(dt):
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
- if mode in ["adventure","snake","breaker","football"]:
+ elif mode=="moto": _race(dt)
+ if mode in ["adventure","snake","breaker","football","moto"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -391,6 +398,8 @@ func _save_game():
   best_scores[mode]=maxi(int(best_scores.get(mode,0)),score)
  elif mode=="football":
   best_scores["football"]=maxi(int(best_scores.get("football",0)),football_score.x)
+ elif mode=="moto":
+  best_scores["moto"]=maxi(int(best_scores.get("moto",0)),score)
  var cfg=ConfigFile.new()
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
@@ -674,6 +683,7 @@ func _draw():
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
+ elif mode=="moto": _draw_race()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -814,6 +824,56 @@ func _card(r,label,col,number):
  draw_rect(Rect2(r.position.x+8,r.position.y+174,r.size.x-16,42),Color("#0c1728"),true,7)
  _txt("%02d"%number,r.position.x+17,r.position.y+201,14,accent[number-1])
  _txt(label,r.position.x+48,r.position.y+201,16,Color("#f5f8ff"))
+
+func _race(dt):
+ var steer=analog_axis.x
+ if Input.is_action_pressed("ui_left"): steer=-1.0
+ elif Input.is_action_pressed("ui_right"): steer=1.0
+ race_x=clampf(race_x+steer*350.0*dt,250.0,710.0)
+ race_speed=move_toward(race_speed,260.0,35.0*dt)
+ race_distance+=race_speed*dt
+ score=int(race_distance/10.0)
+ race_spawn-=dt
+ if race_spawn<=0.0:
+  race_spawn=1.0
+  race_rivals.append({"x":randf_range(320.0,640.0),"y":-60.0})
+ for i in range(race_rivals.size()-1,-1,-1):
+  var rival=race_rivals[i]
+  rival.y+=(race_speed+100.0)*dt
+  if absf(rival.y-410.0)<40.0 and absf(rival.x-race_x)<40.0:
+   race_speed=maxf(100.0,race_speed-100.0)
+   race_rivals.remove_at(i)
+  elif rival.y>570.0:
+   race_rivals.remove_at(i)
+ race_lap=clampi(int(race_distance/1200.0)+1,1,3)
+ if race_distance>=3600.0:
+  mode="over"
+  coins_wallet+=75
+  points_wallet+=100
+  resume_snapshot={}
+  _save_game()
+
+func _draw_race():
+ draw_rect(Rect2(0,0,W,H),Color("#17452f"))
+ var center=480.0+sin(race_distance/520.0)*45.0
+ draw_polygon(PackedVector2Array([Vector2(center-115,0),Vector2(center+115,0),Vector2(center+260,540),Vector2(center-260,540)]),PackedColorArray([Color("#353d49")]))
+ draw_line(Vector2(center-115,0),Vector2(center-260,540),Color("#f1eddb"),7)
+ draw_line(Vector2(center+115,0),Vector2(center+260,540),Color("#f1eddb"),7)
+ for i in range(9):
+  var y=fposmod(i*82.0+race_distance*1.5,650.0)-50.0
+  draw_rect(Rect2(center-3,y,6,34),Color("#f4f0df"))
+ for rival in race_rivals:
+  draw_circle(Vector2(rival.x,rival.y+12),15,Color("#10151d"))
+  draw_rect(Rect2(rival.x-14,rival.y-8,28,27),Color("#e34e43"),true,5)
+  draw_circle(Vector2(rival.x,rival.y-17),9,Color("#e8edf4"))
+ draw_circle(Vector2(race_x,446),16,Color("#10151d"))
+ draw_polygon(PackedVector2Array([Vector2(race_x-18,432),Vector2(race_x-13,396),Vector2(race_x,378),Vector2(race_x+13,396),Vector2(race_x+18,432)]),PackedColorArray([Color("#168ed0")]))
+ draw_rect(Rect2(race_x-10,398,20,18),Color("#eaf5ff"),true,4)
+ draw_circle(Vector2(race_x,389),11,Color("#f0c85c"))
+ draw_rect(Rect2(18,15,350,58),Color(0.02,0.06,0.1,0.88),true,9)
+ _txt("TATA MOTO GRAND PRIX",34,40,20,Color("#ffe17a"))
+ _txt("LAP %d/3   SPEED %d KM/H"%[race_lap,int(race_speed)],34,62,15,Color.WHITE)
+ _txt("GESER KIRI / KANAN UNTUK BELOK",310,520,14,Color("#e5edf5"))
 
 func _draw_adventure():
  _draw_forest_backdrop()
@@ -1248,6 +1308,7 @@ func _input(e):
    elif e.keycode==KEY_2: _start("snake")
    elif e.keycode==KEY_3: _start("breaker")
    elif e.keycode==KEY_4: _start("football")
+   elif e.keycode==KEY_5: _start("moto")
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
@@ -1273,10 +1334,11 @@ func _input(e):
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
-     if p.x<250: _start("adventure")
-     elif p.x<480: _start("snake")
-     elif p.x<710: _start("breaker")
-     else: _start("football")
+     if p.x<207: _start("adventure")
+     elif p.x<381: _start("snake")
+     elif p.x<555: _start("breaker")
+     elif p.x<739: _start("football")
+     else: _start("moto")
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
@@ -1288,7 +1350,7 @@ func _input(e):
     else:
      snake_touch_index=e.index
      snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker" or mode=="football":
+   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
@@ -1348,10 +1410,11 @@ func _input(e):
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
-     if p.x<250: _start("adventure")
-     elif p.x<480: _start("snake")
-     elif p.x<710: _start("breaker")
-     else: _start("football")
+     if p.x<207: _start("adventure")
+     elif p.x<381: _start("snake")
+     elif p.x<555: _start("breaker")
+     elif p.x<739: _start("football")
+     else: _start("moto")
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
