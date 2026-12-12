@@ -1548,7 +1548,7 @@ func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_pl
  var metal=Color("#aebbc5")
  var accent=Color("#b52e54") if is_player else Color("#d9e1e8")
  # Bayangan dan ban belakang berlapis dengan pelek serta jari-jari.
- draw_ellipse(center+Vector2(0,34*scale),Vector2(19,5)*scale,Color(0,0,0,0.28))
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-19*scale,34*scale),center+Vector2(-13*scale,30*scale),center+Vector2(0,29*scale),center+Vector2(13*scale,30*scale),center+Vector2(19*scale,34*scale),center+Vector2(13*scale,38*scale),center+Vector2(0,39*scale),center+Vector2(-13*scale,38*scale)]),Color(0,0,0,0.28))
  draw_circle(center+Vector2(0,31*scale),11.2*scale,rubber)
  draw_arc(center+Vector2(0,31*scale),9.3*scale,0.15,TAU-0.15,28,Color("#343b43"),1.2*scale)
  draw_circle(center+Vector2(0,31*scale),6.0*scale,Color("#697680"))
