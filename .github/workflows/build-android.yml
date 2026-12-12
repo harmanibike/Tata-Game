@@ -148,3 +148,5 @@ jobs:
 # Rebuild after swipeable game carousel update.
 
 # Rebuild after wiring carousel gestures.
+
+# Rebuild after Android back exit confirmation dialog.
