@@ -1629,13 +1629,6 @@ func _input(e):
    elif mode=="chess":
     if chess_game_over: mode="menu"
     else: _chess_click(p)
-   elif mode=="chess_select":
-    if p.y>180 and p.y<390:
-     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
-     _start_chess()
-   elif mode=="chess":
-    if chess_game_over: mode="menu"
-    else: _chess_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
@@ -1728,13 +1721,13 @@ func _input(e):
      snake_touch_index=-2
      snake_touch_start=p
    elif mode=="chess_select":
-   if p.y>180 and p.y<390:
-    chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
-    _start_chess()
-  elif mode=="chess":
-   if chess_game_over: mode="menu"
-   else: _chess_click(p)
-  elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
+    if p.y>180 and p.y<390:
+     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
+     _start_chess()
+   elif mode=="chess":
+    if chess_game_over: mode="menu"
+    else: _chess_click(p)
+   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
