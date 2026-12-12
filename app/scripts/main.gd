@@ -1968,6 +1968,149 @@ func _pet_click(p:Vector2):
    var idx=clampi(int((p.x-48)/174.0),0,4)
    _pet_action(["feed","play","train","clean","sleep"][idx])
 
+
+func _wild_update(dt:float):
+ wild_time+=dt
+ wild_action_cooldown=maxf(0.0,wild_action_cooldown-dt)
+ if wild_time>=150.0:
+  wild_time=0.0
+  wild_day+=1
+  if wild_crop_stage>0.0 and wild_crop_stage<3.0: wild_crop_stage+=1.0
+  _save_game()
+ var axis=analog_axis
+ if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis.x=-1.0
+ elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis.x=1.0
+ else: axis.x=analog_axis.x
+ if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): axis.y=-1.0
+ elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): axis.y=1.0
+ else: axis.y=analog_axis.y
+ if axis.length()>1.0: axis=axis.normalized()
+ wild_player+=axis*175.0*dt
+ wild_player.x=clampf(wild_player.x,55.0,905.0)
+ wild_player.y=clampf(wild_player.y,115.0,370.0)
+
+func _wild_action(action:String):
+ if wild_action_cooldown>0.0: return
+ wild_action_cooldown=0.35
+ match action:
+  "gather":
+   if wild_player.distance_to(Vector2(250,185))<115.0:
+    wild_wood+=3
+    wild_message="Kayu +3 berhasil dikumpulkan."
+   elif wild_player.distance_to(Vector2(420,320))<110.0:
+    wild_stone+=2
+    wild_message="Batu +2 berhasil dikumpulkan."
+   else:
+    wild_food+=1
+    wild_message="Buah liar +1 ditemukan."
+  "fish":
+   if wild_player.x>690.0 and wild_player.y<305.0:
+    wild_fish+=1
+    wild_message="Berhasil menangkap ikan! Total: %d."%wild_fish
+   else:
+    wild_message="Dekati sungai di sisi kanan untuk memancing."
+  "plant":
+   if wild_crop_stage>=3.0:
+    wild_crop_count+=2
+    wild_food+=2
+    wild_crop_stage=0.0
+    wild_message="Panen berhasil! +2 hasil kebun."
+   elif wild_crop_stage<=0.0 and wild_seeds>0:
+    wild_seeds-=1
+    wild_crop_stage=1.0
+    wild_message="Benih ditanam. Tunggu pergantian hari."
+   elif wild_crop_stage>0.0:
+    wild_crop_stage=minf(3.0,wild_crop_stage+1.0)
+    wild_message="Tanaman disiram dan dirawat."
+   else:
+    wild_message="Benih habis. Cari persediaan benih."
+  "build":
+   if wild_house_level==0 and wild_wood>=12 and wild_stone>=4:
+    wild_wood-=12
+    wild_stone-=4
+    wild_house_level=1
+    wild_message="Rumah kayu berhasil dibangun!"
+   elif wild_house_level>0 and wild_wood>=10 and wild_stone>=6:
+    wild_wood-=10
+    wild_stone-=6
+    wild_house_level+=1
+    wild_message="Rumah ditingkatkan ke level %d."%wild_house_level
+   else:
+    wild_message="Rumah perlu 12 kayu + 4 batu."
+  "animal":
+   if wild_chickens<5 and wild_food>=2:
+    wild_food-=2
+    wild_chickens+=1
+    wild_message="Ayam baru bergabung dengan peternakan!"
+   elif wild_cows<3 and wild_food>=4:
+    wild_food-=4
+    wild_cows+=1
+    wild_message="Sapi baru bergabung dengan peternakan!"
+   else:
+    wild_message="Butuh makanan: 2 untuk ayam, 4 untuk sapi."
+ _save_game()
+ queue_redraw()
+
+func _draw_wild():
+ draw_rect(Rect2(0,0,W,H),Color("#183d35"))
+ draw_rect(Rect2(35,105,890,285),Color("#477c4b"),true,18)
+ for x in range(7):
+  for y in range(3):
+   var p=Vector2(90+x*125+(y%2)*35,145+y*92)
+   draw_circle(p+Vector2(5,8),25,Color("#274d36"))
+   draw_circle(p,24,Color("#286b43"))
+   draw_circle(p+Vector2(-7,-8),13,Color("#438b4c"))
+ draw_colored_polygon(PackedVector2Array([Vector2(720,105),Vector2(925,105),Vector2(925,390),Vector2(790,390),Vector2(750,315),Vector2(815,245),Vector2(760,190)]),Color("#3b9fbd"))
+ for i in range(6):
+  draw_arc(Vector2(820+i*16,180+i*30),18,0.2,2.7,20,Color("#9de8ee",0.55),2.0)
+ for p in [Vector2(420,320),Vector2(450,330),Vector2(395,340)]:
+  draw_circle(p,11,Color("#9aa9a0"))
+  draw_circle(p+Vector2(-3,-3),4,Color("#d4ddd5"))
+ draw_rect(Rect2(105,285,190,82),Color("#765338"),true,8)
+ for i in range(5):
+  draw_line(Vector2(115+i*36,292),Vector2(115+i*36,360),Color("#b28a58"),2)
+ if wild_crop_stage>0.0:
+  for i in range(5):
+   var h=10.0+wild_crop_stage*7.0
+   draw_line(Vector2(125+i*34,350),Vector2(125+i*34,350-h),Color("#b5e47a"),3)
+   draw_circle(Vector2(125+i*34,350-h),5,Color("#e8c95b") if wild_crop_stage>=3.0 else Color("#65b95c"))
+ if wild_house_level>0:
+  draw_rect(Rect2(500,205,120,95),Color("#a96d43"),true,5)
+  draw_colored_polygon(PackedVector2Array([Vector2(485,215),Vector2(560,155),Vector2(635,215)]),Color("#693f36"))
+  draw_rect(Rect2(548,245,28,55),Color("#573a2c"),true,3)
+  _txt("RUMAH LV.%d"%wild_house_level,505,320,12,Color.WHITE)
+ else:
+  draw_rect(Rect2(500,245,70,45),Color("#8d7650"),false,2,true)
+ draw_circle(wild_player+Vector2(0,7),13,Color(0,0,0,0.28))
+ draw_circle(wild_player,12,Color("#e8bd8b"))
+ draw_rect(Rect2(wild_player.x-10,wild_player.y+7,20,18),Color("#315d82"),true,5)
+ draw_circle(wild_player+Vector2(-4,-2),2,Color("#24313b"))
+ draw_circle(wild_player+Vector2(4,-2),2,Color("#24313b"))
+ draw_rect(Rect2(18,12,924,78),Color("#10283a"),true,12)
+ _txt("TATA WILD SURVIVAL",38,42,23,Color("#d5f4c1"))
+ _txt("HARI %d"%wild_day,40,72,14,Color("#ffe28a"))
+ _txt("KAYU %d   BATU %d   IKAN %d   MAKANAN %d   BENIH %d"%[wild_wood,wild_stone,wild_fish,wild_food,wild_seeds],220,43,16,Color.WHITE)
+ _txt("AYAM %d  SAPI %d  RUMAH LV.%d"%[wild_chickens,wild_cows,wild_house_level],220,70,14,Color("#bde8ff"))
+ draw_rect(Rect2(25,400,910,112),Color("#10283a"),true,14)
+ _txt(wild_message,45,425,14,Color("#ffe7a5"))
+ var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK"]
+ for i in range(5):
+  var x=42+i*180
+  draw_rect(Rect2(x,443,164,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
+  _txt(labels[i],x+42,477,16,Color.WHITE)
+ _txt("Gerakkan karakter dengan tombol arah / joystick",270,389,12,Color("#e1f2dc"))
+
+func _wild_click(p:Vector2):
+ if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+  game_paused=true
+  _save_game()
+ elif p.y>=438 and p.y<=505:
+  var idx=clampi(int((p.x-42)/180.0),0,4)
+  _wild_action(["gather","fish","plant","build","animal"][idx])
+ else:
+  wild_player=Vector2(clampf(p.x,55.0,905.0),clampf(p.y,115.0,370.0))
+  queue_redraw()
+
 func _draw_snake():
  draw_rect(Rect2(0,0,W,H),Color("#071522"))
  draw_rect(Rect2(68,57,824,440),Color("#152d3b"),true,16)
