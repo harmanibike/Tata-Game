@@ -61,6 +61,10 @@ var race_distance=0.0
 var race_lap=1
 var race_rivals=[]
 var race_spawn=0.0
+var race_gas=false
+var race_brake=false
+var race_gas_touch=-1
+var race_brake_touch=-1
 var chess_board=[]
 var chess_turn="w"
 var chess_selected=Vector2i(-1,-1)
@@ -748,6 +752,7 @@ func _draw():
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
  elif mode=="moto": _draw_race()
+  elif mode=="race_finish": _draw_race_finish()
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
  elif mode=="pet": _draw_pet()
@@ -786,6 +791,14 @@ func _draw_end_buttons(heading:String,detail:String):
  _txt("KE LOBBY",545,375,22,Color.WHITE)
 
 func _end_screen_click(p:Vector2):
+ if mode=="race_finish":
+  if p.y>=340 and p.y<=420 and p.x>=260 and p.x<=470: _start("moto")
+  elif p.y>=340 and p.y<=420 and p.x>=490 and p.x<=710:
+   mode="menu"
+   game_paused=false
+   resume_snapshot={}
+   _save_game()
+  return
  if p.y>=325 and p.y<=410 and p.x>=260 and p.x<=470:
   if last_played_mode=="chess":
    _start_chess()
@@ -1457,7 +1470,12 @@ func _race(dt):
  var steer=analog_axis.x
  if Input.is_action_pressed("ui_left"): steer=-1.0
  elif Input.is_action_pressed("ui_right"): steer=1.0
- race_speed=move_toward(race_speed,315.0,52.0*dt)
+ if race_gas or Input.is_action_pressed("ui_accept"):
+  race_speed=move_toward(race_speed,350.0,190.0*dt)
+ elif race_brake:
+  race_speed=move_toward(race_speed,75.0,310.0*dt)
+ else:
+  race_speed=move_toward(race_speed,145.0,22.0*dt)
  race_x=clampf(race_x+steer*(250.0+race_speed*0.48)*dt,210.0,750.0)
  race_distance+=race_speed*dt
  score=int(race_distance/10.0)
@@ -1478,8 +1496,12 @@ func _race(dt):
    race_rivals.remove_at(i)
  race_lap=clampi(int(race_distance/1200.0)+1,1,3)
  if race_distance>=3600.0:
-  mode="over"
+  mode="race_finish"
+  race_speed=0.0
+  race_gas=false
+  race_brake=false
   coins_wallet+=75
+  diamonds_wallet+=3
   points_wallet+=100
   resume_snapshot={}
   _save_game()
@@ -1552,8 +1574,32 @@ func _draw_race():
  _txt("LAP %d/3   SPEED %d KM/H"%[race_lap,int(race_speed)],34,65,16,Color.WHITE)
  draw_rect(Rect2(790,18,150,43),Color("#10243a"),true,8)
  _txt("POSISI %d"%[maxi(1,4-race_rivals.size())],808,46,16,Color("#9fe7ff"))
- draw_rect(Rect2(355,505,250,27),Color(0.02,0.06,0.1,0.72),true,8)
- _txt("GESER KIRI / KANAN UNTUK BELOK",369,524,12,Color("#e5edf5"))
+ _draw_race_controls()
+
+func _draw_race_controls():
+ var center=Vector2(125,430)
+ draw_circle(center,76,Color(0.05,0.10,0.18,0.62))
+ draw_arc(center,76,0,TAU,64,Color("#8bdcff"),3.0)
+ draw_circle(center+analog_axis*43.0,31,Color("#54cfff",0.62))
+ draw_circle(center+analog_axis*43.0,17,Color("#e4faff",0.82))
+ draw_circle(Vector2(700,430),55,Color("#d94b4b",0.72) if race_brake else Color("#7f3038",0.72))
+ draw_arc(Vector2(700,430),55,0,TAU,48,Color("#ffb0a7"),3.0)
+ _txt("REM",675,438,21,Color.WHITE)
+ draw_circle(Vector2(845,430),61,Color("#28a85d",0.78) if race_gas else Color("#176b43",0.78))
+ draw_arc(Vector2(845,430),61,0,TAU,48,Color("#a5ffc5"),3.0)
+ _txt("GAS",817,438,23,Color.WHITE)
+
+func _draw_race_finish():
+ draw_rect(Rect2(0,0,W,H),Color("#101d2d",0.92))
+ draw_rect(Rect2(220,120,520,330),Color("#173653"),true,20)
+ draw_rect(Rect2(232,132,496,306),Color("#66d6ff"),false,3,true)
+ _txt("GRAND PRIX FINISH!",300,205,34,Color("#ffe17a"))
+ _txt("Kamu berhasil mencapai garis finish!",285,255,20,Color.WHITE)
+ _txt("HADIAH  +75 KOIN   +3 DIAMOND",300,305,21,Color("#8dffbb"))
+ draw_rect(Rect2(270,350,190,62),Color("#287b63"),true,10)
+ _txt("BALAP LAGI",305,389,20,Color.WHITE)
+ draw_rect(Rect2(500,350,190,62),Color("#416887"),true,10)
+ _txt("KE LOBBY",545,389,20,Color.WHITE)
 
 func _draw_adventure():
  _draw_forest_backdrop()
@@ -2383,6 +2429,12 @@ func _release_controls(index):
  if jump_touch==index:
   jump_touch=-1
   jump=false
+ if race_gas_touch==index:
+  race_gas_touch=-1
+  race_gas=false
+ if race_brake_touch==index:
+  race_brake_touch=-1
+  race_brake=false
  if attack_touch==index: attack_touch=-1
 
 func _input(e):
@@ -2469,7 +2521,7 @@ func _input(e):
     _blackjack_click(p)
    elif mode=="shop":
     _shop_click(p)
-   elif mode=="over" or mode=="win":
+   elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
     _pet_click(p)
@@ -2486,9 +2538,15 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
-    elif mode=="moto" and p.y>330:
+    elif mode=="moto" and p.x<280 and p.y>330:
      joystick_touch=e.index
-     analog_axis.x=-1.0 if p.x<W/2 else 1.0
+     _move_analog(p)
+    elif mode=="moto" and p.x>790 and p.y>350:
+     race_gas_touch=e.index
+     race_gas=true
+    elif mode=="moto" and p.x>610 and p.x<=790 and p.y>350:
+     race_brake_touch=e.index
+     race_brake=true
     elif p.x<280 and p.y>330:
      joystick_touch=e.index
      _move_analog(p)
@@ -2548,7 +2606,7 @@ func _input(e):
      menu_swipe_active=true
    elif mode=="shop":
     _shop_click(p)
-   elif mode=="over" or mode=="win":
+   elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
     _pet_click(p)
@@ -2575,9 +2633,15 @@ func _input(e):
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
-    elif mode=="moto" and p.y>330:
+    elif mode=="moto" and p.x<280 and p.y>330:
      joystick_touch=-2
-     analog_axis.x=-1.0 if p.x<W/2 else 1.0
+     _move_analog(p)
+    elif mode=="moto" and p.x>790 and p.y>350:
+     race_gas_touch=-2
+     race_gas=true
+    elif mode=="moto" and p.x>610 and p.x<=790 and p.y>350:
+     race_brake_touch=-2
+     race_brake=true
     elif p.x<280 and p.y>330:
      joystick_touch=-2
      _move_analog(p)
@@ -2716,6 +2780,17 @@ func _start(which):
  facing=1.0
  joystick_touch=-1
  jump_touch=-1
+ race_gas=false
+ race_brake=false
+ race_gas_touch=-1
+ race_brake_touch=-1
+ if which=="moto":
+  race_x=480.0
+  race_speed=145.0
+  race_distance=0.0
+  race_lap=1
+  race_rivals.clear()
+  race_spawn=0.4
  left=false
  right=false
  jump=false
