@@ -816,6 +816,7 @@ func _card(r,label,col,number):
  _txt(label,r.position.x+48,r.position.y+201,16,Color("#f5f8ff"))
 
 func _draw_adventure():
+ _draw_forest_backdrop()
  _draw_water_floor()
  draw_rect(Rect2(14,12,590,42),Color(0.025,0.07,0.12,0.78),true,9)
  draw_rect(Rect2(18,16,582,34),Color("#28516a"),false,2,true)
@@ -864,6 +865,26 @@ func _draw_ultimate_effect():
   draw_line(start,finish,Color(0.45,0.9,1.0,0.8*alpha),3.0)
  if ultimate_hit_flash>0.0:
   draw_circle(player-Vector2(0,65),75.0*(1.0-ultimate_hit_flash/0.42),Color(0.35,0.85,1.0,0.12))
+func _draw_forest_backdrop():
+ # Lapisan hutan bambu dengan kabut dan siluet pepohonan.
+ draw_rect(Rect2(0,0,W,390),Color("#14283a"))
+ draw_rect(Rect2(0,250,W,140),Color("#1c4050"))
+ for layer in range(2):
+  var base=285.0+layer*52.0
+  var shift=fposmod(water_time*(5.0+layer*4.0),170.0)
+  for i in range(8):
+   var x=i*145.0-shift+(layer*37)
+   var h=105.0+float((i*37+layer*19)%75)
+   var trunk=Color("#173d37") if layer==0 else Color("#245044")
+   draw_rect(Rect2(x+27,base-h,13,h),trunk)
+   draw_circle(Vector2(x+33,base-h),34.0,Color("#245c45") if layer==0 else Color("#34734e"))
+   draw_circle(Vector2(x+10,base-h+22),25.0,Color("#1d4b3f") if layer==0 else Color("#2b6248"))
+   draw_circle(Vector2(x+57,base-h+18),27.0,Color("#1d4b3f") if layer==0 else Color("#2b6248"))
+ # Kabut tipis di kejauhan.
+ for i in range(5):
+  var fx=fposmod(i*225.0+water_time*9.0,W)
+  draw_circle(Vector2(fx,270.0+(i%2)*42.0),38.0,Color(0.55,0.82,0.82,0.045))
+
 func _draw_water_floor():
  # Lantai air dangkal bergaya pixel-art dengan pantulan dan riak bergerak.
  draw_rect(Rect2(0,390,W,150),Color("#082f49"))
@@ -1084,6 +1105,16 @@ func _draw_football():
  draw_circle(Vector2(480,270),5,Color("#d8f3dc"))
  draw_rect(Rect2(55,175,95,190),Color("#d8f3dc"),false,3.0)
  draw_rect(Rect2(810,175,95,190),Color("#d8f3dc"),false,3.0)
+ # Detail jaring gawang.
+ for gy in range(5):
+  var yy=180.0+gy*43.0
+  draw_line(Vector2(58,yy),Vector2(147,yy),Color(0.82,0.96,0.87,0.35),1.0)
+  draw_line(Vector2(813,yy),Vector2(902,yy),Color(0.82,0.96,0.87,0.35),1.0)
+ for gx in range(5):
+  var lx=58.0+gx*22.0
+  var rx=813.0+gx*22.0
+  draw_line(Vector2(lx,178),Vector2(lx,362),Color(0.82,0.96,0.87,0.28),1.0)
+  draw_line(Vector2(rx,178),Vector2(rx,362),Color(0.82,0.96,0.87,0.28),1.0)
  draw_rect(Rect2(25,225,30,90),Color("#f1faee"),false,4.0)
  draw_rect(Rect2(905,225,30,90),Color("#f1faee"),false,4.0)
  draw_rect(Rect2(345,12,270,40),Color("#081c2b"),true,10)
