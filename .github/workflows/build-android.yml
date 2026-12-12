@@ -156,3 +156,5 @@ jobs:
 # Rebuild with Snake screen-edge wraparound behavior.
 
 # Rebuild with replay and lobby options on game-over screens.
+
+# Final layout adjustment for replay and lobby buttons.
