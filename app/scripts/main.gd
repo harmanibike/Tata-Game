@@ -30,6 +30,7 @@ var autosave_timer=0.0
 var menu_selected_game=0
 var menu_swipe_start=Vector2.ZERO
 var menu_swipe_active=false
+var exit_confirm_visible=false
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -653,6 +654,8 @@ func _draw():
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
+ if exit_confirm_visible:
+  _draw_exit_confirm()
 
 func _draw_game_exit_button():
  draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
@@ -670,8 +673,29 @@ func _draw_pause_overlay():
  draw_rect(Rect2(330,320,300,55),Color("#8b4654"),true,10)
  _txt("SIMPAN & KE MENU",365,355,18,Color.WHITE)
 
+func _draw_exit_confirm():
+ draw_rect(Rect2(0,0,W,H),Color(0.005,0.012,0.025,0.72))
+ draw_rect(Rect2(285,165,390,210),Color("#1b2d48"),true,18)
+ draw_rect(Rect2(292,172,376,196),Color("#55718e"),false,2,true)
+ _txt("KELUAR DARI APLIKASI?",330,215,23,Color("#ffe66d"))
+ _txt("Progres permainan akan disimpan.",337,247,15,Color("#d5e4f4"))
+ draw_rect(Rect2(320,285,145,55),Color("#287b63"),true,10)
+ _txt("YA, KELUAR",337,319,17,Color.WHITE)
+ draw_rect(Rect2(495,285,145,55),Color("#416887"),true,10)
+ _txt("TIDAK",539,319,17,Color.WHITE)
+
+func _exit_confirm_click(p):
+ if p.x>=310 and p.x<=475 and p.y>=275 and p.y<=350:
+  _save_game()
+  get_tree().quit()
+ elif p.x>=485 and p.x<=655 and p.y>=275 and p.y<=350:
+  exit_confirm_visible=false
+  queue_redraw()
+
 func _pause_menu_click(p):
- if p.x>=310 and p.x<=650 and p.y>=235 and p.y<=305:
+ if exit_confirm_visible:
+  _exit_confirm_click(p)
+ elif p.x>=310 and p.x<=650 and p.y>=235 and p.y<=305:
   _save_game()
   game_paused=false
  elif p.x>=310 and p.x<=650 and p.y>=315 and p.y<=385:
@@ -680,14 +704,23 @@ func _pause_menu_click(p):
   mode="menu"
 
 func _handle_back_request():
+ if exit_confirm_visible:
+  exit_confirm_visible=false
+  queue_redraw()
+  return
  if mode in ["adventure","snake","breaker","football","moto","chess"]:
-  game_paused=not game_paused
-  if game_paused: _save_game()
+  if not game_paused:
+   game_paused=true
+   _save_game()
+  exit_confirm_visible=true
  elif mode=="chess_select":
   mode="menu"
+  exit_confirm_visible=true
  elif mode=="shop":
   mode=shop_return_mode
- # Tombol Back Android tidak pernah menutup aplikasi.
+ else:
+  exit_confirm_visible=true
+ queue_redraw()
 
 func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -1540,6 +1573,12 @@ func _input(e):
  if e is InputEventScreenTouch:
   var p=_to_game_pos(e.position)
   if e.pressed:
+   if exit_confirm_visible:
+    _exit_confirm_click(p)
+    return
+   if exit_confirm_visible:
+    _exit_confirm_click(p)
+    return
    if game_paused:
     _pause_menu_click(p)
     return
