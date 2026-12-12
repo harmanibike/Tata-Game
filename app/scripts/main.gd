@@ -1610,7 +1610,7 @@ func _draw_race():
  _txt("POSISI",32,44,15,Color("#c8f05c"))
  _txt("%02d"%race_position,32,91,42,Color.WHITE)
  _txt("OF 21",105,88,17,Color("#e5edf5"))
- _txt("DISALIP: %d"%race_overtakes,175,88,12,Color("#9edfff"))
+ _txt("LAWAN DILEWATI: %d"%race_overtakes,175,88,12,Color("#9edfff"))
  draw_rect(Rect2(18,115,290,38),Color("#071522",0.84),true,6)
  _txt("LAP  %d  OF  3"%race_lap,34,142,20,Color("#d8ed62"))
  # Mini map sirkuit bagian atas tengah.
