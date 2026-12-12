@@ -1125,21 +1125,24 @@ func _race(dt):
  var steer=analog_axis.x
  if Input.is_action_pressed("ui_left"): steer=-1.0
  elif Input.is_action_pressed("ui_right"): steer=1.0
- race_x=clampf(race_x+steer*350.0*dt,250.0,710.0)
- race_speed=move_toward(race_speed,260.0,35.0*dt)
+ race_speed=move_toward(race_speed,315.0,52.0*dt)
+ race_x=clampf(race_x+steer*(250.0+race_speed*0.48)*dt,210.0,750.0)
  race_distance+=race_speed*dt
  score=int(race_distance/10.0)
  race_spawn-=dt
  if race_spawn<=0.0:
-  race_spawn=1.0
-  race_rivals.append({"x":randf_range(320.0,640.0),"y":-60.0})
+  race_spawn=randf_range(0.8,1.35)
+  race_rivals.append({"x":randf_range(-0.72,0.72),"y":-45.0,"speed":randf_range(175.0,285.0),"color":randi_range(0,2)})
  for i in range(race_rivals.size()-1,-1,-1):
   var rival=race_rivals[i]
-  rival.y+=(race_speed+100.0)*dt
-  if absf(rival.y-410.0)<40.0 and absf(rival.x-race_x)<40.0:
-   race_speed=maxf(100.0,race_speed-100.0)
+  rival.y+=(race_speed+float(rival.get("speed",220.0))*0.42)*dt
+  var curve=sin((race_distance+rival.y*2.2)/680.0)*58.0
+  var rival_screen_x=480.0+curve+float(rival.x)*lerpf(30.0,205.0,clampf(rival.y/540.0,0.0,1.0))
+  if rival.y>330.0 and rival.y<505.0 and absf(rival_screen_x-race_x)<52.0:
+   race_speed=maxf(95.0,race_speed-125.0)
+   race_x=clampf(race_x+signf(race_x-rival_screen_x)*34.0,210.0,750.0)
    race_rivals.remove_at(i)
-  elif rival.y>570.0:
+  elif rival.y>590.0:
    race_rivals.remove_at(i)
  race_lap=clampi(int(race_distance/1200.0)+1,1,3)
  if race_distance>=3600.0:
@@ -1150,26 +1153,75 @@ func _race(dt):
   _save_game()
 
 func _draw_race():
- draw_rect(Rect2(0,0,W,H),Color("#17452f"))
- var center=480.0+sin(race_distance/520.0)*45.0
- draw_polygon(PackedVector2Array([Vector2(center-115,0),Vector2(center+115,0),Vector2(center+260,540),Vector2(center-260,540)]),PackedColorArray([Color("#353d49")]))
- draw_line(Vector2(center-115,0),Vector2(center-260,540),Color("#f1eddb"),7)
- draw_line(Vector2(center+115,0),Vector2(center+260,540),Color("#f1eddb"),7)
- for i in range(9):
-  var y=fposmod(i*82.0+race_distance*1.5,650.0)-50.0
-  draw_rect(Rect2(center-3,y,6,34),Color("#f4f0df"))
+ draw_rect(Rect2(0,0,W,H),Color("#172c35"))
+ draw_rect(Rect2(0,245,W,295),Color("#315b3d"))
+ for i in range(8):
+  var y=fposmod(i*88.0+race_distance*1.65,650.0)-65.0
+  var scale=clampf((y+65.0)/545.0,0.08,1.0)
+  draw_rect(Rect2(25.0,y,lerpf(5.0,22.0,scale),lerpf(18.0,62.0,scale)),Color("#47794b"))
+  draw_rect(Rect2(920.0,y,lerpf(5.0,22.0,scale),lerpf(18.0,62.0,scale)),Color("#47794b"))
+ var road_top=135.0
+ var road_bottom=500.0
+ var center_top=480.0+sin((race_distance+road_top*2.0)/680.0)*58.0
+ var center_bottom=480.0+sin((race_distance+road_bottom*2.0)/680.0)*58.0
+ var top_width=105.0
+ var bottom_width=390.0
+ draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width,road_top),Vector2(center_top+top_width,road_top),Vector2(center_bottom+bottom_width,road_bottom),Vector2(center_bottom-bottom_width,road_bottom)]),Color("#343b45"))
+ for side in [-1.0,1.0]:
+  var p1=Vector2(center_top+side*top_width,road_top)
+  var p2=Vector2(center_bottom+side*bottom_width,road_bottom)
+  draw_line(p1,p2,Color("#f2f0df"),5.0)
+  draw_line(p1+Vector2(side*7.0,0),p2+Vector2(side*17.0,0),Color("#d84d4d"),9.0)
+ for lane in [-0.34,0.34]:
+  for i in range(9):
+   var y=fposmod(i*72.0+race_distance*2.1,520.0)+115.0
+   var t=clampf((y-road_top)/(road_bottom-road_top),0.0,1.0)
+   var curve=480.0+sin((race_distance+y*2.0)/680.0)*58.0
+   var xx=curve+lane*lerpf(top_width,bottom_width,t)
+   draw_rect(Rect2(xx-2.0,y,4.0,lerpf(5.0,34.0,t)),Color(0.88,0.9,0.88,0.8))
+ for i in range(7):
+  var y=fposmod(i*105.0+race_distance*1.25,620.0)-35.0
+  var t=clampf((y+35.0)/585.0,0.0,1.0)
+  var size=lerpf(8.0,34.0,t)
+  var cx=480.0+sin((race_distance+y*2.0)/680.0)*58.0
+  draw_circle(Vector2(cx-lerpf(150.0,455.0,t),y),size,Color("#397b52"))
+  draw_circle(Vector2(cx+lerpf(150.0,455.0,t),y),size,Color("#397b52"))
  for rival in race_rivals:
-  draw_circle(Vector2(rival.x,rival.y+12),15,Color("#10151d"))
-  draw_rect(Rect2(rival.x-14,rival.y-8,28,27),Color("#e34e43"),true,5)
-  draw_circle(Vector2(rival.x,rival.y-17),9,Color("#e8edf4"))
- draw_circle(Vector2(race_x,446),16,Color("#10151d"))
- draw_polygon(PackedVector2Array([Vector2(race_x-18,432),Vector2(race_x-13,396),Vector2(race_x,378),Vector2(race_x+13,396),Vector2(race_x+18,432)]),PackedColorArray([Color("#168ed0")]))
- draw_rect(Rect2(race_x-10,398,20,18),Color("#eaf5ff"),true,4)
- draw_circle(Vector2(race_x,389),11,Color("#f0c85c"))
- draw_rect(Rect2(18,15,350,58),Color(0.02,0.06,0.1,0.88),true,9)
+  var y=float(rival.y)
+  if y<95.0: continue
+  var t=clampf((y-road_top)/(road_bottom-road_top),0.08,1.0)
+  var curve=480.0+sin((race_distance+y*2.0)/680.0)*58.0
+  var rx=curve+float(rival.x)*lerpf(top_width*0.7,bottom_width*0.78,t)
+  var rw=lerpf(9.0,27.0,t)
+  var rh=lerpf(22.0,64.0,t)
+  var body=Color("#e34e43") if int(rival.get("color",0))==0 else (Color("#f0c64e") if int(rival.get("color",0))==1 else Color("#a65be0"))
+  draw_circle(Vector2(rx,y+rh*0.35),rw*0.55,Color("#11151b"))
+  draw_circle(Vector2(rx,y-rh*0.22),rw*0.36,Color("#11151b"))
+  draw_colored_polygon(PackedVector2Array([Vector2(rx-rw*0.5,y),Vector2(rx-rw*0.35,y-rh*0.35),Vector2(rx+rw*0.35,y-rh*0.35),Vector2(rx+rw*0.5,y)]),body)
+  draw_circle(Vector2(rx,y-rh*0.47),rw*0.28,Color("#f3d7b4"))
+  draw_line(Vector2(rx-rw*0.8,y+rh*0.1),Vector2(rx+rw*0.8,y+rh*0.1),Color("#dce8ef"),maxf(1.0,rw*0.12))
+ # Pembalap dan motor dilihat dari belakang.
+ var bike_x=race_x
+ draw_circle(Vector2(bike_x,485),25.0,Color("#080c12"))
+ draw_rect(Rect2(bike_x-7.0,451.0,14.0,47.0),Color("#d9e2eb"),true,6)
+ draw_colored_polygon(PackedVector2Array([Vector2(bike_x-44,460),Vector2(bike_x-34,423),Vector2(bike_x-19,405),Vector2(bike_x+19,405),Vector2(bike_x+34,423),Vector2(bike_x+44,460),Vector2(bike_x+25,478),Vector2(bike_x-25,478)]),Color("#087eb7"))
+ draw_colored_polygon(PackedVector2Array([Vector2(bike_x-20,428),Vector2(bike_x-13,398),Vector2(bike_x+13,398),Vector2(bike_x+20,428)]),Color("#bceeff"))
+ draw_rect(Rect2(bike_x-28,443,56,12),Color("#f1f5f9"),true,4)
+ draw_line(Vector2(bike_x-33,431),Vector2(bike_x-54,420),Color("#151d28"),7.0)
+ draw_line(Vector2(bike_x+33,431),Vector2(bike_x+54,420),Color("#151d28"),7.0)
+ draw_circle(Vector2(bike_x,397),20.0,Color("#111925"))
+ draw_arc(Vector2(bike_x,397),19.0,PI,TAU,24,Color("#39d7f0"),5.0)
+ draw_rect(Rect2(bike_x-13,392,26,8),Color("#9cecff"),true,3)
+ for i in range(8):
+  var wx=fposmod(i*137.0+race_distance*3.0,W)
+  draw_line(Vector2(wx,330.0+i*19.0),Vector2(wx-8.0,365.0+i*19.0),Color(0.8,0.9,1.0,0.16),2.0)
+ draw_rect(Rect2(18,14,410,67),Color(0.02,0.06,0.1,0.88),true,10)
  _txt("TATA MOTO GRAND PRIX",34,40,20,Color("#ffe17a"))
- _txt("LAP %d/3   SPEED %d KM/H"%[race_lap,int(race_speed)],34,62,15,Color.WHITE)
- _txt("GESER KIRI / KANAN UNTUK BELOK",310,520,14,Color("#e5edf5"))
+ _txt("LAP %d/3   SPEED %d KM/H"%[race_lap,int(race_speed)],34,65,16,Color.WHITE)
+ draw_rect(Rect2(790,18,150,43),Color("#10243a"),true,8)
+ _txt("POSISI %d"%[maxi(1,4-race_rivals.size())],808,46,16,Color("#9fe7ff"))
+ draw_rect(Rect2(355,505,250,27),Color(0.02,0.06,0.1,0.72),true,8)
+ _txt("GESER KIRI / KANAN UNTUK BELOK",369,524,12,Color("#e5edf5"))
 
 func _draw_adventure():
  _draw_forest_backdrop()
