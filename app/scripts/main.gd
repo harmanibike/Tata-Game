@@ -65,6 +65,8 @@ var race_last_lap_time=0.0
 var race_lap=1
 var race_rivals=[]
 var race_spawn=0.0
+var race_position=21
+var race_overtakes=0
 var race_gas=false
 var race_brake=false
 var race_gas_touch=-1
@@ -1554,6 +1556,14 @@ func _draw_race():
  var bottom_width=505.0
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width-32,road_top),Vector2(center_top+top_width+32,road_top),Vector2(center_bottom+bottom_width+32,road_bottom),Vector2(center_bottom-bottom_width-32,road_bottom)]),Color("#d7d9d5"))
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width,road_top),Vector2(center_top+top_width,road_top),Vector2(center_bottom+bottom_width,road_bottom),Vector2(center_bottom-bottom_width,road_bottom)]),Color("#45484d"))
+ # Efek garis kecepatan di sisi lintasan saat motor melaju kencang.
+ if race_speed>245.0:
+  var streak_alpha=clampf((race_speed-245.0)/130.0,0.0,0.65)
+  for streak in range(9):
+   var sy=fposmod(float(streak)*67.0+race_distance*3.8,430.0)+120.0
+   var sx=35.0+float((streak*73)%180)
+   draw_line(Vector2(sx,sy),Vector2(sx-8.0,sy+24.0),Color(0.85,0.94,1.0,streak_alpha),2.0)
+   draw_line(Vector2(925.0-sx*0.35,sy+12.0),Vector2(920.0-sx*0.35,sy+38.0),Color(0.85,0.94,1.0,streak_alpha),2.0)
  # Garis tepi merah-putih dan marka lintasan bergerak.
  for side in [-1.0,1.0]:
   var p1=Vector2(center_top+side*top_width,road_top)
@@ -1598,8 +1608,9 @@ func _draw_race():
  # HUD posisi dan lap kiri atas.
  draw_rect(Rect2(18,18,290,90),Color("#071522",0.84),true,7)
  _txt("POSISI",32,44,15,Color("#c8f05c"))
- _txt("%02d"%clampi(6-int(race_distance/900.0),1,21),32,91,42,Color.WHITE)
+ _txt("%02d"%race_position,32,91,42,Color.WHITE)
  _txt("OF 21",105,88,17,Color("#e5edf5"))
+ _txt("DISALIP: %d"%race_overtakes,175,88,12,Color("#9edfff"))
  draw_rect(Rect2(18,115,290,38),Color("#071522",0.84),true,6)
  _txt("LAP  %d  OF  3"%race_lap,34,142,20,Color("#d8ed62"))
  # Mini map sirkuit bagian atas tengah.
@@ -2850,6 +2861,8 @@ func _start(which):
   race_lap=1
   race_rivals.clear()
   race_spawn=0.4
+  race_position=21
+  race_overtakes=0
  left=false
  right=false
  jump=false
