@@ -759,7 +759,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football","moto"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto","chess"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -782,7 +782,7 @@ func _menu():
  _txt("SHOP",830,82,18,Color("#ffe66d"))
  draw_line(Vector2(48,126),Vector2(912,126),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
- _txt("GAME LIBRARY     04 TITLES",720,164,13,Color("#8ba8c4"))
+ _txt("GAME LIBRARY     06 TITLES",720,164,13,Color("#8ba8c4"))
  # Empat cover game dengan gaya menu konsol genggam.
  _card(Rect2(40,190,136,230),"ADVENTURE",Color("#23634f"),1)
  _card(Rect2(186,190,136,230),"SNAKE",Color("#315b3d"),2)
@@ -953,6 +953,28 @@ func _chess_pseudo(board,side):
       if target!=".": break
  return moves
 
+func _chess_attacks_square(board,from,target,piece):
+ var dx=target.x-from.x
+ var dy=target.y-from.y
+ var kind=piece.to_lower()
+ var side=_chess_side(piece)
+ if kind=="p":
+  return abs(dx)==1 and dy==(-1 if side=="w" else 1)
+ if kind=="n":
+  return abs(dx)*abs(dy)==2
+ if kind=="k":
+  return maxi(abs(dx),abs(dy))==1
+ if kind=="b" and abs(dx)!=abs(dy): return false
+ if kind=="r" and dx!=0 and dy!=0: return false
+ if kind=="q" and dx!=0 and dy!=0 and abs(dx)!=abs(dy): return false
+ if kind not in ["b","r","q"]: return false
+ var step=Vector2i(signi(dx),signi(dy))
+ var cur=from+step
+ while cur!=target:
+  if board[cur.y][cur.x]!=".": return false
+  cur+=step
+ return true
+
 func _chess_in_check(board,side):
  var king="K" if side=="w" else "k"
  var pos=Vector2i(-1,-1)
@@ -961,8 +983,11 @@ func _chess_in_check(board,side):
    if board[y][x]==king: pos=Vector2i(x,y)
  if pos.x<0: return true
  var enemy="b" if side=="w" else "w"
- for move in _chess_pseudo(board,enemy):
-  if move["to"]==pos: return true
+ for y in range(8):
+  for x in range(8):
+   var piece=board[y][x]
+   if _chess_side(piece)==enemy and _chess_attacks_square(board,Vector2i(x,y),pos,piece):
+    return true
  return false
 
 func _chess_legal(board,side):
@@ -1599,14 +1624,14 @@ func _input(e):
      else: mode="chess_select"
    elif mode=="chess_select":
     if p.y>180 and p.y<390:
-     chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
+     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
     if chess_game_over: mode="menu"
     else: _chess_click(p)
    elif mode=="chess_select":
     if p.y>180 and p.y<390:
-     chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
+     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
     if chess_game_over: mode="menu"
