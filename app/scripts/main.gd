@@ -1629,7 +1629,7 @@ func _input(e):
       mode="chess_select"
      else:
       _start_selected_game()
-    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660:
+    elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
    elif mode=="chess_select":
     if p.y>=420 and p.y<=495 and p.x>=300 and p.x<=660:
@@ -1651,7 +1651,7 @@ func _input(e):
       mode="chess_select"
      else:
       _start_selected_game()
-    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660:
+    elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
    elif mode=="shop":
     _shop_click(p)
