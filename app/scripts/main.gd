@@ -58,6 +58,9 @@ var football_facing=Vector2.RIGHT
 var race_x=480.0
 var race_speed=210.0
 var race_distance=0.0
+var race_elapsed=0.0
+var race_lap_elapsed=0.0
+var race_last_lap_time=0.0
 var race_lap=1
 var race_rivals=[]
 var race_spawn=0.0
@@ -1478,7 +1481,13 @@ func _race(dt):
  else:
   race_speed=move_toward(race_speed,145.0,22.0*dt)
  race_x=clampf(race_x+steer*(250.0+race_speed*0.48)*dt,210.0,750.0)
+ var previous_laps=int(race_distance/1200.0)
  race_distance+=race_speed*dt
+ race_elapsed+=dt
+ race_lap_elapsed+=dt
+ if int(race_distance/1200.0)>previous_laps:
+  race_last_lap_time=race_lap_elapsed
+  race_lap_elapsed=0.0
  score=int(race_distance/10.0)
  race_spawn-=dt
  if race_spawn<=0.0:
@@ -1589,7 +1598,7 @@ func _draw_race():
  _txt("%02d"%clampi(6-int(race_distance/900.0),1,21),32,91,42,Color.WHITE)
  _txt("OF 21",105,88,17,Color("#e5edf5"))
  draw_rect(Rect2(18,115,290,38),Color("#071522",0.84),true,6)
- _txt("LAP  %d  OF  2"%clampi(int(race_distance/1800.0)+1,1,2),34,142,20,Color("#d8ed62"))
+ _txt("LAP  %d  OF  3"%race_lap,34,142,20,Color("#d8ed62"))
  # Mini map sirkuit bagian atas tengah.
  draw_rect(Rect2(350,18,270,104),Color("#071522",0.76),true,10)
  var track=PackedVector2Array([Vector2(375,75),Vector2(385,45),Vector2(450,38),Vector2(485,53),Vector2(545,40),Vector2(592,55),Vector2(575,83),Vector2(520,88),Vector2(490,105),Vector2(430,91),Vector2(390,98),Vector2(375,75)])
@@ -1599,9 +1608,9 @@ func _draw_race():
  # Waktu sirkuit.
  draw_rect(Rect2(710,18,232,110),Color("#071522",0.84),true,8)
  _txt("TOTAL TIME",725,42,13,Color("#d7e3ef"))
- var elapsed=int(race_distance/maxf(1.0,race_speed))
- _txt("%02d:%02d:%03d"%[elapsed/60,elapsed%60,int(fposmod(race_distance,1000.0))],725,76,22,Color("#e8f05c"))
- _txt("LAP TIME",725,105,13,Color("#d7e3ef"))
+ var elapsed=int(race_elapsed)
+ _txt("%02d:%02d.%02d"%[elapsed/60,elapsed%60,int(fposmod(race_elapsed,1.0)*100)],725,76,22,Color("#e8f05c"))
+ _txt("LAP %02d:%02d.%02d"%[int(race_lap_elapsed)/60,int(race_lap_elapsed)%60,int(fposmod(race_lap_elapsed,1.0)*100)],725,105,13,Color("#d7e3ef"))
  # Speedometer analog di kanan bawah.
  draw_circle(Vector2(825,430),104,Color("#080d13",0.88))
  draw_arc(Vector2(825,430),100,PI*0.82,PI*2.18,64,Color("#d4dce4"),4)
@@ -2832,6 +2841,9 @@ func _start(which):
   race_x=480.0
   race_speed=145.0
   race_distance=0.0
+  race_elapsed=0.0
+  race_lap_elapsed=0.0
+  race_last_lap_time=0.0
   race_lap=1
   race_rivals.clear()
   race_spawn=0.4
