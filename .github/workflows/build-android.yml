@@ -1,5 +1,5 @@
 name: Build Tata Retro Android
-# Include Moto Race game mode in the Android package.
+# Include Moto Race game mode and updated touch steering in the Android package.
 # Visual pass: bamboo forest depth and football goal net rendering.
 # Rebuild for visual polish and gameplay presentation updates.
 # Rebuild APK when the Android app or its build workflow changes. Touch-input regression guard.
