@@ -817,8 +817,14 @@ func _card(r,label,col,number):
 
 func _draw_adventure():
  _draw_water_floor()
- _txt("ADVENTURE %02d/30  %s  HP:%d"%[adventure_level,adventure_zone,adventure_lives],24,38,19,Color("#ffe66d"))
- _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],650,38,17,Color("#9fe7ff"))
+ draw_rect(Rect2(14,12,590,42),Color(0.025,0.07,0.12,0.78),true,9)
+ draw_rect(Rect2(18,16,582,34),Color("#28516a"),false,2,true)
+ _txt("ADVENTURE  %02d / 30"%adventure_level,28,39,18,Color("#ffe66d"))
+ _txt(adventure_zone,255,39,14,Color("#b9eaff"))
+ draw_rect(Rect2(640,12,304,42),Color(0.025,0.07,0.12,0.78),true,9)
+ _txt("♥ %d"%adventure_lives,655,39,18,Color("#ff7b89"))
+ _txt("● %d"%coins_wallet,720,39,16,Color("#ffd45c"))
+ _txt("◆ %d"%diamonds_wallet,830,39,16,Color("#79eaff"))
  draw_rect(Rect2(842,52,94,34),Color("#324d70"),true,7)
  _txt("SHOP",863,75,16,Color.WHITE)
  for i in range(platforms.size()):
@@ -1065,7 +1071,10 @@ func _football_reset():
  football_enemy=Vector2(720,270)
 
 func _draw_football():
- # Lapangan hijau pixel-art dan garis pertandingan.
+ # Stadium frame, striped pitch and detailed match HUD.
+ draw_rect(Rect2(0,0,W,H),Color("#071522"))
+ draw_rect(Rect2(35,52,890,438),Color("#26394a"),true,14)
+ draw_rect(Rect2(45,60,870,420),Color("#0c5a39"),true,8)
  draw_rect(Rect2(55,65,850,410),Color("#167044"))
  for i in range(10):
   if i%2==0: draw_rect(Rect2(55+i*85,65,85,410),Color(0.08,0.48,0.25,0.28))
@@ -1077,12 +1086,23 @@ func _draw_football():
  draw_rect(Rect2(810,175,95,190),Color("#d8f3dc"),false,3.0)
  draw_rect(Rect2(25,225,30,90),Color("#f1faee"),false,4.0)
  draw_rect(Rect2(905,225,30,90),Color("#f1faee"),false,4.0)
- _txt("TATA FC   %d - %d   %02d:%02d"%[football_score.x,football_score.y,int(football_time)/60,int(football_time)%60],330,42,23,Color("#ffe66d"))
- # Pemain biru dan lawan merah.
- draw_circle(football_enemy,18,Color("#e63946"))
- draw_rect(Rect2(football_enemy.x-12,football_enemy.y-6,24,15),Color("#f1faee"))
- draw_circle(football_player,19,Color("#168aad"))
- draw_rect(Rect2(football_player.x-12,football_player.y-7,24,16),Color("#caf0f8"))
+ draw_rect(Rect2(345,12,270,40),Color("#081c2b"),true,10)
+ _txt("TATA FC   %d - %d"%[football_score.x,football_score.y],390,34,23,Color("#ffe66d"))
+ _txt("%02d:%02d"%[int(football_time)/60,int(football_time)%60],450,51,13,Color("#d7f6ff"))
+ # Players with shadows, kits and direction details.
+ draw_circle(football_enemy+Vector2(0,7),21,Color(0,0,0,0.22))
+ draw_circle(football_enemy,19,Color("#e63946"))
+ draw_rect(Rect2(football_enemy.x-12,football_enemy.y-8,24,17),Color("#f1faee"),true,4)
+ draw_line(football_enemy+Vector2(-9,12),football_enemy+Vector2(-13,20),Color("#18202b"),5)
+ draw_line(football_enemy+Vector2(9,12),football_enemy+Vector2(13,20),Color("#18202b"),5)
+ draw_circle(football_enemy+Vector2(0,-4),5,Color("#ffe0bd"))
+ draw_circle(football_player+Vector2(0,7),22,Color(0,0,0,0.24))
+ draw_circle(football_player,20,Color("#168aad"))
+ draw_rect(Rect2(football_player.x-13,football_player.y-9,26,19),Color("#caf0f8"),true,4)
+ draw_line(football_player+Vector2(-9,13),football_player+Vector2(-13,21),Color("#101827"),5)
+ draw_line(football_player+Vector2(9,13),football_player+Vector2(13,21),Color("#101827"),5)
+ draw_circle(football_player+Vector2(0,-5),5,Color("#f4d1b2"))
+ draw_circle(football_ball+Vector2(0,3),12,Color(0,0,0,0.25))
  draw_circle(football_ball,10,Color("#ffffff"))
  draw_circle(football_ball,3,Color("#202020"))
  # Kontrol sentuh sisi kanan.
@@ -1094,19 +1114,55 @@ func _draw_football():
  draw_circle(Vector2(125,430)+analog_axis*43.0,30,Color(0.65,0.85,1.0,0.5))
 
 func _draw_snake():
- _txt("SNAKE CLASSIC   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
+ draw_rect(Rect2(0,0,W,H),Color("#071522"))
+ draw_rect(Rect2(68,57,824,440),Color("#152d3b"),true,16)
+ draw_rect(Rect2(78,67,804,420),Color("#0b1c28"),true,12)
+ draw_rect(Rect2(90,75,780,416),Color("#102b31"),true,5)
+ draw_rect(Rect2(90,75,780,416),Color("#63d89a"),false,3,true)
+ draw_rect(Rect2(24,12,360,42),Color("#102b3a"),true,9)
+ _txt("SNAKE CLASSIC",40,39,20,Color("#8dffc0"))
+ draw_rect(Rect2(740,12,196,42),Color("#102b3a"),true,9)
+ _txt("SCORE  %05d"%score,765,39,19,Color("#ffe66d"))
  for x in range(30):
-  for y in range(16): draw_rect(Rect2(90+x*26,75+y*26,24,24),Color("#1b2945"),false)
- for s in snake: draw_rect(Rect2(90+s.x*26,75+s.y*26,23,23),Color("#80ed99"))
- draw_rect(Rect2(90+food.x*26,75+food.y*26,23,23),Color("#ff595e"))
- _txt("Geser layar ke arah yang diinginkan untuk belok",285,515,18,Color("#8be9fd"))
+  for y in range(16):
+   if (x+y)%2==0:
+    draw_rect(Rect2(90+x*26,75+y*26,24,24),Color(0.12,0.30,0.32,0.24))
+ for i in range(snake.size()-1,-1,-1):
+  var cell=snake[i]
+  var r=Rect2(90+cell.x*26,75+cell.y*26,23,23)
+  draw_rect(Rect2(r.position+Vector2(2,3),r.size),Color(0,0,0,0.25),true,5)
+  draw_rect(r,Color("#36a86d") if i>0 else Color("#8dffc0"),true,5)
+  draw_rect(Rect2(r.position+Vector2(4,4),Vector2(6,6)),Color("#d8ffe9"),true,2)
+ var fx=90+food.x*26+11.5
+ var fy=75+food.y*26+11.5
+ draw_circle(Vector2(fx,fy+3),12,Color(0,0,0,0.25))
+ draw_circle(Vector2(fx,fy),10,Color("#ff536b"))
+ draw_circle(Vector2(fx-3,fy-3),3,Color("#ffd5a5"))
+ draw_line(Vector2(fx,fy-10),Vector2(fx+4,fy-15),Color("#9dff8d"),3)
+ _txt("GESER LAYAR UNTUK MENGARAHKAN ULAR",270,520,15,Color("#9edfcf"))
 
 func _draw_breaker():
- _txt("BRICK BREAKER   SCORE: %d"%score,24,38,22,Color("#ffe66d"))
- for b in bricks: draw_rect(b,Color("#ff595e"))
+ draw_rect(Rect2(0,0,W,H),Color("#090f24"))
+ for i in range(18):
+  var xx=fposmod(i*83.0+animation_time*8.0,W)
+  draw_circle(Vector2(xx,80.0+fposmod(i*47.0,330.0)),2.0,Color(0.35,0.62,0.95,0.24))
+ draw_rect(Rect2(18,12,360,42),Color("#1b2344"),true,9)
+ _txt("BRICK BREAKER",34,39,20,Color("#c9b4ff"))
+ draw_rect(Rect2(760,12,176,42),Color("#1b2344"),true,9)
+ _txt("SCORE  %05d"%score,782,39,18,Color("#ffe66d"))
+ var row_colors=[Color("#ff647c"),Color("#ffb45c"),Color("#ffe36e"),Color("#72e0b0"),Color("#6acbff")]
+ for i in range(bricks.size()):
+  var b=bricks[i]
+  var col=row_colors[int(i/10)%row_colors.size()]
+  draw_rect(Rect2(b.position+Vector2(3,4),b.size),Color(0,0,0,0.25),true,5)
+  draw_rect(b,col,true,5)
+  draw_rect(Rect2(b.position.x+3,b.position.y+3,b.size.x-6,4),Color(1,1,1,0.36),true,2)
  var paddle_width=180.0 if owned_items.get("breaker_wide",false) else 130.0
- draw_rect(Rect2(paddle-paddle_width*0.5,465,paddle_width,15),Color("#8be9fd"),true,5)
+ draw_rect(Rect2(paddle-paddle_width*0.5,465,paddle_width,15),Color("#183c66"),true,8)
+ draw_rect(Rect2(paddle-paddle_width*0.5+5,466,paddle_width-10,5),Color("#8be9fd"),true,4)
+ draw_circle(ball+Vector2(0,3),12,Color(0,0,0,0.28))
  draw_circle(ball,9,Color("#ffe66d"))
+ draw_circle(ball-Vector2(3,3),3,Color("#fff9c4"))
  _controls(false)
 
 func _controls(can_jump):
