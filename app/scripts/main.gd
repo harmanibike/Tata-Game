@@ -56,6 +56,14 @@ var race_distance=0.0
 var race_lap=1
 var race_rivals=[]
 var race_spawn=0.0
+var chess_board=[]
+var chess_turn="w"
+var chess_selected=Vector2i(-1,-1)
+var chess_legal_moves=[]
+var chess_difficulty="Mudah"
+var chess_status="Giliran Anda"
+var chess_game_over=false
+var chess_ai_busy=false
 var coins_wallet=0
 var points_wallet=0
 var diamonds_wallet=0
@@ -688,6 +696,8 @@ func _draw():
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
  elif mode=="moto": _draw_race()
+ elif mode=="chess_select": _draw_chess_select()
+ elif mode=="chess": _draw_chess()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -771,11 +781,12 @@ func _menu():
  _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
  _txt("GAME LIBRARY     04 TITLES",720,164,13,Color("#8ba8c4"))
  # Empat cover game dengan gaya menu konsol genggam.
- _card(Rect2(43,190,164,230),"ADVENTURE",Color("#23634f"),1)
- _card(Rect2(217,190,164,230),"SNAKE",Color("#315b3d"),2)
- _card(Rect2(391,190,164,230),"BREAKER",Color("#55417e"),3)
- _card(Rect2(565,190,164,230),"FOOTBALL",Color("#17634e"),4)
- _card(Rect2(739,190,164,230),"MOTO RACE",Color("#8b3e32"),5)
+ _card(Rect2(40,190,136,230),"ADVENTURE",Color("#23634f"),1)
+ _card(Rect2(186,190,136,230),"SNAKE",Color("#315b3d"),2)
+ _card(Rect2(332,190,136,230),"BREAKER",Color("#55417e"),3)
+ _card(Rect2(478,190,136,230),"FOOTBALL",Color("#17634e"),4)
+ _card(Rect2(624,190,136,230),"MOTO RACE",Color("#8b3e32"),5)
+ _card(Rect2(770,190,136,230),"CHESS",Color("#66533a"),6)
  # Footer seperti petunjuk tombol pada konsol.
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
  if not resume_snapshot.is_empty():
@@ -797,8 +808,8 @@ func _menu():
  _txt("PULIHKAN",793,481,14,Color.WHITE)
 
 func _card(r,label,col,number):
- var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32")]
- var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4"),Color("#ffd36a")]
+ var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
+ var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4"),Color("#ffd36a"),Color("#f5d9a6")]
  # Bayangan dan bingkai cover.
  draw_rect(Rect2(r.position.x+4,r.position.y+6,r.size.x,r.size.y),Color("#080e19"),true,12)
  draw_rect(r,colors[number-1],true,12)
@@ -825,8 +836,18 @@ func _card(r,label,col,number):
   draw_arc(Vector2(r.position.x+82,r.position.y+105),23,0,TAU,24,Color("#e6fff1"),2)
   draw_circle(Vector2(r.position.x+60,r.position.y+104),10,Color("#58b9ff"))
   draw_circle(Vector2(r.position.x+104,r.position.y+104),10,Color("#ff6b75"))
+ elif number==5:
+  draw_circle(Vector2(r.position.x+35,r.position.y+145),11,Color("#10151d"))
+  draw_circle(Vector2(r.position.x+103,r.position.y+145),11,Color("#10151d"))
+  draw_line(Vector2(r.position.x+35,r.position.y+145),Vector2(r.position.x+103,r.position.y+145),Color("#ffd36a"),5)
+  draw_polygon(PackedVector2Array([Vector2(r.position.x+37,r.position.y+137),Vector2(r.position.x+52,r.position.y+93),Vector2(r.position.x+87,r.position.y+91),Vector2(r.position.x+104,r.position.y+137)]),PackedColorArray([Color("#e34e43")]))
+  draw_circle(Vector2(r.position.x+72,r.position.y+78),12,Color("#182238"))
  else:
-  draw_circle(Vector2(r.position.x+53,r.position.y+145),13,Color("#10151d"))
+  for rr in range(4):
+   for cc in range(4):
+    draw_rect(Rect2(r.position.x+30+cc*19,r.position.y+55+rr*19,19,19),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
+  draw_circle(Vector2(r.position.x+68,r.position.y+91),8,Color("#fff0d4"))
+  draw_rect(Rect2(r.position.x+61,r.position.y+96,14,28),Color("#fff0d4"),true,4)
   draw_circle(Vector2(r.position.x+126,r.position.y+145),13,Color("#10151d"))
   draw_line(Vector2(r.position.x+53,r.position.y+145),Vector2(r.position.x+126,r.position.y+145),Color("#ffd36a"),5)
   draw_polygon(PackedVector2Array([Vector2(r.position.x+55,r.position.y+137),Vector2(r.position.x+72,r.position.y+93),Vector2(r.position.x+111,r.position.y+91),Vector2(r.position.x+127,r.position.y+137)]),PackedColorArray([Color("#e34e43")]))
@@ -1345,11 +1366,24 @@ func _input(e):
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
-     if p.x<207: _start("adventure")
-     elif p.x<381: _start("snake")
-     elif p.x<555: _start("breaker")
-     elif p.x<739: _start("football")
-     else: _start("moto")
+     if p.x<180: _start("adventure")
+     elif p.x<326: _start("snake")
+     elif p.x<472: _start("breaker")
+     elif p.x<618: _start("football")
+     elif p.x<764: _start("moto")
+     else: mode="chess_select"
+   elif mode=="chess_select":
+    if p.y>180 and p.y<390:
+     chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
+     _start_chess()
+   elif mode=="chess":
+    _chess_click(p)
+   elif mode=="chess_select":
+    if p.y>180 and p.y<390:
+     chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
+     _start_chess()
+   elif mode=="chess":
+    _chess_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
@@ -1424,11 +1458,12 @@ func _input(e):
      shop_return_mode="menu"
      mode="shop"
     elif p.y>190 and p.y<410:
-     if p.x<207: _start("adventure")
-     elif p.x<381: _start("snake")
-     elif p.x<555: _start("breaker")
-     elif p.x<739: _start("football")
-     else: _start("moto")
+     if p.x<180: _start("adventure")
+     elif p.x<326: _start("snake")
+     elif p.x<472: _start("breaker")
+     elif p.x<618: _start("football")
+     elif p.x<764: _start("moto")
+     else: mode="chess_select"
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
