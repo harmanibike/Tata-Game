@@ -128,6 +128,8 @@ var wild_pickaxe=false
 var wild_ore=0
 var wild_cave_attack_timer=0.0
 var wild_particles=[]
+var wild_action_cooldown=0.0
+var wild_crop_count=0
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
