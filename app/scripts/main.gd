@@ -409,7 +409,7 @@ func _save_game():
  cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
- if mode in ["adventure","snake","breaker","football"]:
+ if mode in ["adventure","snake","breaker","football","moto"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
    resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time,"double_jump_used":adventure_double_jump_used,"invulnerable":adventure_invulnerable,"ultimate_cooldown":ultimate_cooldown,"attack_cooldown":attack_cooldown},true)
@@ -419,6 +419,8 @@ func _save_game():
    resume_snapshot.merge({"ball":ball,"ballv":ballv,"paddle":paddle,"bricks":bricks},true)
   elif mode=="football":
    resume_snapshot.merge({"football_player":football_player,"football_enemy":football_enemy,"football_ball":football_ball,"football_ballv":football_ballv,"football_score":football_score,"football_time":football_time},true)
+  elif mode=="moto":
+   resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
   elif mode=="moto":
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
@@ -702,7 +704,7 @@ func _draw():
   _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
   _txt("Tap layar untuk kembali ke menu",300,350,22,Color("#8be9fd"))
 
- if mode in ["adventure","snake","breaker","football"]:
+ if mode in ["adventure","snake","breaker","football","moto"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
