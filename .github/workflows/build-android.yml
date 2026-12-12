@@ -144,3 +144,5 @@ jobs:
           retention-days: 14
 
 # Rebuild after lobby redesign and removal of shared backup controls.
+
+# Rebuild after swipeable game carousel update.
