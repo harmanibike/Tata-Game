@@ -1239,6 +1239,10 @@ func _input(e):
    paddle=clamp(p.x,65,895)
 
  elif e is InputEventMouseButton:
+  # Android can emit a mouse event for the same physical touch.
+  # Ignore emulated mouse input to prevent launching another game after exiting.
+  if e.device==InputEvent.DEVICE_ID_EMULATION:
+   return
   var p=_to_game_pos(e.position)
   if e.pressed:
    if game_paused:
