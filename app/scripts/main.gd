@@ -1542,51 +1542,57 @@ func _race(dt):
 
 func _draw_gp_bike(center:Vector2, scale:float, fairing:Color, lean:float, is_player:bool):
  var sx=lean*3.0*scale
- var dark=Color("#101923")
- var rubber=Color("#080b10")
+ var dark=Color("#111923")
+ var suit=Color("#202b38")
+ var rubber=Color("#080a0d")
  var metal=Color("#aebbc5")
- # Ban belakang dan pelek.
- draw_circle(center+Vector2(0,31*scale),10.5*scale,rubber)
- draw_circle(center+Vector2(0,31*scale),5.2*scale,Color("#65717b"))
- draw_circle(center+Vector2(0,31*scale),2.0*scale,Color("#d4dce2"))
- # Lengan ayun, rangka, dan knalpot.
- draw_line(center+Vector2(-4*scale,19*scale),center+Vector2(0,31*scale),metal,3.0*scale)
- draw_line(center+Vector2(4*scale,19*scale),center+Vector2(0,31*scale),metal,3.0*scale)
- draw_rect(Rect2(center+Vector2(7*scale,13*scale),Vector2(4.0,13.0)*scale),Color("#b9c4cc"),true,2.0*scale)
- # Fairing belakang motor sport.
- draw_colored_polygon(PackedVector2Array([
-  center+Vector2(-15*scale,12*scale),center+Vector2(-13*scale,-3*scale),
-  center+Vector2(-8*scale,-15*scale),center+Vector2(8*scale,-15*scale),
-  center+Vector2(13*scale,-3*scale),center+Vector2(15*scale,12*scale),
-  center+Vector2(9*scale,20*scale),center+Vector2(-9*scale,20*scale)
- ]),dark)
- draw_colored_polygon(PackedVector2Array([
-  center+Vector2(-11*scale,8*scale),center+Vector2(-9*scale,-5*scale),
-  center+Vector2(-6*scale,-13*scale),center+Vector2(6*scale,-13*scale),
-  center+Vector2(9*scale,-5*scale),center+Vector2(11*scale,8*scale),
-  center+Vector2(6*scale,15*scale),center+Vector2(-6*scale,15*scale)
- ]),fairing)
- # Lampu belakang dan detail fairing.
- draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14.0,3.5)*scale),Color("#ff4545"),true,1.5*scale)
- draw_line(center+Vector2(-10*scale,-3*scale),center+Vector2(-14*scale,-8*scale),dark,2.5*scale)
- draw_line(center+Vector2(10*scale,-3*scale),center+Vector2(14*scale,-8*scale),dark,2.5*scale)
- # Rider membungkuk: bahu, punggung, lengan dan helm.
- draw_colored_polygon(PackedVector2Array([
-  center+Vector2(-12*scale,-13*scale),center+Vector2(-10*scale,-25*scale),
-  center+Vector2(-6*scale,-31*scale),center+Vector2(6*scale,-31*scale),
-  center+Vector2(10*scale,-25*scale),center+Vector2(12*scale,-13*scale),
-  center+Vector2(7*scale,-8*scale),center+Vector2(-7*scale,-8*scale)
- ]),Color("#202a35"))
- draw_colored_polygon(PackedVector2Array([
-  center+Vector2(-8*scale,-24*scale),center+Vector2(-6*scale,-30*scale),
-  center+Vector2(6*scale,-30*scale),center+Vector2(8*scale,-24*scale),
-  center+Vector2(5*scale,-15*scale),center+Vector2(-5*scale,-15*scale)
- ]),Color("#b52e54") if is_player else Color("#d9e1e8"))
- # Helm full-face, visor, dan handlebar.
- draw_circle(center+Vector2(sx,-34*scale),7.0*scale,Color("#17212b"))
- draw_arc(center+Vector2(sx,-34*scale),5.0*scale,PI*1.05,PI*1.95,16,Color("#91dfff"),1.8*scale)
- draw_line(center+Vector2(-9*scale,-14*scale),center+Vector2(-17*scale,-10*scale),dark,2.8*scale)
- draw_line(center+Vector2(9*scale,-14*scale),center+Vector2(17*scale,-10*scale),dark,2.8*scale)
+ var accent=Color("#b52e54") if is_player else Color("#d9e1e8")
+ # Bayangan dan ban belakang berlapis dengan pelek serta jari-jari.
+ draw_ellipse(center+Vector2(0,34*scale),Vector2(19,5)*scale,Color(0,0,0,0.28))
+ draw_circle(center+Vector2(0,31*scale),11.2*scale,rubber)
+ draw_arc(center+Vector2(0,31*scale),9.3*scale,0.15,TAU-0.15,28,Color("#343b43"),1.2*scale)
+ draw_circle(center+Vector2(0,31*scale),6.0*scale,Color("#697680"))
+ draw_circle(center+Vector2(0,31*scale),4.0*scale,Color("#242d36"))
+ draw_circle(center+Vector2(0,31*scale),1.8*scale,Color("#d8e0e5"))
+ for spoke in range(6):
+  var a=float(spoke)*TAU/6.0
+  draw_line(center+Vector2(0,31*scale)+Vector2(cos(a),sin(a))*2.0*scale,center+Vector2(0,31*scale)+Vector2(cos(a),sin(a))*5.2*scale,Color("#c1cbd2"),0.8*scale)
+ # Swingarm, shock, rangka dan knalpot.
+ draw_line(center+Vector2(-7*scale,13*scale),center+Vector2(0,31*scale),metal,2.4*scale)
+ draw_line(center+Vector2(7*scale,13*scale),center+Vector2(0,31*scale),metal,2.4*scale)
+ draw_line(center+Vector2(5*scale,16*scale),center+Vector2(2*scale,29*scale),Color("#e2b45d"),1.4*scale)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(7*scale,12*scale),center+Vector2(12*scale,14*scale),center+Vector2(11*scale,26*scale),center+Vector2(7*scale,27*scale)]),Color("#9aa7b0"))
+ draw_circle(center+Vector2(9*scale,26*scale),2.0*scale,Color("#e2e7ea"))
+ # Fairing belakang, panel samping dan lampu LED.
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-15*scale,15*scale),center+Vector2(-12*scale,-4*scale),center+Vector2(-8*scale,-17*scale),center+Vector2(8*scale,-17*scale),center+Vector2(12*scale,-4*scale),center+Vector2(15*scale,15*scale),center+Vector2(9*scale,22*scale),center+Vector2(-9*scale,22*scale)]),dark)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-12*scale,9*scale),center+Vector2(-10*scale,-5*scale),center+Vector2(-6*scale,-14*scale),center+Vector2(6*scale,-14*scale),center+Vector2(10*scale,-5*scale),center+Vector2(12*scale,9*scale),center+Vector2(7*scale,16*scale),center+Vector2(-7*scale,16*scale)]),fairing)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-10*scale,-3*scale),center+Vector2(-6*scale,-12*scale),center+Vector2(-2*scale,-8*scale),center+Vector2(-5*scale,6*scale),center+Vector2(-11*scale,10*scale)]),fairing.lightened(0.22))
+ draw_colored_polygon(PackedVector2Array([center+Vector2(10*scale,-3*scale),center+Vector2(6*scale,-12*scale),center+Vector2(2*scale,-8*scale),center+Vector2(5*scale,6*scale),center+Vector2(11*scale,10*scale)]),fairing.darkened(0.22))
+ draw_rect(Rect2(center+Vector2(-7*scale,8*scale),Vector2(14,3.5)*scale),Color("#ff343b"),true,1.4*scale)
+ draw_line(center+Vector2(-5*scale,10*scale),center+Vector2(5*scale,10*scale),Color("#ffd0c9"),0.8*scale)
+ # Jok dan posisi rider membungkuk dengan kaki serta sepatu balap.
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-7*scale,-15*scale),center+Vector2(-5*scale,-21*scale),center+Vector2(5*scale,-21*scale),center+Vector2(7*scale,-15*scale)]),Color("#151d27"))
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-9*scale,-21*scale),center+Vector2(-7*scale,-28*scale),center+Vector2(-4*scale,-32*scale),center+Vector2(4*scale,-32*scale),center+Vector2(7*scale,-28*scale),center+Vector2(9*scale,-21*scale),center+Vector2(5*scale,-13*scale),center+Vector2(-5*scale,-13*scale)]),suit)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-5*scale,-27*scale),center+Vector2(-3*scale,-31*scale),center+Vector2(3*scale,-31*scale),center+Vector2(5*scale,-27*scale),center+Vector2(4*scale,-19*scale),center+Vector2(-4*scale,-19*scale)]),accent)
+ draw_line(center+Vector2(-6*scale,-14*scale),center+Vector2(-11*scale,-3*scale),suit,4.0*scale)
+ draw_line(center+Vector2(6*scale,-14*scale),center+Vector2(11*scale,-3*scale),suit,4.0*scale)
+ draw_line(center+Vector2(-11*scale,-3*scale),center+Vector2(-7*scale,4*scale),dark,4.0*scale)
+ draw_line(center+Vector2(11*scale,-3*scale),center+Vector2(7*scale,4*scale),dark,4.0*scale)
+ draw_colored_polygon(PackedVector2Array([center+Vector2(-10*scale,1*scale),center+Vector2(-5*scale,2*scale),center+Vector2(-5*scale,7*scale),center+Vector2(-12*scale,7*scale)]),Color("#090e15"))
+ draw_colored_polygon(PackedVector2Array([center+Vector2(10*scale,1*scale),center+Vector2(5*scale,2*scale),center+Vector2(5*scale,7*scale),center+Vector2(12*scale,7*scale)]),Color("#090e15"))
+ # Bahu, lengan, sarung tangan dan setang.
+ draw_line(center+Vector2(-8*scale,-24*scale),center+Vector2(-14*scale,-18*scale),suit,4.0*scale)
+ draw_line(center+Vector2(8*scale,-24*scale),center+Vector2(14*scale,-18*scale),suit,4.0*scale)
+ draw_line(center+Vector2(-14*scale,-18*scale),center+Vector2(-18*scale,-11*scale),dark,3.0*scale)
+ draw_line(center+Vector2(14*scale,-18*scale),center+Vector2(18*scale,-11*scale),dark,3.0*scale)
+ draw_circle(center+Vector2(-18*scale,-10*scale),2.4*scale,Color("#11151b"))
+ draw_circle(center+Vector2(18*scale,-10*scale),2.4*scale,Color("#11151b"))
+ draw_line(center+Vector2(-18*scale,-10*scale),center+Vector2(18*scale,-10*scale),metal,1.5*scale)
+ # Helm full-face dengan shell, visor reflektif dan ventilasi.
+ draw_colored_polygon(PackedVector2Array([center+Vector2(sx-7*scale,-32*scale),center+Vector2(sx-6*scale,-39*scale),center+Vector2(sx-3*scale,-43*scale),center+Vector2(sx+3*scale,-43*scale),center+Vector2(sx+6*scale,-39*scale),center+Vector2(sx+7*scale,-32*scale),center+Vector2(sx+4*scale,-27*scale),center+Vector2(sx-4*scale,-27*scale)]),Color("#111a25") if is_player else Color("#202b37"))
+ draw_colored_polygon(PackedVector2Array([center+Vector2(sx-5*scale,-37*scale),center+Vector2(sx+5*scale,-37*scale),center+Vector2(sx+4*scale,-32*scale),center+Vector2(sx-4*scale,-32*scale)]),Color("#6fc9e8"))
+ draw_line(center+Vector2(sx-4*scale,-36*scale),center+Vector2(sx+3*scale,-36*scale),Color("#e4f8ff"),0.9*scale)
+ draw_line(center+Vector2(sx-3*scale,-28*scale),center+Vector2(sx+3*scale,-28*scale),Color("#596977"),1.0*scale)
 
 func _draw_race():
  # Panorama sirkuit gaya balap motor konsol: langit, tribun, pit building.
