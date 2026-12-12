@@ -859,7 +859,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -899,12 +899,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),8)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),9)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,8)
+   menu_selected_game=posmod(menu_selected_game-1,9)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,8)
+   menu_selected_game=posmod(menu_selected_game+1,9)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -923,9 +923,10 @@ func _start_selected_game():
   5: mode="chess_select"
   6: _start("pet")
   7: mode="cards"
+  8: _start("wild")
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -934,7 +935,8 @@ func _draw_game_select():
   "Balapan motor arcade, salip rival dan selesaikan 3 putaran.",
   "Permainan catur melawan komputer dengan 3 tingkat kesulitan.",
   "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi.",
-  "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card."
+  "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card.",
+  "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -946,7 +948,7 @@ func _draw_game_select():
  _txt(labels[menu_selected_game],445,190,27,Color("#ffe28a"))
  _txt(descriptions[menu_selected_game],445,230,16,Color("#d5e4f4"))
  _txt("MODE OFFLINE  •  SIMPAN PROGRES OTOMATIS",445,270,13,Color("#75cce5"))
- var can_resume=menu_selected_game<7 and not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]
+ var can_resume=menu_selected_game<9 and not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet","cards","wild"][menu_selected_game]
  draw_rect(Rect2(300,345,360,58),Color("#287b63"),true,10)
  _txt(("LANJUTKAN" if can_resume else ("BUKA KOLEKSI KARTU" if menu_selected_game==7 else ("PILIH KESULITAN" if menu_selected_game==5 else "MULAI PERMAINAN"))),345,382,20,Color.WHITE)
  draw_rect(Rect2(300,420,360,55),Color("#416887"),true,10)
@@ -2078,7 +2080,9 @@ func _input(e):
     if p.y>=340 and p.y<=410 and p.x>=300 and p.x<=660:
      if menu_selected_game==7:
       mode="cards"
-     elif not resume_snapshot.is_empty() and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
+     elif menu_selected_game==8:
+      _start("wild")
+     elif not resume_snapshot.is_empty() and menu_selected_game<7 and str(resume_snapshot.get("mode",""))==["adventure","snake","breaker","football","moto","chess","pet"][menu_selected_game]:
       _resume_game()
      elif menu_selected_game==5:
       mode="chess_select"
@@ -2124,6 +2128,8 @@ func _input(e):
     _end_screen_click(p)
    elif mode=="pet":
     _pet_click(p)
+   elif mode=="wild":
+    _wild_click(p)
    elif mode=="snake":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -2355,6 +2361,9 @@ func _start(which):
  football_ballv=Vector2.ZERO
  football_player=Vector2(220,270)
  football_enemy=Vector2(720,270)
+ if which=="wild":
+  wild_player=Vector2(475,270)
+  wild_message="Selamat datang! Kumpulkan bahan untuk bertahan hidup."
  adventure_level=adventure_unlocked_level if which=="adventure" else 1
  adventure_lives=5 if not owned_items["heart"] else 6
  _load_adventure_level()
