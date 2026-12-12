@@ -763,7 +763,7 @@ func _menu():
   draw_rect(Rect2(55,458,150,38),Color("#287b63"),true,8)
   _txt("LANJUTKAN",78,483,14,Color.WHITE)
  else:
-  _txt("KETUK KARTU TENGAH UNTUK MULAI",55,483,12,Color("#dce8f5"))
+  _txt("KETUK KARTU TENGAH UNTUK PILIH GAME",55,483,12,Color("#dce8f5"))
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
@@ -807,7 +807,7 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
  _txt(labels[index],x+18,y+h-43,title_size,Color.WHITE)
  if selected:
   draw_rect(Rect2(x+18,y+h-32,w-36,3),Color("#75d9f3"),true,2)
-  _txt("KETUK UNTUK MAIN  ›",x+18,y+h-12,11,Color("#e3f6ff"))
+  _txt("PILIH GAME  ›",x+18,y+h-12,11,Color("#e3f6ff"))
  else:
   _txt("PILIH",x+18,y+h-14,10,Color("#d5e4f4"))
 
