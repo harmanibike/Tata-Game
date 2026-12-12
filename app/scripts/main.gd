@@ -127,6 +127,7 @@ var wild_in_cave=false
 var wild_pickaxe=false
 var wild_ore=0
 var wild_cave_attack_timer=0.0
+var wild_particles=[]
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -1996,6 +1997,13 @@ func _pet_click(p:Vector2):
 
 func _wild_update(dt:float):
  wild_time+=dt
+ for i in range(wild_particles.size()-1,-1,-1):
+  var particle=wild_particles[i]
+  particle["life"]-=dt
+  particle["pos"]+=particle["velocity"]*dt
+  particle["velocity"].y+=65.0*dt
+  if particle["life"]<=0.0:
+   wild_particles.remove_at(i)
  wild_action_cooldown=maxf(0.0,wild_action_cooldown-dt)
  wild_weather_timer+=dt
  wild_hunger_timer+=dt
@@ -2037,6 +2045,12 @@ func _wild_update(dt:float):
  wild_player+=axis*175.0*dt
  wild_player.x=clampf(wild_player.x,55.0,905.0)
  wild_player.y=clampf(wild_player.y,115.0,370.0)
+
+func _wild_burst(origin:Vector2,tint:Color,count:int=10,power:float=95.0):
+ for i in range(count):
+  var angle=randf_range(0.0,TAU)
+  var speed=randf_range(power*0.35,power)
+  wild_particles.append({"pos":origin+Vector2(randf_range(-5.0,5.0),randf_range(-4.0,4.0)),"velocity":Vector2(cos(angle),sin(angle))*speed,"life":randf_range(0.28,0.62),"max_life":0.62,"color":tint,"size":randf_range(2.0,5.0)})
 
 func _wild_action(action:String):
  if wild_action_cooldown>0.0: return
@@ -2127,6 +2141,38 @@ func _wild_action(action:String):
     wild_message="Sapi baru bergabung dengan peternakan!"
    else:
     wild_message="Butuh makanan: 2 untuk ayam, 4 untuk sapi."
+ var fx_color=Color("#e5b36c")
+ var fx_count=8
+ var fx_power=85.0
+ match action:
+  "gather":
+   fx_color=Color("#e8c27b") if wild_in_cave else Color("#a8d77b")
+   fx_count=14
+   fx_power=125.0
+  "fish":
+   fx_color=Color("#80eaff")
+   fx_count=16
+   fx_power=115.0
+  "plant":
+   fx_color=Color("#a8f078") if wild_crop_stage>0.0 else Color("#f4d36f")
+   fx_count=12
+   fx_power=75.0
+  "build":
+   fx_color=Color("#e8b879")
+   fx_count=18
+   fx_power=105.0
+  "animal":
+   fx_color=Color("#fff0bd")
+   fx_count=10
+  "hunt":
+   fx_color=Color("#ff8b72")
+   fx_count=13
+   fx_power=120.0
+  "cave":
+   fx_color=Color("#a58cff")
+   fx_count=18
+   fx_power=135.0
+ _wild_burst(wild_player+Vector2(0,-14),fx_color,fx_count,fx_power)
  _save_game()
  queue_redraw()
 
@@ -2182,6 +2228,23 @@ func _draw_wild():
  draw_rect(Rect2(wild_player.x-10,wild_player.y+7,20,18),Color("#315d82"),true,5)
  draw_circle(wild_player+Vector2(-4,-2),2,Color("#24313b"))
  draw_circle(wild_player+Vector2(4,-2),2,Color("#24313b"))
+ # Partikel pixel: serpihan, percikan air, daun, debu dan kilau gua.
+ for particle in wild_particles:
+  var alpha=clampf(float(particle["life"])/float(particle["max_life"]),0.0,1.0)
+  var tint:Color=particle["color"]
+  tint.a=alpha
+  var p:Vector2=particle["pos"]
+  var sz=float(particle["size"])
+  draw_rect(Rect2(round(p.x),round(p.y),sz,sz),tint)
+  if alpha>0.55:
+   draw_rect(Rect2(round(p.x+1),round(p.y+1),maxf(1.0,sz*0.35),maxf(1.0,sz*0.35)),Color(1,1,1,alpha*0.7))
+ # Cahaya berdenyut pada kristal di dalam gua.
+ if wild_in_cave:
+  var pulse=0.5+sin(wild_time*4.0)*0.5
+  for i in range(5):
+   var crystal=Vector2(175+i*145,225+(i%2)*75)
+   draw_circle(crystal,13.0+pulse*4.0,Color(0.35,0.65,1.0,0.10+pulse*0.10))
+   draw_colored_polygon(PackedVector2Array([crystal+Vector2(0,-13),crystal+Vector2(8,0),crystal+Vector2(0,13),crystal+Vector2(-8,0)]),Color(0.40,0.82,1.0,0.65+pulse*0.25))
  draw_rect(Rect2(18,12,924,78),Color("#10283a"),true,12)
  _txt("TATA WILD SURVIVAL",38,42,23,Color("#d5f4c1"))
  _txt("HARI %d"%wild_day,40,72,14,Color("#ffe28a"))
