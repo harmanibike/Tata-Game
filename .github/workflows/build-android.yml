@@ -146,3 +146,5 @@ jobs:
 # Rebuild after lobby redesign and removal of shared backup controls.
 
 # Rebuild after swipeable game carousel update.
+
+# Rebuild after wiring carousel gestures.
