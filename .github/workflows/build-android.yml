@@ -1,4 +1,5 @@
 name: Build Tata Retro Android
+# Include Tata Chess with easy, medium, and hard computer opponents.
 # Package the dedicated Moto Race motorcycle artwork.
 # Include Moto Race pause and back-navigation handling.
 # Include Moto Race game mode and updated touch steering in the Android package.
