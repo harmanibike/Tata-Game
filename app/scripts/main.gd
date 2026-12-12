@@ -585,7 +585,12 @@ func _snake(dt):
  if tick<(0.19 if owned_items.get("snake_slow",false) else 0.14): return
  tick=0
  var head=snake[0]+dir
- if head.x<0 or head.x>=30 or head.y<0 or head.y>=16 or head in snake:
+ # Tepi arena saling terhubung: keluar kanan muncul di kiri,
+ # keluar atas muncul di bawah, dan sebaliknya.
+ head.x=wrapi(head.x,0,30)
+ head.y=wrapi(head.y,0,16)
+ # Menabrak tubuh sendiri tetap mengakhiri permainan.
+ if head in snake:
   mode="over"
   resume_snapshot={}
   _save_game()
@@ -595,7 +600,10 @@ func _snake(dt):
   score+=10
   points_wallet+=10
   _save_game()
-  food=Vector2i(randi_range(1,28),randi_range(1,14))
+  # Jangan letakkan makanan tepat di tubuh ular.
+  food=Vector2i(randi_range(0,29),randi_range(0,15))
+  while food in snake:
+   food=Vector2i(randi_range(0,29),randi_range(0,15))
  else: snake.pop_back()
 
 func _breaker(dt):
