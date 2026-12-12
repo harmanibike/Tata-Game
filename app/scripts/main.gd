@@ -2260,10 +2260,16 @@ func _draw_wild():
  draw_rect(Rect2(25,400,910,112),Color("#10283a"),true,14)
  _txt(wild_message,45,425,14,Color("#ffe7a5"))
  var labels=["AMBIL","MANCING","KEBUN","BANGUN","TERNAK","BURU","GUA"]
+ # Tombol dibuat lebih pendek dan diberi jarak agar tidak saling bertabrakan.
+ var button_width=112.0
+ var button_gap=16.0
+ var total_width=button_width*7.0+button_gap*6.0
+ var start_x=(W-total_width)*0.5
  for i in range(7):
-  var x=25+i*130
-  draw_rect(Rect2(x,443,122,54),Color("#39745a") if i==0 else Color("#315c78"),true,9)
-  _txt(labels[i],x+30,477,14,Color.WHITE)
+  var x=start_x+i*(button_width+button_gap)
+  draw_rect(Rect2(x,445,button_width,50),Color("#39745a") if i==0 else Color("#315c78"),true,8)
+  draw_rect(Rect2(x+2,447,button_width-4,46),Color("#8ac7a5",0.20),false,2,true)
+  _txt(labels[i],x+(button_width-(_measure_text(labels[i],12)))*0.5,476,12,Color.WHITE)
  _txt("Gerakkan karakter dengan tombol arah / joystick",270,389,12,Color("#e1f2dc"))
 
 func _wild_click(p:Vector2):
@@ -2271,8 +2277,14 @@ func _wild_click(p:Vector2):
   game_paused=true
   _save_game()
  elif p.y>=438 and p.y<=505:
-  var idx=clampi(int((p.x-25)/130.0),0,6)
-  _wild_action(["gather","fish","plant","build","animal","hunt","cave"][idx])
+  var button_width=112.0
+  var button_gap=16.0
+  var start_x=(W-(button_width*7.0+button_gap*6.0))*0.5
+  for idx in range(7):
+   var left=start_x+idx*(button_width+button_gap)
+   if p.x>=left and p.x<=left+button_width:
+    _wild_action(["gather","fish","plant","build","animal","hunt","cave"][idx])
+    break
  else:
   wild_player=Vector2(clampf(p.x,55.0,905.0),clampf(p.y,115.0,370.0))
   queue_redraw()
