@@ -961,7 +961,8 @@ func _draw_cards_menu():
   _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
  draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
  _txt("KEMBALI",102,483,16,Color.WHITE)
- _txt("Blackjack tersedia sekarang • permainan lain ditambahkan bertahap.",280,482,14,Color("#a9c7df"))
+ _txt("Blackjack tersedia sekarang • mode lain menyusul.",280,482,14,Color("#a9c7df"))
+ if card_message!="Pilih Blackjack untuk mulai.": _txt(card_message,300,510,12,Color("#ffe28a"))
 
 func _cards_click(p:Vector2):
  if p.y>=445 and p.x<250:
@@ -1086,18 +1087,18 @@ func _draw_blackjack():
  var start_x=390.0-(player_hand.size()-1)*45.0
  for i in range(player_hand.size()):
   _draw_playing_card(player_hand[i],Vector2(start_x+i*90,375),false)
- _txt(card_message,200,465,17,Color("#ffe28a"))
- _txt(card_reward_message,405,492,16,Color("#8df0b6"))
+ _txt(card_message,205,405,15,Color("#ffe28a"))
+ _txt(card_reward_message,405,495,15,Color("#8df0b6"))
  if card_round_over:
-  draw_rect(Rect2(285,420,185,55),Color("#287b63"),true,9)
-  _txt("MAIN LAGI",333,454,18,Color.WHITE)
-  draw_rect(Rect2(490,420,185,55),Color("#416887"),true,9)
-  _txt("MENU KARTU",523,454,17,Color.WHITE)
+  draw_rect(Rect2(285,430,185,55),Color("#287b63"),true,9)
+  _txt("MAIN LAGI",333,464,18,Color.WHITE)
+  draw_rect(Rect2(490,430,185,55),Color("#416887"),true,9)
+  _txt("MENU KARTU",523,464,17,Color.WHITE)
  else:
-  draw_rect(Rect2(270,420,200,55),Color("#287b63"),true,9)
-  _txt("HIT  + KARTU",310,454,17,Color.WHITE)
-  draw_rect(Rect2(490,420,200,55),Color("#416887"),true,9)
-  _txt("STAND",557,454,17,Color.WHITE)
+  draw_rect(Rect2(270,430,200,55),Color("#287b63"),true,9)
+  _txt("HIT  + KARTU",310,464,17,Color.WHITE)
+  draw_rect(Rect2(490,430,200,55),Color("#416887"),true,9)
+  _txt("STAND",557,464,17,Color.WHITE)
 
 func _draw_chess_select():
  draw_rect(Rect2(0,0,W,H),Color("#101827"))
@@ -2057,6 +2058,10 @@ func _input(e):
       _start_selected_game()
     elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
+   elif mode=="cards":
+    _cards_click(p)
+   elif mode=="blackjack":
+    _blackjack_click(p)
    elif mode=="cards":
     _cards_click(p)
    elif mode=="blackjack":
