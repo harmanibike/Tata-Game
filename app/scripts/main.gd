@@ -1642,6 +1642,34 @@ func _draw_race():
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width*0.58,road_top),Vector2(center_top+top_width*0.58,road_top),Vector2(center_bottom+bottom_width*0.58,road_bottom),Vector2(center_bottom-bottom_width*0.58,road_bottom)]),Color("#555a60",0.72))
  draw_colored_polygon(PackedVector2Array([Vector2(center_top-top_width,road_top),Vector2(center_top-top_width*0.72,road_top),Vector2(center_bottom-bottom_width*0.72,road_bottom),Vector2(center_bottom-bottom_width,road_bottom)]),Color("#252a30",0.42))
  draw_colored_polygon(PackedVector2Array([Vector2(center_top+top_width*0.72,road_top),Vector2(center_top+top_width,road_top),Vector2(center_bottom+bottom_width,road_bottom),Vector2(center_bottom+bottom_width*0.72,road_bottom)]),Color("#252a30",0.42))
+ # Kerb merah-putih bersegmen mengikuti lebar lintasan dan perspektif.
+ for seg in range(16):
+  var y1=fposmod(float(seg)*34.0+race_distance*2.4,434.0)+126.0
+  var y2=minf(y1+18.0,560.0)
+  var t1=clampf((y1-road_top)/(road_bottom-road_top),0.0,1.0)
+  var t2=clampf((y2-road_top)/(road_bottom-road_top),0.0,1.0)
+  var c1=480.0+sin((race_distance+y1*2.0)/680.0)*58.0
+  var c2=480.0+sin((race_distance+y2*2.0)/680.0)*58.0
+  var w1=lerpf(top_width,bottom_width,t1)
+  var w2=lerpf(top_width,bottom_width,t2)
+  var curb_color=Color("#e7e8e4") if seg%2==0 else Color("#d94349")
+  for side in [-1.0,1.0]:
+   var inner1=c1+side*w1
+   var inner2=c2+side*w2
+   var outer1=c1+side*(w1+lerpf(5.0,18.0,t1))
+   var outer2=c2+side*(w2+lerpf(5.0,18.0,t2))
+   draw_colored_polygon(PackedVector2Array([Vector2(inner1,y1),Vector2(outer1,y1),Vector2(outer2,y2),Vector2(inner2,y2)]),curb_color)
+ # Patok keselamatan di pinggir lintasan membesar saat mendekati kamera.
+ for post in range(9):
+  var py=fposmod(float(post)*61.0+race_distance*2.0,430.0)+128.0
+  var pt=clampf((py-road_top)/(road_bottom-road_top),0.0,1.0)
+  var pc=480.0+sin((race_distance+py*2.0)/680.0)*58.0
+  var pw=lerpf(top_width,bottom_width,pt)
+  var ph=lerpf(5.0,17.0,pt)
+  for side in [-1.0,1.0]:
+   var px=pc+side*(pw+lerpf(36.0,58.0,pt))
+   draw_rect(Rect2(px-ph*0.35,py-ph*2.0,ph*0.7,ph*2.0),Color("#dce3e7"))
+   draw_rect(Rect2(px-ph*0.35,py-ph*2.0,ph*0.7,ph*0.65),Color("#d94b4e"))
  # Pagar pembatas mengikuti perspektif lintasan.
  for side in [-1.0,1.0]:
   var rail_top=Vector2(center_top+side*(top_width+27.0),road_top+8.0)
