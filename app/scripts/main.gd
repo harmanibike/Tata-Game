@@ -751,6 +751,8 @@ func _handle_back_request():
  if mode in ["adventure","snake","breaker","football","moto","chess"]:
   game_paused=not game_paused
   if game_paused: _save_game()
+ elif mode=="chess_select":
+  mode="menu"
  elif mode=="shop":
   mode=shop_return_mode
  # Tombol Back Android tidak pernah menutup aplikasi.
@@ -1591,6 +1593,7 @@ func _input(e):
    elif e.keycode==KEY_3: _start("breaker")
    elif e.keycode==KEY_4: _start("football")
    elif e.keycode==KEY_5: _start("moto")
+   elif e.keycode==KEY_6: mode="chess_select"
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
@@ -1627,7 +1630,10 @@ func _input(e):
      chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
-    if chess_game_over: mode="menu"
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    elif chess_game_over: mode="menu"
     else: _chess_click(p)
    elif mode=="shop":
     _shop_click(p)
