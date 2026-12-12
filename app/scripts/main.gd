@@ -1731,7 +1731,10 @@ func _input(e):
      chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
      _start_chess()
    elif mode=="chess":
-    if chess_game_over: mode="menu"
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    elif chess_game_over: mode="menu"
     else: _chess_click(p)
    elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
