@@ -374,6 +374,16 @@ func _load_save():
   pet_age=float(cfg.get_value("pet","age",pet_age))
   card_wins=int(cfg.get_value("cards","wins",0))
   card_streak=int(cfg.get_value("cards","streak",0))
+  wild_wood=int(cfg.get_value("wild","wood",0))
+  wild_stone=int(cfg.get_value("wild","stone",0))
+  wild_fish=int(cfg.get_value("wild","fish",0))
+  wild_seeds=int(cfg.get_value("wild","seeds",3))
+  wild_food=int(cfg.get_value("wild","food",2))
+  wild_house_level=int(cfg.get_value("wild","house",0))
+  wild_chickens=int(cfg.get_value("wild","chickens",0))
+  wild_cows=int(cfg.get_value("wild","cows",0))
+  wild_crop_stage=float(cfg.get_value("wild","crop_stage",0.0))
+  wild_day=int(cfg.get_value("wild","day",1))
   var saved_items=cfg.get_value("wallet","items",{})
   for item_key in owned_items.keys():
    owned_items[item_key]=saved_items.get(item_key,false)
@@ -407,6 +417,16 @@ func _save_game():
  cfg.set_value("pet","age",pet_age)
  cfg.set_value("cards","wins",card_wins)
  cfg.set_value("cards","streak",card_streak)
+ cfg.set_value("wild","wood",wild_wood)
+ cfg.set_value("wild","stone",wild_stone)
+ cfg.set_value("wild","fish",wild_fish)
+ cfg.set_value("wild","seeds",wild_seeds)
+ cfg.set_value("wild","food",wild_food)
+ cfg.set_value("wild","house",wild_house_level)
+ cfg.set_value("wild","chickens",wild_chickens)
+ cfg.set_value("wild","cows",wild_cows)
+ cfg.set_value("wild","crop_stage",wild_crop_stage)
+ cfg.set_value("wild","day",wild_day)
  if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
@@ -421,6 +441,8 @@ func _save_game():
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
   elif mode=="chess":
    resume_snapshot.merge({"chess_board":chess_board,"chess_turn":chess_turn,"chess_difficulty":chess_difficulty,"chess_status":chess_status,"chess_game_over":chess_game_over},true)
+  elif mode=="wild":
+   resume_snapshot.merge({"wild_player":wild_player,"wild_wood":wild_wood,"wild_stone":wild_stone,"wild_fish":wild_fish,"wild_seeds":wild_seeds,"wild_food":wild_food,"wild_house_level":wild_house_level,"wild_chickens":wild_chickens,"wild_cows":wild_cows,"wild_crop_stage":wild_crop_stage,"wild_day":wild_day},true)
   elif mode=="pet":
    resume_snapshot.merge({"pet_hatched":pet_hatched,"pet_name":pet_name,"pet_hunger":pet_hunger,"pet_happiness":pet_happiness,"pet_energy":pet_energy,"pet_clean":pet_clean,"pet_age":pet_age},true)
   elif mode=="moto":
@@ -798,7 +820,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   if not game_paused:
    game_paused=true
    _save_game()
@@ -821,7 +843,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football","moto","chess","pet"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -2325,6 +2347,18 @@ func _resume_game():
   chess_game_over=bool(data.get("chess_game_over",false))
   chess_selected=Vector2i(-1,-1)
   chess_legal_moves=[]
+ elif mode=="wild":
+  wild_player=data.get("wild_player",Vector2(475,270))
+  wild_wood=int(data.get("wild_wood",wild_wood))
+  wild_stone=int(data.get("wild_stone",wild_stone))
+  wild_fish=int(data.get("wild_fish",wild_fish))
+  wild_seeds=int(data.get("wild_seeds",wild_seeds))
+  wild_food=int(data.get("wild_food",wild_food))
+  wild_house_level=int(data.get("wild_house_level",wild_house_level))
+  wild_chickens=int(data.get("wild_chickens",wild_chickens))
+  wild_cows=int(data.get("wild_cows",wild_cows))
+  wild_crop_stage=float(data.get("wild_crop_stage",wild_crop_stage))
+  wild_day=int(data.get("wild_day",wild_day))
  elif mode=="moto":
   race_x=float(data.get("race_x",480.0))
   race_speed=float(data.get("race_speed",210.0))
