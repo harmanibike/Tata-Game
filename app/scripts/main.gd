@@ -27,8 +27,6 @@ var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0}
 var resume_snapshot={}
 var autosave_timer=0.0
-var shared_save_pending=false
-var shared_save_message="Folder cadangan belum dipilih"
 var snake_touch_index=-1
 var snake_touch_start=Vector2.ZERO
 var bamboo=[]
@@ -85,8 +83,6 @@ func _ready():
  randomize()
  _load_save()
  _reset_bricks()
- if OS.get_name()=="Android" and not _shared_save_plugin():
-  shared_save_message="Plugin backup belum aktif"
 
 func _process(dt):
  if game_paused:
@@ -111,16 +107,6 @@ func _process(dt):
   if autosave_timer>=5.0:
    _save_game()
    autosave_timer=0.0
- if shared_save_pending:
-  var saf=_shared_save_plugin()
-  if saf and saf.hasFolder():
-   shared_save_pending=false
-   var external_data=str(saf.readSave())
-   if external_data.is_empty():
-    _backup_shared_save()
-    shared_save_message="Cadangan dibuat di folder pilihan"
-   else:
-    _restore_shared_save_data(external_data)
  queue_redraw()
 
 func _adventure(dt):
@@ -329,62 +315,6 @@ func _load_adventure_level():
  adventure_double_jump_used=false
 
 
-func _shared_save_plugin():
- if OS.get_name()!="Android" or not Engine.has_singleton("TataRetroSAF"):
-  return null
- return Engine.get_singleton("TataRetroSAF")
-
-func _request_shared_folder():
- var saf=_shared_save_plugin()
- if saf==null:
-  shared_save_message="Pilih folder hanya tersedia di APK Android"
-  return
- shared_save_pending=true
- saf.chooseFolder()
- shared_save_message="Pilih folder Save melalui Android"
-
-func _backup_shared_save():
- var saf=_shared_save_plugin()
- if saf==null:
-  return
- if not saf.hasFolder():
-  shared_save_message="Pilih folder Save terlebih dahulu"
-  return
- var contents=FileAccess.get_file_as_string("user://tata_retro_save.cfg")
- if contents.is_empty():
-  shared_save_message="Belum ada progres untuk dicadangkan"
-  return
- if saf.writeSave(contents):
-  shared_save_message="Backup berhasil disimpan"
- else:
-  shared_save_message="Gagal menulis backup; periksa izin folder"
-
-func _restore_shared_save_data(contents:String):
- var file=FileAccess.open("user://tata_retro_save.cfg",FileAccess.WRITE)
- if file==null:
-  shared_save_message="Tidak dapat menulis data pemulihan"
-  return
- file.store_string(contents)
- file.close()
- _load_save()
- shared_save_message="Progres berhasil dipulihkan"
- _save_game()
-
-func _restore_shared_save():
- var saf=_shared_save_plugin()
- if saf==null:
-  shared_save_message="Fitur folder Android belum aktif"
-  return
- if not saf.hasFolder():
-  shared_save_message="Pilih folder cadangan terlebih dahulu"
-  return
- shared_save_message="Memeriksa file cadangan..."
- var contents=str(saf.readSave())
- if contents.is_empty():
-  shared_save_message="File cadangan tidak ditemukan di folder ini"
-  return
- _restore_shared_save_data(contents)
-
 func _load_save():
  var cfg=ConfigFile.new()
  if cfg.load("user://tata_retro_save.cfg")==OK:
@@ -436,7 +366,6 @@ func _save_game():
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
  cfg.save("user://tata_retro_save.cfg")
- _backup_shared_save()
 
 func _shop_catalog():
  if shop_category==0:
@@ -767,100 +696,63 @@ func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func _menu():
- # Launcher bergaya konsol handheld klasik: panel glossy, slot game, dan tombol navigasi.
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(0,0,W,8),Color("#35c8e8"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
- draw_rect(Rect2(24,24,912,492),Color("#101a2d"),true,20)
- draw_rect(Rect2(32,32,896,4),Color("#35516e"))
- # Header konsol
- draw_circle(Vector2(72,78),25,Color("#263d5b"))
- draw_circle(Vector2(72,78),18,Color("#43d9f5"))
- draw_rect(Rect2(64,70,16,16),Color("#10243b"),true,3)
- _txt("TATA RETRO",112,76,35,Color("#f4f8ff"))
- _txt("HANDHELD ARCADE  •  OFFLINE",114,103,13,Color("#75cce5"))
- draw_rect(Rect2(790,52,125,48),Color("#356c83"),true,9)
- draw_rect(Rect2(794,56,117,40),Color("#244b68"),false,2,true)
- _txt("SHOP",830,82,18,Color("#ffe66d"))
- draw_line(Vector2(48,126),Vector2(912,126),Color("#3b5875"),2)
- _txt("PILIH PERMAINAN",52,165,18,Color("#ffe28a"))
- _txt("GAME LIBRARY     06 TITLES",720,164,13,Color("#8ba8c4"))
- # Empat cover game dengan gaya menu konsol genggam.
- _card(Rect2(40,190,136,230),"ADVENTURE",Color("#23634f"),1)
- _card(Rect2(186,190,136,230),"SNAKE",Color("#315b3d"),2)
- _card(Rect2(332,190,136,230),"BREAKER",Color("#55417e"),3)
- _card(Rect2(478,190,136,230),"FOOTBALL",Color("#17634e"),4)
- _card(Rect2(624,190,136,230),"MOTO RACE",Color("#8b3e32"),5)
- _card(Rect2(770,190,136,230),"CHESS",Color("#66533a"),6)
- # Footer seperti petunjuk tombol pada konsol.
+ draw_rect(Rect2(25,25,910,490),Color("#101a2d"),true,20)
+ draw_circle(Vector2(70,67),19,Color("#43d9f5"))
+ draw_rect(Rect2(63,60,14,14),Color("#10243b"),true,3)
+ _txt("TATA RETRO",102,69,30,Color("#f4f8ff"))
+ _txt("ARCADE COLLECTION  •  OFFLINE",104,94,12,Color("#75cce5"))
+ draw_rect(Rect2(805,43,110,42),Color("#356c83"),true,9)
+ _txt("SHOP",837,70,17,Color("#ffe66d"))
+ draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
+ _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
+ _txt("06 GAME",835,139,12,Color("#8ba8c4"))
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS"]
+ var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
+ for i in range(6):
+  var col=i%3
+  var row=int(i/3)
+  var x=55+col*285
+  var y=153+row*142
+  draw_rect(Rect2(x+3,y+4,270,128),Color("#080e19"),true,12)
+  draw_rect(Rect2(x,y,270,128),colors[i],true,12)
+  draw_rect(Rect2(x+5,y+5,260,118),Color(0.04,0.08,0.14,0.18),false,2,true)
+  draw_circle(Vector2(x+48,y+55),27,Color(0.02,0.06,0.1,0.28))
+  if i==0:
+   draw_rect(Rect2(x+39,y+38,18,34),Color("#101827"),true,3)
+   draw_rect(Rect2(x+42,y+27,13,15),Color("#101827"),true,3)
+   draw_line(Vector2(x+55,y+47),Vector2(x+76,y+27),Color("#e8f4ff"),3)
+  elif i==1:
+   for j in range(4): draw_rect(Rect2(x+31+j*12,y+44,10,10),Color("#b6f078"),true,3)
+   draw_circle(Vector2(x+73,y+44),6,Color("#ffdc65"))
+  elif i==2:
+   draw_rect(Rect2(x+27,y+35,43,6),Color("#e5d7ff"),true,3)
+   draw_circle(Vector2(x+50,y+59),7,Color("#ffe27a"))
+  elif i==3:
+   draw_circle(Vector2(x+39,y+55),7,Color("#58b9ff"))
+   draw_circle(Vector2(x+59,y+55),7,Color("#ff6b75"))
+   draw_arc(Vector2(x+49,y+55),23,0,TAU,24,Color("#e6fff1"),2)
+  elif i==4:
+   draw_circle(Vector2(x+34,y+66),8,Color("#10151d"))
+   draw_circle(Vector2(x+66,y+66),8,Color("#10151d"))
+   draw_line(Vector2(x+34,y+66),Vector2(x+66,y+66),Color("#ffd36a"),4)
+   draw_polygon(PackedVector2Array([Vector2(x+35,y+61),Vector2(x+43,y+39),Vector2(x+60,y+39),Vector2(x+67,y+61)]),PackedColorArray([Color("#e34e43")]))
+  else:
+   for rr in range(3):
+    for cc in range(3):
+     draw_rect(Rect2(x+29+cc*13,y+34+rr*13,13,13),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
+  _txt(labels[i],x+91,y+50,18,Color.WHITE)
+  _txt("MAIN SEKARANG  ›",x+91,y+76,11,Color("#d5e4f4"))
+  draw_line(Vector2(x+15,y+105),Vector2(x+255,y+105),Color(1,1,1,0.25),1)
  draw_line(Vector2(48,445),Vector2(912,445),Color("#3b5875"),2)
  if not resume_snapshot.is_empty():
-  draw_rect(Rect2(405,454,130,42),Color("#287b63"),true,8)
-  _txt("LANJUTKAN",423,481,14,Color.WHITE)
- draw_circle(Vector2(74,478),13,Color("#e84d59"))
- _txt("A",69,483,13,Color.WHITE)
- _txt("PILIH GAME",96,483,13,Color("#dce8f5"))
- draw_circle(Vector2(244,478),13,Color("#3c9bd8"))
- _txt("B",239,483,13,Color.WHITE)
- _txt("KEMBALI",266,483,13,Color("#dce8f5"))
- _txt(shared_save_message,540,440,10,Color("#9ed8bd"))
- draw_rect(Rect2(540,454,105,42),Color("#315b78"),true,7)
- _txt("FOLDER",563,480,13,Color.WHITE)
- draw_rect(Rect2(655,454,95,42),Color("#287b63"),true,7)
- _txt("BACKUP",670,480,13,Color.WHITE)
- draw_rect(Rect2(765,452,155,46),Color("#238b70"),true,8)
- draw_rect(Rect2(769,456,147,38),Color("#17634f"),false,2,true)
- _txt("PULIHKAN",793,481,14,Color.WHITE)
-
-func _card(r,label,col,number):
- var colors=[Color("#23634f"),Color("#315b3d"),Color("#55417e"),Color("#17634e"),Color("#8b3e32"),Color("#66533a")]
- var accent=[Color("#83e4b5"),Color("#b6f078"),Color("#d7b5ff"),Color("#8af0c4"),Color("#ffd36a"),Color("#f5d9a6")]
- # Bayangan dan bingkai cover.
- draw_rect(Rect2(r.position.x+4,r.position.y+6,r.size.x,r.size.y),Color("#080e19"),true,12)
- draw_rect(r,colors[number-1],true,12)
- draw_rect(Rect2(r.position.x+5,r.position.y+5,r.size.x-10,r.size.y-10),Color(0.04,0.08,0.14,0.22),false,2,true)
- # Ilustrasi pixel sederhana tiap game.
- if number==1:
-  draw_rect(Rect2(r.position.x+78,r.position.y+66,48,68),Color("#101827"))
-  draw_rect(Rect2(r.position.x+85,r.position.y+47,34,27),Color("#101827"))
-  draw_rect(Rect2(r.position.x+80,r.position.y+79,44,8),Color("#43c8f4"))
-  draw_line(Vector2(r.position.x+122,r.position.y+83),Vector2(r.position.x+157,r.position.y+48),Color("#e8f4ff"),4)
-  draw_rect(Rect2(r.position.x+22,r.position.y+145,160,3),accent[number-1])
- elif number==2:
-  for j in range(5):
-   draw_rect(Rect2(r.position.x+53+j*19,r.position.y+73,16,16),accent[number-1],true,3)
-  draw_circle(Vector2(r.position.x+145,r.position.y+81),9,Color("#ffdc65"))
- elif number==3:
-  draw_rect(Rect2(r.position.x+45,r.position.y+65,114,8),Color("#e5d7ff"),true,4)
-  draw_circle(Vector2(r.position.x+101,r.position.y+110),12,Color("#ffe27a"))
-  for j in range(4):
-   draw_rect(Rect2(r.position.x+45+j*31,r.position.y+143,25,15),accent[number-1],true,3)
- elif number==4:
-  draw_rect(Rect2(r.position.x+26,r.position.y+50,112,110),Color("#24865a"))
-  draw_line(Vector2(r.position.x+82,r.position.y+50),Vector2(r.position.x+82,r.position.y+160),Color("#e6fff1"),2)
-  draw_arc(Vector2(r.position.x+82,r.position.y+105),23,0,TAU,24,Color("#e6fff1"),2)
-  draw_circle(Vector2(r.position.x+60,r.position.y+104),10,Color("#58b9ff"))
-  draw_circle(Vector2(r.position.x+104,r.position.y+104),10,Color("#ff6b75"))
- elif number==5:
-  draw_circle(Vector2(r.position.x+35,r.position.y+145),11,Color("#10151d"))
-  draw_circle(Vector2(r.position.x+103,r.position.y+145),11,Color("#10151d"))
-  draw_line(Vector2(r.position.x+35,r.position.y+145),Vector2(r.position.x+103,r.position.y+145),Color("#ffd36a"),5)
-  draw_polygon(PackedVector2Array([Vector2(r.position.x+37,r.position.y+137),Vector2(r.position.x+52,r.position.y+93),Vector2(r.position.x+87,r.position.y+91),Vector2(r.position.x+104,r.position.y+137)]),PackedColorArray([Color("#e34e43")]))
-  draw_circle(Vector2(r.position.x+72,r.position.y+78),12,Color("#182238"))
+  draw_rect(Rect2(55,458,150,38),Color("#287b63"),true,8)
+  _txt("LANJUTKAN",78,483,14,Color.WHITE)
  else:
-  for rr in range(4):
-   for cc in range(4):
-    draw_rect(Rect2(r.position.x+30+cc*19,r.position.y+55+rr*19,19,19),Color("#e9d5b2") if (rr+cc)%2==0 else Color("#715b43"))
-  draw_circle(Vector2(r.position.x+68,r.position.y+91),8,Color("#fff0d4"))
-  draw_rect(Rect2(r.position.x+61,r.position.y+96,14,28),Color("#fff0d4"),true,4)
-  draw_circle(Vector2(r.position.x+126,r.position.y+145),13,Color("#10151d"))
-  draw_line(Vector2(r.position.x+53,r.position.y+145),Vector2(r.position.x+126,r.position.y+145),Color("#ffd36a"),5)
-  draw_polygon(PackedVector2Array([Vector2(r.position.x+55,r.position.y+137),Vector2(r.position.x+72,r.position.y+93),Vector2(r.position.x+111,r.position.y+91),Vector2(r.position.x+127,r.position.y+137)]),PackedColorArray([Color("#e34e43")]))
-  draw_circle(Vector2(r.position.x+94,r.position.y+78),13,Color("#182238"))
- # Strip judul ala cartridge.
- draw_rect(Rect2(r.position.x+8,r.position.y+174,r.size.x-16,42),Color("#0c1728"),true,7)
- _txt("%02d"%number,r.position.x+17,r.position.y+201,14,accent[number-1])
- _txt(label,r.position.x+34,r.position.y+201,13,Color("#f5f8ff"))
+  _txt("PILIH KARTU GAME UNTUK MULAI",55,483,13,Color("#dce8f5"))
+ _txt("KOIN %d     DIAMOND %d     POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_chess_select():
  draw_rect(Rect2(0,0,W,H),Color("#101827"))
@@ -1607,12 +1499,6 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
-     _request_shared_folder()
-    elif p.y>=440 and p.y<=520 and p.x>=655 and p.x<=750:
-     _backup_shared_save()
-    elif p.y>=430 and p.y<=525 and p.x>=755 and p.x<=945:
-     _restore_shared_save()
     elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
      _resume_game()
     elif p.x>780 and p.y<115:
@@ -1624,6 +1510,88 @@ func _input(e):
      elif p.x<472: _start("breaker")
      elif p.x<618: _start("football")
      elif p.x<764: _start("moto")
+     else: mode="chess_select"
+   elif mode=="chess_select":
+    if p.y>180 and p.y<390:
+     chess_difficulty="Mudah" if p.x<355 else ("Medium" if p.x<615 else "Sulit")
+     _start_chess()
+   elif mode=="chess":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    elif chess_game_over: mode="menu"
+    else: _chess_click(p)
+   elif mode=="shop":
+    _shop_click(p)
+   elif mode=="over" or mode=="win":
+    mode="menu"
+   elif mode=="snake":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    else:
+     snake_touch_index=e.index
+     snake_touch_start=p
+   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    elif mode=="moto" and p.y>330:
+     joystick_touch=e.index
+     analog_axis.x=-1.0 if p.x<W/2 else 1.0
+    elif p.x<280 and p.y>330:
+     joystick_touch=e.index
+     _move_analog(p)
+    elif mode=="adventure" and p.x>815 and p.x<925 and p.y>125 and p.y<225:
+     _ultimate()
+    elif mode=="adventure" and p.y<100 and p.x>820:
+     shop_return_mode="adventure"
+     mode="shop"
+    elif mode=="adventure" and p.x>665 and p.x<805 and p.y>295 and p.y<405:
+     attack_touch=e.index
+     _attack()
+    elif mode=="adventure" and p.x>805 and p.y>330:
+     jump_touch=e.index
+     jump=true
+    elif mode=="football" and p.x>620 and p.x<func _input(e):
+ if e is InputEventKey and e.pressed and not e.echo:
+  if mode=="menu":
+   if e.keycode==KEY_S:
+    shop_return_mode="menu"
+    mode="shop"
+   elif e.keycode==KEY_1: _start("adventure")
+   elif e.keycode==KEY_2: _start("snake")
+   elif e.keycode==KEY_3: _start("breaker")
+   elif e.keycode==KEY_4: _start("football")
+   elif e.keycode==KEY_5: _start("moto")
+   elif e.keycode==KEY_6: mode="chess_select"
+  elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
+  elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
+  elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
+  elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
+  elif e.keycode==KEY_ESCAPE: _handle_back_request()
+
+ if e is InputEventScreenTouch:
+  var p=_to_game_pos(e.position)
+  if e.pressed:
+   if game_paused:
+    _pause_menu_click(p)
+    return
+   if mode=="menu":
+    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=205 and not resume_snapshot.is_empty():
+     _resume_game()
+    elif p.x>790 and p.y<100:
+     shop_return_mode="menu"
+     mode="shop"
+    elif p.y>=153 and p.y<=435:
+     var row=0 if p.y<295 else 1
+     var col=clampi(int((p.x-55)/285),0,2)
+     var idx=row*3+col
+     if idx==0: _start("adventure")
+     elif idx==1: _start("snake")
+     elif idx==2: _start("breaker")
+     elif idx==3: _start("football")
+     elif idx==4: _start("moto")
      else: mode="chess_select"
    elif mode=="chess_select":
     if p.y>180 and p.y<390:
@@ -1697,23 +1665,20 @@ func _input(e):
     _pause_menu_click(p)
     return
    if mode=="menu":
-    if p.y>=450 and p.y<=505 and p.x>=540 and p.x<=645:
-     _request_shared_folder()
-    elif p.y>=440 and p.y<=520 and p.x>=655 and p.x<=750:
-     _backup_shared_save()
-    elif p.y>=430 and p.y<=525 and p.x>=755 and p.x<=945:
-     _restore_shared_save()
-    elif p.x>=395 and p.x<=535 and p.y>=450 and p.y<=510 and not resume_snapshot.is_empty():
+    if p.y>=450 and p.y<=505 and p.x>=55 and p.x<=205 and not resume_snapshot.is_empty():
      _resume_game()
-    elif p.x>780 and p.y<115:
+    elif p.x>790 and p.y<100:
      shop_return_mode="menu"
      mode="shop"
-    elif p.y>190 and p.y<410:
-     if p.x<180: _start("adventure")
-     elif p.x<326: _start("snake")
-     elif p.x<472: _start("breaker")
-     elif p.x<618: _start("football")
-     elif p.x<764: _start("moto")
+    elif p.y>=153 and p.y<=435:
+     var row=0 if p.y<295 else 1
+     var col=clampi(int((p.x-55)/285),0,2)
+     var idx=row*3+col
+     if idx==0: _start("adventure")
+     elif idx==1: _start("snake")
+     elif idx==2: _start("breaker")
+     elif idx==3: _start("football")
+     elif idx==4: _start("moto")
      else: mode="chess_select"
    elif mode=="shop":
     _shop_click(p)
