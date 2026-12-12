@@ -105,7 +105,8 @@ func _process(dt):
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
  elif mode=="moto": _race(dt)
- if mode in ["adventure","snake","breaker","football","moto"]:
+ elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
+ if mode in ["adventure","snake","breaker","football","moto","chess"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -417,7 +418,7 @@ func _save_game():
  cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
- if mode in ["adventure","snake","breaker","football","moto"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess"]:
   resume_snapshot={"mode":mode,"score":score}
   if mode=="adventure":
    resume_snapshot.merge({"level":adventure_level,"player":player,"vel":vel,"lives":adventure_lives,"checkpoint":adventure_checkpoint,"platforms":platforms,"coins":coins,"diamonds":diamonds,"bamboo":bamboo,"enemies":adventure_enemies,"zone":adventure_zone,"water_time":water_time,"double_jump_used":adventure_double_jump_used,"invulnerable":adventure_invulnerable,"ultimate_cooldown":ultimate_cooldown,"attack_cooldown":attack_cooldown},true)
@@ -429,6 +430,8 @@ func _save_game():
    resume_snapshot.merge({"football_player":football_player,"football_enemy":football_enemy,"football_ball":football_ball,"football_ballv":football_ballv,"football_score":football_score,"football_time":football_time},true)
   elif mode=="moto":
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
+  elif mode=="chess":
+   resume_snapshot.merge({"chess_board":chess_board,"chess_turn":chess_turn,"chess_difficulty":chess_difficulty,"chess_status":chess_status,"chess_game_over":chess_game_over},true)
   elif mode=="moto":
    resume_snapshot.merge({"race_x":race_x,"race_speed":race_speed,"race_distance":race_distance,"race_lap":race_lap,"race_rivals":race_rivals,"race_spawn":race_spawn},true)
  cfg.set_value("progress","resume_snapshot",resume_snapshot)
@@ -714,7 +717,7 @@ func _draw():
   _txt("SCORE: %d"%score,390,275,26,Color.WHITE)
   _txt("Tap layar untuk kembali ke menu",300,350,22,Color("#8be9fd"))
 
- if mode in ["adventure","snake","breaker","football","moto"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
@@ -745,7 +748,7 @@ func _pause_menu_click(p):
   mode="menu"
 
 func _handle_back_request():
- if mode in ["adventure","snake","breaker","football","moto"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess"]:
   game_paused=not game_paused
   if game_paused: _save_game()
  elif mode=="shop":
@@ -1599,13 +1602,15 @@ func _input(e):
      chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
      _start_chess()
    elif mode=="chess":
-    _chess_click(p)
+    if chess_game_over: mode="menu"
+    else: _chess_click(p)
    elif mode=="chess_select":
     if p.y>180 and p.y<390:
      chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
      _start_chess()
    elif mode=="chess":
-    _chess_click(p)
+    if chess_game_over: mode="menu"
+    else: _chess_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="over" or mode=="win":
@@ -1697,7 +1702,14 @@ func _input(e):
     else:
      snake_touch_index=-2
      snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker" or mode=="football":
+   elif mode=="chess_select":
+   if p.y>180 and p.y<390:
+    chess_difficulty="Mudah" if p.x<360 else ("Medium" if p.x<600 else "Sulit")
+    _start_chess()
+  elif mode=="chess":
+   if chess_game_over: mode="menu"
+   else: _chess_click(p)
+  elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
@@ -1778,6 +1790,14 @@ func _resume_game():
   football_ballv=data.get("football_ballv",football_ballv)
   football_score=data.get("football_score",football_score)
   football_time=float(data.get("football_time",90.0))
+ elif mode=="chess":
+  chess_board=data.get("chess_board",chess_board)
+  chess_turn=str(data.get("chess_turn","w"))
+  chess_difficulty=str(data.get("chess_difficulty","Mudah"))
+  chess_status=str(data.get("chess_status","Giliran Anda"))
+  chess_game_over=bool(data.get("chess_game_over",false))
+  chess_selected=Vector2i(-1,-1)
+  chess_legal_moves=[]
  elif mode=="moto":
   race_x=float(data.get("race_x",480.0))
   race_speed=float(data.get("race_speed",210.0))
