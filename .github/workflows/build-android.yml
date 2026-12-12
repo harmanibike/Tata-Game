@@ -142,3 +142,5 @@ jobs:
           path: app/build/Tata-Retro.apk
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild after lobby redesign and removal of shared backup controls.
