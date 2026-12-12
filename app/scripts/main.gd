@@ -103,6 +103,19 @@ var card_round_over=true
 var card_wins=0
 var card_streak=0
 var card_reward_message=""
+var wild_player=Vector2(475,270)
+var wild_wood=0
+var wild_stone=0
+var wild_fish=0
+var wild_seeds=3
+var wild_food=2
+var wild_house_level=0
+var wild_chickens=0
+var wild_cows=0
+var wild_crop_stage=0.0
+var wild_day=1
+var wild_time=0.0
+var wild_message="Jelajahi hutan dan bangun tempat tinggalmu."
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -128,8 +141,9 @@ func _process(dt):
  elif mode=="football": _football(dt)
  elif mode=="moto": _race(dt)
  elif mode=="pet": _pet_update(dt)
+ elif mode=="wild": _wild_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -687,6 +701,7 @@ func _draw():
  elif mode=="chess_select": _draw_chess_select()
  elif mode=="chess": _draw_chess()
  elif mode=="pet": _draw_pet()
+ elif mode=="wild": _draw_wild()
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="shop": _draw_shop()
@@ -703,7 +718,7 @@ func _draw():
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
- if mode in ["adventure","snake","breaker","football","moto","chess","pet"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
