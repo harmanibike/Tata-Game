@@ -74,6 +74,12 @@ var city_target=Vector2(760,115)
 var city_wanted=0
 var city_player_facing=1.0
 var city_car_heading=Vector2(1,0)
+var city_shop_open=false
+var city_shop_index=-1
+var city_bike_owned=false
+var city_motor_owned=false
+var city_food=0
+var city_parts=0
 
 var menu_selected_game=0
 var selected_game_return="menu"
@@ -3557,6 +3563,10 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
   elif mode=="metal_slug" and e.keycode==KEY_Z: _commando_fire()
+  elif mode=="tata_city" and city_shop_open and e.keycode==KEY_1: _city_shop_purchase(0)
+  elif mode=="tata_city" and city_shop_open and e.keycode==KEY_2: _city_shop_purchase(1)
+  elif mode=="tata_city" and city_shop_open and e.keycode==KEY_3: _city_shop_purchase(2)
+  elif mode=="tata_city" and city_shop_open and (e.keycode==KEY_ESCAPE or e.keycode==KEY_Z): city_shop_open=false
   elif mode=="tata_city" and e.keycode==KEY_Z: _city_action()
   elif mode=="tata_city" and e.keycode==KEY_X: _city_fire()
   elif mode=="metal_slug" and e.keycode==KEY_X: _commando_grenade()
@@ -3678,7 +3688,12 @@ func _input(e):
     elif p.x<290 and p.y>350: _tetris_move(1)
     elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
    elif mode=="tata_city":
-    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    if city_shop_open:
+     if p.x>=690 and p.y>=105 and p.y<=165: city_shop_open=false
+     elif p.y>=220 and p.y<=285: _city_shop_purchase(0)
+     elif p.y>286 and p.y<=350: _city_shop_purchase(1)
+     elif p.y>351 and p.y<=415: _city_shop_purchase(2)
+    elif p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
     elif p.x>690 and p.y>350: _city_fire()
     elif p.x>510 and p.y>350: _city_action()
     elif p.x<280 and p.y>330: joystick_touch=e.index; _move_analog(p)
@@ -4056,7 +4071,74 @@ func _city_start():
  city_time=0.0
  score=0
 
+func _city_near_shop()->int:
+ if city_in_car: return -1
+ var shop_fronts=[Vector2(157,195),Vector2(377,195),Vector2(597,195),Vector2(817,195),Vector2(1037,195),Vector2(1257,195),Vector2(1477,195)]
+ for i in range(shop_fronts.size()):
+  if city_player.distance_to(shop_fronts[i])<88.0:
+   return i
+ return -1
+
+func _city_shop_purchase(option:int):
+ if city_shop_index<0: return
+ var shop=city_shop_index
+ if shop==0:
+  if city_bike_owned:
+   city_message="SEPEDA SUDAH DIMILIKI"
+  elif coins_wallet>=180:
+   coins_wallet-=180
+   city_bike_owned=true
+   city_message="SEPEDA BARU BERHASIL DIBELI!"
+  else: city_message="KOIN KURANG! BUTUH 180"
+ elif shop==1 or shop==3:
+  var cost=45 if option==0 else 70
+  if coins_wallet>=cost:
+   coins_wallet-=cost
+   city_health=minf(100.0,city_health+35.0)
+   city_parts+=1
+   city_message="SERVIS SELESAI! KENDARAAN LEBIH SEHAT"
+  else: city_message="BIAYA SERVIS %d KOIN"%cost
+ elif shop==2:
+  if city_motor_owned:
+   city_message="MOTOR SUDAH DIMILIKI"
+  elif coins_wallet>=320:
+   coins_wallet-=320
+   city_motor_owned=true
+   city_message="MOTOR BARU BERHASIL DIBELI!"
+  else: city_message="KOIN KURANG! BUTUH 320"
+ elif shop==4:
+  if coins_wallet>=20:
+   coins_wallet-=20
+   city_food+=2
+   city_health=minf(100.0,city_health+12.0)
+   city_message="MAKANAN DIBELI! HP BERTAMBAH"
+  else: city_message="KOIN KURANG! BUTUH 20"
+ elif shop==5:
+  if coins_wallet>=25:
+   coins_wallet-=25
+   city_food+=3
+   city_message="BELANJA MINIMARKET BERHASIL"
+  else: city_message="KOIN KURANG! BUTUH 25"
+ else:
+  if coins_wallet>=60:
+   coins_wallet-=60
+   city_food+=8
+   city_parts+=1
+   city_message="BELANJA SUPERMARKET BERHASIL"
+  else: city_message="KOIN KURANG! BUTUH 60"
+ _save_game()
+
 func _city_action():
+ if city_shop_open:
+  city_shop_open=false
+  city_message="KELUAR DARI TOKO"
+  return
+ var nearby_shop=_city_near_shop()
+ if nearby_shop>=0:
+  city_shop_index=nearby_shop
+  city_shop_open=true
+  city_message="SELAMAT DATANG!"
+  return
  if not city_in_car and city_player.distance_to(city_car)<90.0:
   city_in_car=true
   city_player=city_car
@@ -4372,6 +4454,27 @@ func _draw_city():
  _txt("TEMBAK",778,425,13,Color.WHITE)
  draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
  _txt("PAUSE",39,127,14,Color.WHITE)
+ if city_shop_open:
+  var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
+  draw_rect(Rect2(210,105,540,340),Color(0.025,0.045,0.075,0.97),true,18)
+  draw_rect(Rect2(210,105,540,6),Color("#e6bd58"),true,3)
+  _txt(shop_names[city_shop_index],245,151,22,Color("#ffe28a"))
+  _txt("KOIN: %d   MAKANAN: %d   SUKU CADANG: %d"%[coins_wallet,city_food,city_parts],245,184,13,Color("#b9d9ed"))
+  var offers=[]
+  if city_shop_index==0: offers=["BELI SEPEDA BARU  •  180 KOIN","SEPEDA UNTUK JELAJAH KOTA","KELUAR TOKO"]
+  elif city_shop_index==1 or city_shop_index==3: offers=["SERVIS RINGAN +35 HP  •  45 KOIN","SERVIS LENGKAP +35 HP  •  70 KOIN","KELUAR BENGKEL"]
+  elif city_shop_index==2: offers=["BELI MOTOR BARU  •  320 KOIN","MOTOR UNTUK JELAJAH KOTA","KELUAR TOKO"]
+  elif city_shop_index==4: offers=["BELI MAKANAN +12 HP  •  20 KOIN","TAMBAH 2 PORSI MAKANAN","KELUAR RESTORAN"]
+  elif city_shop_index==5: offers=["BELI KEBUTUHAN +3  •  25 KOIN","PAKET KEBUTUHAN HARIAN","KELUAR MINIMARKET"]
+  else: offers=["BELI STOK +8  •  60 KOIN","TAMBAH PERSEDIAAN RUMAH","KELUAR SUPERMARKET"]
+  for oi in range(3):
+   var row_y=220+float(oi)*66
+   draw_rect(Rect2(240,row_y,480,52),Color("#263b50"),true,9)
+   draw_rect(Rect2(240,row_y,5,52),Color("#54c8a0") if oi==0 else Color("#648db2"),true,2)
+   _txt("%d. %s"%[oi+1,offers[oi]],260,row_y+32,14,Color.WHITE)
+  draw_rect(Rect2(690,115,42,34),Color("#9a4148"),true,7)
+  _txt("X",705,139,16,Color.WHITE)
+  _txt("PILIH BARIS UNTUK TRANSAKSI",245,430,11,Color("#9ce8ff"))
 
 func _commando_jump():
  if commando_grounded:
