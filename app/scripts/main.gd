@@ -4102,9 +4102,14 @@ func _city_update(dt):
  if city_in_car:
   if axis.length()>0.12:
    city_car_heading=axis.normalized()
+   city_car_speed=move_toward(city_car_speed,145.0,190.0*dt)
    city_car+=city_car_heading*330.0*dt
+  else:
+   city_car_speed=move_toward(city_car_speed,0.0,115.0*dt)
   city_car=Vector2(clampf(city_car.x,60,1750),clampf(city_car.y,70,470))
   city_player=city_car
+ else:
+  city_car_speed=move_toward(city_car_speed,0.0,180.0*dt)
  else:
   if axis.length()>0.12 and absf(axis.x)>0.2: city_player_facing=signf(axis.x)
   city_player+=axis.normalized()*190.0*dt
@@ -4174,8 +4179,18 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  draw_rect(Rect2(8,-21,11,4),Color("#20242b"),true,2)
  draw_rect(Rect2(-18,15,11,4),Color("#20242b"),true,2)
  draw_rect(Rect2(8,15,11,4),Color("#20242b"),true,2)
+ # Hood highlights, grille, mirrors and front lamps.
+ draw_rect(Rect2(15,-8,8,16),body.lightened(0.22),true,3)
+ draw_line(Vector2(19,-5),Vector2(19,5),Color("#26313a"),2.0)
+ draw_rect(Rect2(-24,-5,3,10),Color("#8999a4"),true,1)
+ draw_circle(Vector2(23,-12),3.2,Color("#fff3b0"))
+ draw_circle(Vector2(23,12),3.2,Color("#fff3b0"))
+ draw_circle(Vector2(-23,-12),2.5,Color("#e95b62"))
+ draw_circle(Vector2(-23,12),2.5,Color("#e95b62"))
+ draw_line(Vector2(-8,-14),Vector2(10,-14),body.lightened(0.35),1.5)
  if is_player:
   draw_arc(Vector2.ZERO,31,0,TAU,32,Color("#ffe28a"),2.0)
+  draw_colored_polygon(PackedVector2Array([Vector2(23,-13),Vector2(105,-42),Vector2(105,42),Vector2(23,13)]),Color(1.0,0.91,0.53,0.10))
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float):
@@ -4190,7 +4205,9 @@ func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float)
  draw_circle(pos+Vector2(3.0*facing,-16),1.3,Color("#25212a"))
  if is_police:
   draw_rect(Rect2(pos.x-9,pos.y-29,18,5),Color("#202a42"),true,2)
-  draw_rect(Rect2(pos.x-3,pos.y-30,6,4),Color("#ff5d67"),true,1)
+  var flash=Color("#ff5267") if int(city_time*8.0)%2==0 else Color("#55aaff")
+  draw_rect(Rect2(pos.x-8,pos.y-31,7,4),flash,true,1)
+  draw_rect(Rect2(pos.x+1,pos.y-31,7,4),Color("#55aaff") if flash.r>0.8 else Color("#ff5267"),true,1)
 
 func _draw_city():
  # Grass park blocks under a layered, readable top-down city.
@@ -4285,6 +4302,7 @@ func _draw_city():
  draw_rect(Rect2(58,57,140*city_health/100.0,12),Color("#39d58a"),true,5)
  _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
  _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
+ _txt("KECEPATAN %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
  _txt(city_message,500,69,12,Color("#9ce8ff"))
  # Compact touch controls, safely separated from one another.
  draw_circle(Vector2(112,425),62,Color(0.06,0.11,0.18,0.88))
