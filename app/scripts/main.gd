@@ -4155,74 +4155,143 @@ func _city_update(dt):
   city_target=Vector2(760,115)
   city_message="TERTANGKAP! MISI DIULANG DARI AWAL"
 
+func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
+ var angle=0.0
+ if heading.length()>0.1: angle=heading.angle()
+ draw_set_transform(pos,angle,Vector2.ONE)
+ # Soft shadow, wheels, lower chassis and reflective bodywork.
+ draw_rect(Rect2(-30,-15,64,34),Color(0,0,0,0.28),true,9)
+ draw_rect(Rect2(-27,-17,54,34),Color("#111820"),true,8)
+ draw_rect(Rect2(-24,-19,48,34),body,true,9)
+ draw_rect(Rect2(-14,-15,28,25),Color("#263b4b"),true,5)
+ draw_rect(Rect2(-11,-13,22,8),Color("#a8d8e5"),true,3)
+ draw_rect(Rect2(-11,-2,22,8),Color("#638da0"),true,3)
+ draw_rect(Rect2(-23,-13,5,8),Color("#fff0b0"),true,2)
+ draw_rect(Rect2(18,-13,5,8),Color("#fff0b0"),true,2)
+ draw_rect(Rect2(-23,9,5,7),Color("#e74c52"),true,2)
+ draw_rect(Rect2(18,9,5,7),Color("#e74c52"),true,2)
+ draw_rect(Rect2(-18,-21,11,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(8,-21,11,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(-18,15,11,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(8,15,11,4),Color("#20242b"),true,2)
+ if is_player:
+  draw_arc(Vector2.ZERO,31,0,TAU,32,Color("#ffe28a"),2.0)
+ draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
+
+func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float):
+ draw_ellipse(pos+Vector2(0,15),Vector2(13,5),Color(0,0,0,0.25))
+ draw_line(pos+Vector2(-5,5),pos+Vector2(-8,18),Color("#202b39"),6.0)
+ draw_line(pos+Vector2(5,5),pos+Vector2(8,18),Color("#202b39"),6.0)
+ draw_rect(Rect2(pos.x-8,pos.y-8,16,19),uniform,true,5)
+ draw_line(pos+Vector2(-7,-2),pos+Vector2(-13,8),uniform.lightened(0.15),5.0)
+ draw_line(pos+Vector2(7,-2),pos+Vector2(13,8),uniform,5.0)
+ draw_circle(pos+Vector2(0,-16),8,Color("#d9a782"))
+ draw_arc(pos+Vector2(0,-17),8,PI,TAU,12,Color("#342a29"),3.0)
+ draw_circle(pos+Vector2(3.0*facing,-16),1.3,Color("#25212a"))
+ if is_police:
+  draw_rect(Rect2(pos.x-9,pos.y-29,18,5),Color("#202a42"),true,2)
+  draw_rect(Rect2(pos.x-3,pos.y-30,6,4),Color("#ff5d67"),true,1)
+
 func _draw_city():
- draw_rect(Rect2(0,0,W,H),Color("#263b3c"))
- # urban road grid and blocks
- for gx in range(-2,8):
-  var x=float(gx)*220.0-city_camera.x
-  draw_rect(Rect2(x,0,94,H),Color("#41494d"))
-  draw_line(Vector2(x+47,0),Vector2(x+47,H),Color("#d7c77c"),2)
+ # Grass park blocks under a layered, readable top-down city.
+ draw_rect(Rect2(0,0,W,H),Color("#38584b"))
+ for gx in range(-2,9):
+  var wx=float(gx)*220.0-city_camera.x
+  # Sidewalk and road vertical strip.
+  draw_rect(Rect2(wx-8,0,110,H),Color("#b7b3a0"))
+  draw_rect(Rect2(wx,0,94,H),Color("#343b43"))
+  draw_line(Vector2(wx+47,0),Vector2(wx+47,H),Color("#d6c77b"),2.0)
+  for dash in range(8):
+   var dy=float(dash)*82.0-fmod(city_camera.y,82.0)
+   draw_line(Vector2(wx+8,dy),Vector2(wx+8,dy+32),Color("#f0eee0"),2.0)
+   draw_line(Vector2(wx+86,dy),Vector2(wx+86,dy+32),Color("#f0eee0"),2.0)
+ # Horizontal streets, sidewalks and lane markings.
  for gy in range(3):
   var y=float(gy)*190.0-city_camera.y
-  draw_rect(Rect2(0,y, W,72),Color("#41494d"))
-  for lane in range(12):
-   draw_line(Vector2(lane*90.0,y+36),Vector2(lane*90.0+42,y+36),Color("#d6c77b"),2)
+  draw_rect(Rect2(0,y-7,W,86),Color("#b7b3a0"))
+  draw_rect(Rect2(0,y,W,72),Color("#343b43"))
+  draw_line(Vector2(0,y+36),Vector2(W,y+36),Color("#d6c77b"),2.0)
+  for dash in range(12):
+   var dx=float(dash)*90.0-fmod(city_camera.x,90.0)
+   draw_line(Vector2(dx,y+8),Vector2(dx+38,y+8),Color("#e8e7dd"),2.0)
+   draw_line(Vector2(dx,y+64),Vector2(dx+38,y+64),Color("#e8e7dd"),2.0)
+ # Buildings with drop shadows, roof panels, windows and rooftop details.
  for bx in range(-1,9):
   for by in range(3):
    var x=float(bx)*220.0+105-city_camera.x
    var y=float(by)*190.0+5-city_camera.y
    if x>-180 and x<W+30:
-    draw_rect(Rect2(x,y,104,145),Color("#9a8870"),true,7)
-    draw_rect(Rect2(x+12,y+15,80,110),Color("#5a7180"),true,3)
+    var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
+    var wall=palette[posmod(bx*3+by,4)]
+    draw_rect(Rect2(x+7,y+9,108,146),Color(0,0,0,0.28),true,8)
+    draw_rect(Rect2(x,y,104,145),wall,true,7)
+    draw_rect(Rect2(x+5,y+5,94,135),wall.lightened(0.12),true,5)
+    draw_rect(Rect2(x+13,y+13,78,112),Color("#596d75"),true,4)
     for wx in range(3):
      for wy in range(3):
-      draw_rect(Rect2(x+20+wx*24,y+24+wy*30,12,16),Color("#c4d9d6"))
- # mission marker
+      var win=Rect2(x+19+wx*24,y+19+wy*30,13,17)
+      draw_rect(win,Color("#d5e6d8"),true,2)
+      draw_line(win.position+Vector2(1,2),win.position+Vector2(11,2),Color("#fff3c6"),2.0)
+    draw_rect(Rect2(x+17,y+112,70,16),wall.darkened(0.25),true,3)
+    draw_rect(Rect2(x+43,y+118,18,27),Color("#3c4c51"),true,2)
+    draw_rect(Rect2(x+10,y+3,84,5),wall.darkened(0.25),true,2)
+    # rooftop ventilation unit
+    draw_rect(Rect2(x+67,y+17,22,13),Color("#53636a"),true,3)
+    draw_line(Vector2(x+70,y+20),Vector2(x+86,y+20),Color("#aab7b4"),1.0)
+ # Street trees and small planted islands.
+ for n in range(10):
+  var tx=float(n)*116.0-city_camera.x*0.72
+  var ty=145.0+float(n%2)*185.0-city_camera.y
+  if tx>-30 and tx<W+30:
+   draw_rect(Rect2(tx-3,ty+5,6,12),Color("#604d38"),true,2)
+   draw_circle(Vector2(tx,ty),14,Color("#1f4739"))
+   draw_circle(Vector2(tx-5,ty-5),9,Color("#3c8056"))
+   draw_circle(Vector2(tx+5,ty+2),8,Color("#4d9560"))
+ # Mission destination beacon.
  var marker=city_target-city_camera
  var marker_color=Color("#53df91") if city_mission==2 else Color("#f1c94c")
  if city_mission<3:
-  draw_circle(marker,24,Color(marker_color,0.28))
-  draw_arc(marker,24,0,TAU,32,marker_color,3)
-  _txt("GARASI" if city_mission==2 else "TUJUAN",marker.x-25,marker.y+5,12,Color.WHITE)
+  draw_circle(marker,34,Color(marker_color,0.12))
+  draw_arc(marker,26,0,TAU,40,marker_color,3.0)
+  draw_line(marker+Vector2(0,-35),marker+Vector2(0,-8),marker_color,3.0)
+  draw_circle(marker,6,marker_color)
+  _txt("GARASI" if city_mission==2 else "TUJUAN",marker.x-29,marker.y+48,12,Color.WHITE)
  else:
   _txt("KOTA BEBAS",marker.x-35,marker.y+5,12,Color("#8fffc0"))
- # lalu lintas kota
+ # Traffic vehicles.
  for traffic in city_traffic:
-  var tp=traffic.pos-city_camera
-  draw_rect(Rect2(tp.x-25,tp.y-13,50,26),traffic.color,true,7)
-  draw_rect(Rect2(tp.x-11,tp.y-10,22,9),Color("#a9d5dc"),true,3)
-  draw_circle(tp+Vector2(-15,13),5,Color("#15191e"))
-  draw_circle(tp+Vector2(15,13),5,Color("#15191e"))
- # mobil pemain
- var cp=city_car-city_camera
- draw_rect(Rect2(cp.x-31,cp.y-17,62,34),Color("#c84e42"),true,9)
- draw_rect(Rect2(cp.x-17,cp.y-14,34,14),Color("#9ed0d9"),true,4)
- draw_circle(cp+Vector2(-19,17),8,Color("#171b20"))
- draw_circle(cp+Vector2(20,17),8,Color("#171b20"))
- # player and cops
+  _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
+ # Player vehicle, character and pursuing police.
+ _city_draw_car(city_car-city_camera,Color("#d84b42"),city_car_heading,true)
  if not city_in_car:
-  var pp=city_player-city_camera
-  draw_circle(pp+Vector2(0,-12),9,Color("#d7a47d"))
-  draw_rect(Rect2(pp.x-9,pp.y-5,18,22),Color("#315d9a"),true,4)
+  _city_draw_person(city_player-city_camera,Color("#287fbd"),false,city_player_facing)
  for cop in city_police:
-  var p= cop.pos-city_camera
-  draw_circle(p+Vector2(0,-10),8,Color("#d7a47d"))
-  draw_rect(Rect2(p.x-9,p.y-4,18,20),Color("#344b87"),true,4)
- for b in city_bullets:
-  draw_circle(b.pos-city_camera,4,Color("#ffe27a"))
- draw_rect(Rect2(15,12,930,72),Color("#0b1724",0.88),true,10)
- _txt("TATA CITY  |  OPEN WORLD",32,42,20,Color("#ffe28a"))
- _txt("HP %d   KOIN %d   SCORE %d"%[int(city_health),coins_wallet,score],32,68,13,Color.WHITE)
- _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],360,43,14,Color("#ffcf68"))
- _txt(city_message,360,68,13,Color("#9ce8ff"))
- draw_rect(Rect2(20,455,240,62),Color("#152b3d",0.9),true,12)
- _txt("ANALOG 360",70,492,15,Color.WHITE)
- draw_rect(Rect2(520,455,175,62),Color("#315c85",0.95),true,10)
- _txt("AKSI / MOBIL",545,492,15,Color.WHITE)
- draw_rect(Rect2(715,455,175,62),Color("#8a4c45",0.95),true,10)
- _txt("TEMBAK",765,492,15,Color.WHITE)
- draw_rect(Rect2(20,52,105,34),Color("#314b62"),true,6)
- _txt("PAUSE",40,75,14,Color.WHITE)
+  _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0)
+ for bullet in city_bullets:
+  var bp=bullet.pos-city_camera
+  draw_circle(bp,7,Color(1.0,0.78,0.28,0.25))
+  draw_circle(bp,3,Color("#ffe27a"))
+ # Top HUD with mission and health.
+ draw_rect(Rect2(14,12,932,83),Color(0.035,0.065,0.105,0.94),true,12)
+ draw_rect(Rect2(14,12,932,5),Color("#e6bd58"),true,3)
+ _txt("GTA • TATA CITY",30,42,21,Color("#ffe28a"))
+ _txt("HP",30,68,12,Color("#a9c9dd"))
+ draw_rect(Rect2(58,57,140,12),Color("#263548"),true,5)
+ draw_rect(Rect2(58,57,140*city_health/100.0,12),Color("#39d58a"),true,5)
+ _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
+ _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
+ _txt(city_message,500,69,12,Color("#9ce8ff"))
+ # Compact touch controls, safely separated from one another.
+ draw_circle(Vector2(112,425),62,Color(0.06,0.11,0.18,0.88))
+ draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
+ draw_circle(Vector2(608,425),39,Color("#214e72"))
+ draw_circle(Vector2(608,420),34,Color("#347ca7"))
+ _txt("AKSI",586,425,13,Color.WHITE)
+ draw_circle(Vector2(812,425),39,Color("#713b3c"))
+ draw_circle(Vector2(812,420),34,Color("#b6534e"))
+ _txt("TEMBAK",778,425,13,Color.WHITE)
+ draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
+ _txt("PAUSE",39,127,14,Color.WHITE)
 
 func _commando_jump():
  if commando_grounded:
