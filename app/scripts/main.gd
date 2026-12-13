@@ -889,7 +889,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]:
   if not game_paused:
    game_paused=true
    _save_game()
@@ -3099,7 +3099,7 @@ func _smack_update(dt):
   elif smack_enemy_attack_cd<=0.0:
    _smack_action("enemy")
    smack_enemy_attack_cd=1.5
- if smack_pin_active:
+ if smack_pin_active and smack_pin_meter<100.0:
   smack_pin_meter=maxf(0.0,smack_pin_meter-dt*7.0)
  if smack_enemy_hp<=0.0 or smack_player_hp<=0.0 or smack_pin_meter>=100.0:
   smack_winner=smack_enemy_hp<=0.0 or smack_pin_meter>=100.0
@@ -3224,7 +3224,7 @@ func _draw_smack_finish():
  draw_rect(Rect2(230,170,500,220),Color("#101a2d"),true,18)
  _txt("PERTANDINGAN SELESAI",325,225,27,Color("#ffe28a"))
  _txt(smack_message,340,270,18,Color.WHITE)
- _txt("Hadiah kemenangan: 100 koin + 3 diamond",290,310,17,Color("#8be9ff"))
+ _txt("Hadiah: 100 koin + 3 diamond" if smack_winner else "Coba lagi dan rebut kemenangan",300,310,17,Color("#8be9ff"))
  draw_rect(Rect2(285,330,170,48),Color("#287b63"),true,8)
  _txt("MAIN LAGI",325,360,17,Color.WHITE)
  draw_rect(Rect2(505,330,170,48),Color("#416887"),true,8)
