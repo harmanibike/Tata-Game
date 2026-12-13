@@ -4805,56 +4805,104 @@ func _draw_tetris():
  _txt("JEDA",48,75,14,Color.WHITE)
  _txt("ROTASI: ↑ / X    JATUHKAN: SPASI    MODEL: C",330,510,12,ink)
 
+func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
+ draw_circle(pos+Vector2(0,76),28,Color(0,0,0,0.18))
+ var facing=1.0 if is_player else -1.0
+ var leg_a=pos+Vector2(-12,38)
+ var leg_b=pos+Vector2(12,38)
+ draw_line(leg_a,leg_a+Vector2(-7,32),Color("#20283a"),15.0)
+ draw_line(leg_b,leg_b+Vector2(8,32),Color("#20283a"),15.0)
+ draw_circle(leg_a+Vector2(-7,21),7,Color("#59647a"))
+ draw_circle(leg_b+Vector2(8,21),7,Color("#59647a"))
+ draw_line(leg_a+Vector2(-7,32),leg_a+Vector2(-14,36),Color("#171c2b"),11.0)
+ draw_line(leg_b+Vector2(8,32),leg_b+Vector2(14,36),Color("#171c2b"),11.0)
+ var torso=PackedVector2Array([pos+Vector2(-20,-2),pos+Vector2(18,-2),pos+Vector2(23,34),pos+Vector2(-16,38)])
+ draw_colored_polygon(torso,shirt)
+ draw_line(pos+Vector2(-13,2),pos+Vector2(-8,30),shirt.lightened(0.28),5.0)
+ draw_line(pos+Vector2(18,2),pos+Vector2(23,31),shirt.darkened(0.35),5.0)
+ draw_line(pos+Vector2(-15,35),pos+Vector2(19,35),Color("#111827"),7.0)
+ var left_arm=Vector2(-31,21)
+ var right_arm=Vector2(31,21)
+ if is_player and smack_anim_timer>0.0:
+  if smack_anim=="strike": right_arm=Vector2(48,-5)
+  elif smack_anim=="grapple" or smack_anim=="slam":
+   left_arm=Vector2(-43,-12)
+   right_arm=Vector2(45,-12)
+  elif smack_anim=="finisher":
+   left_arm=Vector2(-43,-27)
+   right_arm=Vector2(43,-27)
+  elif smack_anim=="pin":
+   left_arm=Vector2(-38,40)
+   right_arm=Vector2(38,40)
+ draw_line(pos+Vector2(-15,7),pos+left_arm,shirt.darkened(0.18),13.0)
+ draw_line(pos+Vector2(15,7),pos+right_arm,shirt,13.0)
+ draw_circle(pos+left_arm,8,skin)
+ draw_circle(pos+right_arm,8,skin)
+ draw_rect(Rect2(pos.x-6,pos.y-12,12,13),skin)
+ draw_circle(pos+Vector2(0,-22),18,skin)
+ draw_arc(pos+Vector2(0,-22),18,PI,TAU,18,Color("#5b352f"),3.0)
+ draw_arc(pos+Vector2(0,-26),18,PI+0.15,TAU-0.15,16,Color("#171b29"),6.0)
+ draw_circle(pos+Vector2(7*facing,-22),2.2,Color("#171b29"))
+ draw_line(pos+Vector2(4*facing,-14),pos+Vector2(12*facing,-13),Color("#70443b"),2.0)
+ draw_circle(pos+Vector2(-7,-29),3.5,Color("#171b29"))
+ draw_line(pos+Vector2(-11,-37),pos+Vector2(-4,-42),Color("#171b29"),5.0)
+ draw_line(pos+Vector2(-2,-39),pos+Vector2(6,-42),Color("#171b29"),5.0)
+
 func _draw_smackdown():
- draw_rect(Rect2(0,0,W,H),Color("#101322"))
- draw_rect(Rect2(0,105,W,435),Color("#24283b"))
- draw_rect(Rect2(115,145,730,300),Color("#343c55"),true,12)
- for yy in [185.0,245.0,385.0]:
-  draw_line(Vector2(95,yy),Vector2(865,yy),Color("#e64b60"),5.0)
- for xx in [115.0,845.0]:
-  draw_rect(Rect2(xx-9,150,18,300),Color("#d8e2ee"),true,5)
- draw_rect(Rect2(150,205,660,170),Color("#d7dce7"),false,4)
- draw_rect(Rect2(155,210,650,160),Color("#66718a"))
- for i in range(36):
-  draw_circle(Vector2(18+i*27,118+float(i%3)*8),3.0,[Color("#ffe28a"),Color("#71d9ff"),Color("#ff718d")][i%3])
- _txt("TATA SMACKDOWN",355,48,27,Color("#ffe28a"))
- _txt("WAKTU %02d:%02d"%[int(smack_timer)/60,int(smack_timer)%60],430,82,17,Color.WHITE)
- draw_rect(Rect2(45,125,350,18),Color("#293247"),true,6)
- draw_rect(Rect2(45,125,350*smack_player_hp/100.0,18),Color("#39d58a"),true,6)
- draw_rect(Rect2(565,125,350,18),Color("#293247"),true,6)
- draw_rect(Rect2(565,125,350*smack_enemy_hp/100.0,18),Color("#ef5368"),true,6)
- _txt("PLAYER",45,117,12,Color.WHITE)
- _txt(smack_opponent_name,850,117,12,Color.WHITE)
+ draw_rect(Rect2(0,0,W,H),Color("#090e1b"))
+ draw_rect(Rect2(0,0,W,112),Color("#171d32"))
+ for i in range(62):
+  var cx=12.0+float(i)*15.0
+  var cy=65.0+float(i%4)*9.0
+  draw_circle(Vector2(cx,cy),3.2,[Color("#ffdc83"),Color("#68dfff"),Color("#fa6c91"),Color("#d9e5ff")][i%4])
+ for lx in [205.0,480.0,755.0]:
+  draw_colored_polygon(PackedVector2Array([Vector2(lx-22,0),Vector2(lx+22,0),Vector2(lx+145,145),Vector2(lx-145,145)]),Color(0.55,0.72,1.0,0.045))
+  draw_circle(Vector2(lx,8),13,Color("#fff0b8"))
+ draw_colored_polygon(PackedVector2Array([Vector2(105,155),Vector2(855,155),Vector2(920,440),Vector2(40,440)]),Color("#101725"))
+ draw_colored_polygon(PackedVector2Array([Vector2(118,160),Vector2(842,160),Vector2(895,420),Vector2(65,420)]),Color("#252d42"))
+ draw_colored_polygon(PackedVector2Array([Vector2(150,190),Vector2(810,190),Vector2(850,380),Vector2(110,380)]),Color("#d7dce7"))
+ draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color("#6f7890"))
+ for i in range(1,6):
+  var xx=158.0+float(i)*107.0
+  draw_line(Vector2(xx,198),Vector2(122.0+(xx-158.0)*1.11,370),Color(0.88,0.92,1.0,0.12),1.0)
+ draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0),false,Color("#dfe8f7"),3.0)
+ for corner in [Vector2(118,160),Vector2(842,160),Vector2(65,420),Vector2(895,420)]:
+  draw_rect(Rect2(corner.x-8,corner.y-18,16,64),Color("#c9d3e5"),true,4)
+  draw_rect(Rect2(corner.x-12,corner.y-21,24,12),Color("#e94d69"),true,4)
+ for i in range(3):
+  var yy=215.0+float(i)*66.0
+  draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#f4f5fb"),5.0-float(i)*0.5)
+  draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#a9b7d1"),1.5)
+ draw_rect(Rect2(400,274,160,34),Color("#17233c"),true,7)
+ _txt("TATA WRESTLING",410,297,15,Color("#ffe28a"))
+ _smack_draw_fighter(smack_player,Color("#168bd0"),Color("#e6b895"),true)
+ _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
+ draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
+ draw_rect(Rect2(586,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
+ _txt("TATA SMACKDOWN",48,45,20,Color("#ffe28a"))
+ _txt("KAMU",48,70,12,Color("#a8e5ff"))
+ _txt(smack_opponent_name,770,45,17,Color.WHITE)
+ _txt("CPU",870,70,12,Color("#ffb0bd"))
+ draw_rect(Rect2(48,76,300,11),Color("#293247"),true,5)
+ draw_rect(Rect2(48,76,300*smack_player_hp/100.0,11),Color("#39d58a"),true,5)
+ draw_rect(Rect2(602,76,300,11),Color("#293247"),true,5)
+ draw_rect(Rect2(602,76,300*smack_enemy_hp/100.0,11),Color("#ef5368"),true,5)
+ draw_rect(Rect2(414,20,132,62),Color("#111a2b"),true,12)
+ _txt("%02d:%02d"%[int(smack_timer)/60,int(smack_timer)%60],440,60,24,Color.WHITE)
  if smack_tournament:
-  _txt("TURNAMEN %d/3"%smack_tournament_match,405,105,14,Color("#8be9ff"))
+  _txt("TURNAMEN %d/3"%smack_tournament_match,410,104,13,Color("#8be9ff"))
  elif smack_champion_title:
-  _txt("PEMEGANG SABUK JUARA",380,105,14,Color("#ffe28a"))
- for fighter in range(2):
-  var pos=smack_player if fighter==0 else smack_enemy
-  var shirt=Color("#168bd0") if fighter==0 else Color("#d83d58")
-  draw_circle(pos+Vector2(0,46),25,Color(0,0,0,0.25))
-  draw_rect(Rect2(pos.x-20,pos.y-2,40,48),shirt,true,8)
-  draw_circle(pos+Vector2(0,-17),19,Color("#e6b895") if fighter==0 else Color("#b98268"))
-  draw_rect(Rect2(pos.x-23,pos.y+36,17,30),Color("#20283c"),true,5)
-  draw_rect(Rect2(pos.x+6,pos.y+36,17,30),Color("#20283c"),true,5)
-  var arm_left=Vector2(-34,24)
-  var arm_right=Vector2(34,24)
-  if fighter==0 and smack_anim_timer>0.0:
-   if smack_anim=="strike": arm_right=Vector2(52,-2)
-   elif smack_anim=="grapple" or smack_anim=="slam": arm_left=Vector2(-45,-12); arm_right=Vector2(48,-12)
-   elif smack_anim=="finisher": arm_left=Vector2(-48,-28); arm_right=Vector2(48,-28)
-   elif smack_anim=="pin": arm_left=Vector2(-38,42); arm_right=Vector2(38,42)
-  draw_line(pos+Vector2(-16,8),pos+arm_left,shirt,10)
-  draw_line(pos+Vector2(16,8),pos+arm_right,shirt,10)
-  _txt("KAMU" if fighter==0 else "CPU",pos.x-24,pos.y+87,12,Color.WHITE)
- _txt(smack_message,350,475,19,Color("#ffe28a"))
- draw_circle(Vector2(125,430),70,Color(0.18,0.28,0.42,0.65))
- draw_circle(Vector2(125,430)+analog_axis*38,25,Color("#a8dfff"))
- for item in [{"x":500.0,"name":"PUKUL","color":Color("#2477bd")},{"x":665.0,"name":"BANTING","color":Color("#b75a3f")},{"x":835.0,"name":"FINISHER","color":Color("#a52d59")}]:
-  draw_circle(Vector2(item.x,425),48,item.color)
-  _txt(item.name,item.x-38,431,13,Color.WHITE)
- draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
- _txt("JEDA",48,75,14,Color.WHITE)
+  _txt("PEMEGANG SABUK JUARA",375,104,13,Color("#ffe28a"))
+ draw_rect(Rect2(300,456,360,34),Color(0.04,0.07,0.13,0.82),true,9)
+ _txt(smack_message,320,479,15,Color("#ffe28a"))
+ draw_circle(Vector2(112,425),62,Color(0.12,0.19,0.31,0.82))
+ draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
+ for item in [{"x":490.0,"name":"PUKUL","color":Color("#2477bd")},{"x":650.0,"name":"BANTING","color":Color("#b75a3f")},{"x":810.0,"name":"FINISHER","color":Color("#a52d59")}]:
+  draw_circle(Vector2(item.x,425),39,item.color.darkened(0.3))
+  draw_circle(Vector2(item.x,420),35,item.color)
+  _txt(item.name,item.x-34,425,12,Color.WHITE)
+ draw_rect(Rect2(20,110,88,30),Color("#263f5d"),true,7)
+ _txt("JEDA",43,131,13,Color.WHITE)
 
 func _draw_smack_finish():
  _draw_smackdown()
