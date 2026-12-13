@@ -824,7 +824,7 @@ func _draw():
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","tetris"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
@@ -919,6 +919,8 @@ func _handle_back_request():
   exit_confirm_visible=true
  elif mode=="game_select":
   mode="menu"
+ elif mode=="tetris_setup":
+  mode="game_select"
  elif mode=="chess_select":
   mode="game_select"
  elif mode=="cards":
@@ -2711,14 +2713,14 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
-   elif mode=="tetris":
-    if e.keycode==KEY_LEFT: _tetris_move(-1)
-    elif e.keycode==KEY_RIGHT: _tetris_move(1)
-    elif e.keycode==KEY_DOWN: _tetris_soft_drop()
-    elif e.keycode==KEY_UP or e.keycode==KEY_X: _tetris_rotate()
-    elif e.keycode==KEY_SPACE: _tetris_hard_drop()
-    elif e.keycode==KEY_C: tetris_skin=(tetris_skin+1)%4
-    elif e.keycode==KEY_P or e.keycode==KEY_ESCAPE: game_paused=true; _save_game()
+  elif mode=="tetris":
+   if e.keycode==KEY_LEFT: _tetris_move(-1)
+   elif e.keycode==KEY_RIGHT: _tetris_move(1)
+   elif e.keycode==KEY_DOWN: _tetris_soft_drop()
+   elif e.keycode==KEY_UP or e.keycode==KEY_X: _tetris_rotate()
+   elif e.keycode==KEY_SPACE: _tetris_hard_drop()
+   elif e.keycode==KEY_C: tetris_skin=(tetris_skin+1)%4
+   elif e.keycode==KEY_P or e.keycode==KEY_ESCAPE: game_paused=true; _save_game()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: _handle_back_request()
@@ -2756,10 +2758,10 @@ func _input(e):
     elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
    elif mode=="tetris_setup":
-    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    if p.x>=35 and p.x<=200 and p.y>=35 and p.y<=95: mode="game_select"
     elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
     elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
-    elif p.y>=420 and p.y<=490: _start_tetris()
+    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: _start_tetris()
    elif mode=="tetris":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
     elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
@@ -2803,10 +2805,10 @@ func _input(e):
    elif mode=="shop":
     _shop_click(p)
    elif mode=="tetris_setup":
-    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    if p.x>=35 and p.x<=200 and p.y>=35 and p.y<=95: mode="game_select"
     elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
     elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
-    elif p.y>=420 and p.y<=490: _start_tetris()
+    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: _start_tetris()
    elif mode=="tetris":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
     elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
@@ -2946,10 +2948,10 @@ func _input(e):
      snake_touch_index=-2
      snake_touch_start=p
    elif mode=="tetris_setup":
-    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    if p.x>=35 and p.x<=200 and p.y>=35 and p.y<=95: mode="game_select"
     elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
     elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
-    elif p.y>=420 and p.y<=490: _start_tetris()
+    elif p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: _start_tetris()
    elif mode=="tetris":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
     elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
