@@ -4101,16 +4101,17 @@ func _city_update(dt):
  if right: axis.x=1
  if city_in_car:
   if axis.length()>0.12:
-   city_car_heading=axis.normalized()
-   city_car_speed=move_toward(city_car_speed,145.0,190.0*dt)
-   city_car+=city_car_heading*330.0*dt
+   var throttle=clampf(axis.length(),0.0,1.0)
+   city_car_speed=move_toward(city_car_speed,145.0*throttle,190.0*dt)
+   var desired_heading=axis.normalized()
+   city_car_heading=city_car_heading.lerp(desired_heading,clampf(4.5*dt,0.0,1.0)).normalized()
+   city_car+=city_car_heading*city_car_speed*2.15*dt
   else:
    city_car_speed=move_toward(city_car_speed,0.0,115.0*dt)
   city_car=Vector2(clampf(city_car.x,60,1750),clampf(city_car.y,70,470))
   city_player=city_car
  else:
   city_car_speed=move_toward(city_car_speed,0.0,180.0*dt)
- else:
   if axis.length()>0.12 and absf(axis.x)>0.2: city_player_facing=signf(axis.x)
   city_player+=axis.normalized()*190.0*dt
   city_player=Vector2(clampf(city_player.x,60,1750),clampf(city_player.y,70,470))
@@ -4119,9 +4120,11 @@ func _city_update(dt):
   traffic.pos.x+=traffic.dir*traffic.speed*dt
   if traffic.pos.x>1780.0: traffic.pos.x=-40.0
   elif traffic.pos.x< -50.0: traffic.pos.x=1770.0
-  if city_in_car and city_car.distance_to(traffic.pos)<38.0:
-   city_car-=city_car_heading*75.0*dt
-   city_health=maxf(0.0,city_health-2.0*dt)
+  if city_in_car and city_car.distance_to(traffic.pos)<40.0:
+   city_car-=city_car_heading*(90.0+city_car_speed)*dt
+   city_car_speed=move_toward(city_car_speed,0.0,260.0*dt)
+   city_health=maxf(0.0,city_health-5.0*dt)
+   city_message="TABRAKAN! KENDARAAN MELAMBAT"
  for i in range(city_bullets.size()-1,-1,-1):
   var bullet=city_bullets[i]
   bullet.pos+=bullet.vel*dt
