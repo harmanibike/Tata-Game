@@ -116,6 +116,10 @@ var card_round_over=true
 var card_wins=0
 var card_streak=0
 var card_reward_message=""
+var high_card_player={}
+var high_card_dealer={}
+var high_card_revealed=false
+var high_card_result=""
 var wild_player=Vector2(475,270)
 var wild_wood=0
 var wild_stone=0
@@ -810,6 +814,7 @@ func _draw():
  elif mode=="wild": _draw_wild()
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
+ elif mode=="high_card": _draw_high_card()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -927,7 +932,7 @@ func _handle_back_request():
   mode="game_select"
  elif mode=="cards":
   mode="game_select"
- elif mode=="blackjack":
+ elif mode=="blackjack" or mode=="high_card":
   mode="cards"
  elif mode=="shop":
   mode=shop_return_mode
@@ -1098,7 +1103,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0
+  var active=i==0 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1117,10 +1122,12 @@ func _draw_cards_menu():
 func _cards_click(p:Vector2):
  if p.y>=445 and p.x<250:
   mode="game_select"
- elif p.y>=120 and p.y<=280 and p.x>=55 and p.x<=253:
+ elif p.x>=55 and p.x<=253 and p.y>=120 and p.y<=280:
   _blackjack_start()
+ elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
+  _high_card_start()
  else:
-  card_message="Mode ini akan hadir pada pembaruan Card Games berikutnya."
+  card_message="Mode kartu lainnya sedang disiapkan."
  queue_redraw()
 
 func _card_draw_one():
@@ -1201,12 +1208,71 @@ func _blackjack_click(p:Vector2):
    player_hand.append(_card_draw_one())
    if _blackjack_value(player_hand)>21:
     card_message="Bust! Nilai Anda melewati 21."
-    card_round_over=true
-    card_streak=0
-    _save_game()
+    _blackjack_finish()
   elif p.x>=490 and p.x<=700 and p.y>=410 and p.y<=480:
    _blackjack_finish()
  queue_redraw()
+
+func _high_card_start():
+ card_deck.clear()
+ high_card_player=_card_draw_one()
+ high_card_dealer=_card_draw_one()
+ high_card_revealed=false
+ high_card_result=""
+ card_reward_message=""
+ card_message="Tekan BUKA KARTU untuk membandingkan."
+ mode="high_card"
+
+func _high_card_value(card:Dictionary)->int:
+ var rank=int(card.get("rank",0))
+ return 14 if rank==1 else rank
+
+func _high_card_reveal():
+ if high_card_revealed: return
+ high_card_revealed=true
+ var pv=_high_card_value(high_card_player)
+ var dv=_high_card_value(high_card_dealer)
+ if pv>dv:
+  card_wins+=1
+  card_streak+=1
+  var reward=20+mini(card_streak-1,5)*5
+  coins_wallet+=reward
+  points_wallet+=25
+  card_reward_message="+%d KOIN"%reward
+  if card_wins%3==0:
+   diamonds_wallet+=1
+   card_reward_message+="  +1 DIAMOND"
+  high_card_result="ANDA MENANG!"
+ elif pv==dv:
+  high_card_result="SERI!"
+ else:
+  high_card_result="DEALER MENANG"
+  card_streak=0
+ card_message=high_card_result
+ _save_game()
+
+func _draw_high_card():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,24)
+ draw_rect(Rect2(32,32,896,476),Color("#0b493d"),false,4,true)
+ draw_rect(Rect2(20,20,120,38),Color("#294b61"),true,7)
+ _txt("‹ MENU KARTU",27,46,13,Color.WHITE)
+ _txt("HIGH CARD",390,65,25,Color("#ffe28a"))
+ _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],690,65,15,Color("#a9f0e0"))
+ _txt("DEALER",370,145,18,Color("#e7f4e9"))
+ _txt("ANDA",390,315,18,Color("#e7f4e9"))
+ _draw_playing_card(high_card_dealer,Vector2(480,220),not high_card_revealed)
+ _draw_playing_card(high_card_player,Vector2(480,390),not high_card_revealed)
+ if high_card_revealed:
+  _txt(high_card_result,385,485,23,Color("#ffe28a"))
+  _txt(card_reward_message,405,510,14,Color("#8df0b6"))
+  draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
+  _txt("MAIN LAGI",310,463,18,Color.WHITE)
+  draw_rect(Rect2(505,430,190,52),Color("#416887"),true,9)
+  _txt("MENU KARTU",535,463,17,Color.WHITE)
+ else:
+  draw_rect(Rect2(365,430,230,55),Color("#287b63"),true,9)
+  _txt("BUKA KARTU",410,464,20,Color.WHITE)
 
 func _draw_playing_card(card:Dictionary,center:Vector2,hidden:bool=false):
  var rect=Rect2(center.x-39,center.y-57,78,114)
@@ -2806,10 +2872,12 @@ func _input(e):
     _cards_click(p)
    elif mode=="blackjack":
     _blackjack_click(p)
-   elif mode=="cards":
-    _cards_click(p)
-   elif mode=="blackjack":
-    _blackjack_click(p)
+   elif mode=="high_card":
+    if p.x<150 and p.y<100: mode="cards"
+    elif high_card_revealed:
+     if p.y>=410 and p.y<=490 and p.x>=250 and p.x<=470: _high_card_start()
+     elif p.y>=410 and p.y<=490 and p.x>=490 and p.x<=710: mode="cards"
+    elif p.y>=410 and p.y<=490 and p.x>=350 and p.x<=610: _high_card_reveal()
    elif mode=="shop":
     _shop_click(p)
    elif mode=="tetris_setup":
