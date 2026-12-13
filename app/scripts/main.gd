@@ -29,6 +29,30 @@ var adventure_unlocked_level=1
 var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0,"tetris":0}
 var resume_snapshot={}
 var autosave_timer=0.0
+var commando_world_x=180.0
+var commando_camera=0.0
+var commando_player_y=390.0
+var commando_vy=0.0
+var commando_grounded=true
+var commando_facing=1.0
+var commando_health=100.0
+var commando_ammo=120
+var commando_grenades=5
+var commando_fire_timer=0.0
+var commando_grenade_timer=0.0
+var commando_spawn_timer=1.2
+var commando_boss_hp=0.0
+var commando_boss_active=false
+var commando_boss_defeated=false
+var commando_enemies=[]
+var commando_bullets=[]
+var commando_enemy_bullets=[]
+var commando_grenade_list=[]
+var commando_explosions=[]
+var commando_message="MISI 01 • TEMBUS GARIS PERTAHANAN"
+var commando_fire_touch=-1
+var commando_grenade_touch=-1
+var commando_jump_touch=-1
 var menu_selected_game=0
 var selected_game_return="menu"
 var menu_swipe_start=Vector2.ZERO
@@ -242,8 +266,9 @@ func _process(dt):
  elif mode=="moto": _race(dt)
  elif mode=="pet": _pet_update(dt)
  elif mode=="wild": _wild_update(dt)
+ elif mode=="metal_slug": _commando_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -848,6 +873,7 @@ func _draw():
  elif mode=="chess": _draw_chess()
  elif mode=="pet": _draw_pet()
  elif mode=="wild": _draw_wild()
+ elif mode=="metal_slug": _draw_commando()
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
@@ -962,7 +988,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug"]:
   if not game_paused:
    game_paused=true
    _save_game()
@@ -977,6 +1003,10 @@ func _handle_back_request():
   mode="game_select"
  elif mode in ["blackjack","high_card","solitaire","poker","baccarat"]:
   mode="cards"
+ elif mode=="metal_slug":
+  if not game_paused:
+   game_paused=true
+   _save_game()
  elif mode=="shop":
   mode=shop_return_mode
  else:
@@ -1005,9 +1035,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 11"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+10)%11
- var right_index=(menu_selected_game+1)%11
+ _txt("%02d / 12"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+11)%12
+ var right_index=(menu_selected_game+1)%12
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -1025,7 +1055,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN","TETRIS"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN","TETRIS","METAL COMMANDO"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -1042,6 +1072,14 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
   draw_colored_polygon(PackedVector2Array([Vector2(x+w*0.34,y+h*0.39),Vector2(x+w*0.30,y+h*0.22),Vector2(x+w*0.44,y+h*0.34),Vector2(x+w*0.57,y+h*0.34),Vector2(x+w*0.70,y+h*0.22),Vector2(x+w*0.66,y+h*0.41)]),Color("#4385c8"))
   draw_circle(Vector2(x+w*0.44,y+h*0.46),4,Color.WHITE)
   draw_circle(Vector2(x+w*0.56,y+h*0.46),4,Color.WHITE)
+ elif index==11:
+  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#473c2e"),true,8)
+  for k in range(5):
+   var bx=x+w*0.12+k*w*0.17
+   draw_rect(Rect2(bx,y+h*0.25,13,h*0.45),Color("#35483b"),true,3)
+  draw_circle(Vector2(x+w*0.50,y+h*0.40),w*0.12,Color("#e0b68b"))
+  draw_rect(Rect2(x+w*0.43,y+h*0.48,w*0.14,h*0.25),Color("#294e75"),true,5)
+  _txt("COMMANDO",x+w*0.24,y+h*0.84,14,Color("#ffe28a"))
  elif index==10:
   draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#9bbd82"),true,8)
   for block in [Vector2(0,0),Vector2(1,0),Vector2(2,0),Vector2(1,1),Vector2(1,2),Vector2(2,2)]:
@@ -1071,12 +1109,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),11)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),12)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,11)
+   menu_selected_game=posmod(menu_selected_game-1,12)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,11)
+   menu_selected_game=posmod(menu_selected_game+1,12)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -1101,6 +1139,7 @@ func _start_selected_game():
    smack_tournament_match=0
    _start("smackdown")
   10: mode="tetris_setup"
+  11: _start("metal_slug")
 
 func _draw_game_select():
  var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY"]
@@ -1115,7 +1154,8 @@ func _draw_game_select():
   "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card.",
   "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak.",
   "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher.",
-  "Susun balok klasik, putar bentuk, naik level, dan kejar rekor."
+  "Susun balok klasik, putar bentuk, naik level, dan kejar rekor.",
+  "Aksi tembak-menembak 2D, lompat, granat, kendaraan tempur, dan boss."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -3458,6 +3498,9 @@ func _release_controls(index):
   race_brake_touch=-1
   race_brake=false
  if attack_touch==index: attack_touch=-1
+ if commando_fire_touch==index: commando_fire_touch=-1
+ if commando_grenade_touch==index: commando_grenade_touch=-1
+ if commando_jump_touch==index: commando_jump_touch=-1
 
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
@@ -3477,6 +3520,9 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
+  elif mode=="metal_slug" and e.keycode==KEY_Z: _commando_fire()
+  elif mode=="metal_slug" and e.keycode==KEY_X: _commando_grenade()
+  elif mode=="metal_slug" and (e.keycode==KEY_SPACE or e.keycode==KEY_UP): _commando_jump()
   elif mode=="tetris":
    if e.keycode==KEY_LEFT: _tetris_move(-1)
    elif e.keycode==KEY_RIGHT: _tetris_move(1)
@@ -3593,6 +3639,22 @@ func _input(e):
     elif p.x<155 and p.y>350: _tetris_move(-1)
     elif p.x<290 and p.y>350: _tetris_move(1)
     elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
+   elif mode=="metal_slug":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
+     game_paused=true
+     _save_game()
+    elif p.x<280 and p.y>330:
+     joystick_touch=e.index
+     _move_analog(p)
+    elif p.x>790 and p.y>350:
+     commando_grenade_touch=e.index
+     _commando_grenade()
+    elif p.x>620 and p.y>330:
+     commando_fire_touch=e.index
+     _commando_fire()
+    elif p.x>390 and p.y>330:
+     commando_jump_touch=e.index
+     _commando_jump()
    elif mode=="smack_finish":
      if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470:
       if smack_tournament and smack_winner and smack_tournament_match<3: _advance_smack_tournament()
@@ -3887,6 +3949,201 @@ func _resume_game():
  jump=false
  queue_redraw()
 
+func _commando_start():
+ commando_world_x=180.0
+ commando_camera=0.0
+ commando_player_y=390.0
+ commando_vy=0.0
+ commando_grounded=true
+ commando_facing=1.0
+ commando_health=100.0
+ commando_ammo=120
+ commando_grenades=5
+ commando_fire_timer=0.0
+ commando_grenade_timer=0.0
+ commando_spawn_timer=1.0
+ commando_boss_hp=0.0
+ commando_boss_active=false
+ commando_boss_defeated=false
+ commando_enemies=[]
+ commando_bullets=[]
+ commando_enemy_bullets=[]
+ commando_grenade_list=[]
+ commando_explosions=[]
+ commando_message="MISI 01 • TEMBUS GARIS PERTAHANAN"
+
+func _commando_fire():
+ if commando_ammo<=0 or commando_fire_timer>0.0: return
+ commando_ammo-=1
+ commando_fire_timer=0.16
+ commando_bullets.append({"pos":Vector2(commando_world_x+commando_facing*28.0,commando_player_y-42),"vel":Vector2(commando_facing*760.0,0),"life":1.2})
+
+func _commando_grenade():
+ if commando_grenades<=0 or commando_grenade_timer>0.0: return
+ commando_grenades-=1
+ commando_grenade_timer=0.7
+ commando_grenade_list.append({"pos":Vector2(commando_world_x+commando_facing*20.0,commando_player_y-55),"vel":Vector2(commando_facing*330.0,-360.0),"life":1.0})
+
+func _commando_jump():
+ if commando_grounded:
+  commando_vy=-510.0
+  commando_grounded=false
+
+func _commando_update(dt):
+ commando_fire_timer=maxf(0.0,commando_fire_timer-dt)
+ commando_grenade_timer=maxf(0.0,commando_grenade_timer-dt)
+ commando_spawn_timer-=dt
+ var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
+ if left: axis=-1.0
+ if right: axis=1.0
+ if absf(axis)>0.12:
+  commando_facing=signf(axis)
+  commando_world_x=clampf(commando_world_x+axis*245.0*dt,80.0,5200.0)
+ commando_camera=maxf(0.0,commando_world_x-330.0)
+ if not commando_grounded:
+  commando_vy+=1120.0*dt
+  commando_player_y+=commando_vy*dt
+  if commando_player_y>=390.0:
+   commando_player_y=390.0
+   commando_vy=0.0
+   commando_grounded=true
+ if commando_fire_touch!=-1 and commando_fire_timer<=0.0: _commando_fire()
+ if commando_spawn_timer<=0.0 and commando_world_x<4400.0:
+  commando_enemies.append({"pos":Vector2(commando_world_x+float(randi_range(430,760)),390.0),"hp":2,"shot":1.4})
+  commando_spawn_timer=2.0
+ for i in range(commando_enemies.size()-1,-1,-1):
+  var enemy=commando_enemies[i]
+  enemy.shot-=dt
+  if absf(enemy.pos.x-commando_world_x)<650.0:
+   enemy.pos.x+=signf(commando_world_x-enemy.pos.x)*38.0*dt
+   if enemy.shot<=0.0 and absf(enemy.pos.x-commando_world_x)>100.0:
+    commando_enemy_bullets.append({"pos":enemy.pos+Vector2(0,-35),"vel":Vector2(signf(commando_world_x-enemy.pos.x)*-250.0,0),"life":2.0})
+    enemy.shot=2.0
+  if absf(enemy.pos.x-commando_world_x)>1150.0: commando_enemies.remove_at(i)
+ for i in range(commando_bullets.size()-1,-1,-1):
+  var bullet=commando_bullets[i]
+  bullet.pos+=bullet.vel*dt
+  bullet.life-=dt
+  var hit=false
+  for k in range(commando_enemies.size()-1,-1,-1):
+   if bullet.pos.distance_to(commando_enemies[k].pos+Vector2(0,-40))<34.0:
+    commando_enemies[k].hp-=1
+    hit=true
+    if commando_enemies[k].hp<=0:
+     commando_enemies.remove_at(k)
+     score+=100
+     coins_wallet+=5
+     points_wallet+=10
+    break
+  if hit or bullet.life<=0.0: commando_bullets.remove_at(i)
+ for i in range(commando_enemy_bullets.size()-1,-1,-1):
+  var bullet=commando_enemy_bullets[i]
+  bullet.pos+=bullet.vel*dt
+  bullet.life-=dt
+  if bullet.pos.distance_to(Vector2(commando_world_x,commando_player_y-35))<28.0:
+   commando_health=maxf(0.0,commando_health-12.0)
+   commando_enemy_bullets.remove_at(i)
+  elif bullet.life<=0.0: commando_enemy_bullets.remove_at(i)
+ for i in range(commando_grenade_list.size()-1,-1,-1):
+  var grenade=commando_grenade_list[i]
+  grenade.pos+=grenade.vel*dt
+  grenade.vel.y+=720.0*dt
+  grenade.life-=dt
+  if grenade.life<=0.0:
+   for k in range(commando_enemies.size()-1,-1,-1):
+    if grenade.pos.distance_to(commando_enemies[k].pos)<150.0:
+     commando_enemies.remove_at(k)
+     score+=100
+     coins_wallet+=5
+   commando_explosions.append({"pos":grenade.pos,"life":0.35})
+   commando_grenade_list.remove_at(i)
+ for i in range(commando_explosions.size()-1,-1,-1):
+  commando_explosions[i].life-=dt
+  if commando_explosions[i].life<=0.0: commando_explosions.remove_at(i)
+ if commando_world_x>=4650.0 and not commando_boss_active and not commando_boss_defeated:
+  commando_boss_active=true
+  commando_boss_hp=30.0
+  commando_message="BOSS MUNCUL • HANCURKAN KENDARAAN LAPIS BAJA"
+ if commando_boss_active:
+  if commando_boss_hp<=0.0:
+   commando_boss_active=false
+   commando_boss_defeated=true
+   coins_wallet+=250
+   diamonds_wallet+=3
+   points_wallet+=500
+   score+=1000
+   mode="win"
+   last_played_mode="metal_slug"
+   _save_game()
+  elif commando_fire_timer>0.0 and absf(commando_world_x-commando_camera-650.0)<330.0 and randf()<0.08:
+   commando_boss_hp-=1.0
+ if commando_health<=0.0:
+  mode="over"
+  last_played_mode="metal_slug"
+  _save_game()
+
+func _draw_commando():
+ draw_rect(Rect2(0,0,W,H),Color("#182a32"))
+ draw_rect(Rect2(0,0,W,315),Color("#7e9a9c"))
+ for i in range(9):
+  var bx=fposmod(i*180.0-commando_camera*0.22,1100.0)-80.0
+  draw_rect(Rect2(bx,165,80,150),Color("#536b64"))
+  draw_rect(Rect2(bx+15,190,18,32),Color("#d2b98d"))
+  draw_rect(Rect2(bx+48,190,18,32),Color("#d2b98d"))
+ draw_rect(Rect2(0,315,W,225),Color("#514536"))
+ for i in range(28):
+  var x=fposmod(i*80.0-commando_camera,2240.0)
+  draw_rect(Rect2(x,315,3,225),Color("#62533e"))
+  draw_line(Vector2(x,320),Vector2(x+30,315),Color("#827052"),2)
+ for i in range(5):
+  var x=200.0+i*180.0-commando_camera*0.4
+  if x>-80 and x<W+80:
+   draw_rect(Rect2(x,255,72,60),Color("#3d5142"),true,5)
+   draw_rect(Rect2(x+10,265,52,20),Color("#65775b"),true,3)
+ for enemy in commando_enemies:
+  var ex=enemy.pos.x-commando_camera
+  if ex>-50 and ex<W+50:
+   draw_rect(Rect2(ex-12,enemy.pos.y-58,24,38),Color("#8d493c"),true,5)
+   draw_circle(Vector2(ex,enemy.pos.y-68),13,Color("#c99b70"))
+   draw_rect(Rect2(ex-18,enemy.pos.y-27,36,8),Color("#24384a"),true,3)
+   draw_line(Vector2(ex+commando_facing*8,enemy.pos.y-43),Vector2(ex+commando_facing*34,enemy.pos.y-40),Color("#202b35"),5)
+ for bullet in commando_bullets:
+  var bx=bullet.pos.x-commando_camera
+  draw_line(Vector2(bx,bullet.pos.y),Vector2(bx-commando_facing*18,bullet.pos.y),Color("#ffe28a"),4)
+ for bullet in commando_enemy_bullets:
+  draw_circle(Vector2(bullet.pos.x-commando_camera,bullet.pos.y),5,Color("#ff765e"))
+ for grenade in commando_grenade_list:
+  draw_circle(Vector2(grenade.pos.x-commando_camera,grenade.pos.y),8,Color("#d7d5a0"))
+ for explosion in commando_explosions:
+  draw_circle(Vector2(explosion.pos.x-commando_camera,explosion.pos.y),42.0*(1.0-explosion.life/0.35),Color(1.0,0.55,0.16,0.45))
+ var px=commando_world_x-commando_camera
+ draw_circle(Vector2(px,commando_player_y-68),14,Color("#d6a47c"))
+ draw_rect(Rect2(px-15,commando_player_y-56,30,42),Color("#315b84"),true,5)
+ draw_rect(Rect2(px-17,commando_player_y-19,13,19),Color("#242b37"),true,3)
+ draw_rect(Rect2(px+4,commando_player_y-19,13,19),Color("#242b37"),true,3)
+ draw_rect(Rect2(px-18,commando_player_y-84,36,9),Color("#303b40"),true,3)
+ draw_line(Vector2(px+commando_facing*6,commando_player_y-42),Vector2(px+commando_facing*52,commando_player_y-42),Color("#283541"),7)
+ draw_rect(Rect2(18,14,420,44),Color(0.02,0.04,0.06,0.78),true,8)
+ _txt("TATA COMMANDO • MISI 01",30,42,17,Color("#ffe28a"))
+ _txt("HP %d  AMMO %d  GRANAT %d"%[int(commando_health),commando_ammo,commando_grenades],500,42,16,Color.WHITE)
+ _draw_game_exit_button()
+ _draw_commando_controls()
+ if commando_boss_active:
+  draw_rect(Rect2(280,75,400,18),Color("#291e1c"),true,6)
+  draw_rect(Rect2(282,77,396*commando_boss_hp/30.0,14),Color("#d94b45"),true,5)
+  _txt("ARMORED BOSS",420,70,14,Color.WHITE)
+ _txt(commando_message,275,100,13,Color("#ffe28a"))
+
+func _draw_commando_controls():
+ draw_circle(Vector2(125,430),78,Color(0.18,0.25,0.38,0.28))
+ draw_circle(Vector2(125,430),58,Color(0.30,0.39,0.55,0.20))
+ draw_arc(Vector2(125,430),78,0,TAU,64,Color(0.65,0.85,1.0,0.38),2.0)
+ draw_circle(Vector2(125,430)+analog_axis*43.0,30,Color(0.55,0.85,1.0,0.42))
+ for item in [{"p":Vector2(500,430),"t":"JUMP","c":Color("#3985a9")},{"p":Vector2(690,430),"t":"FIRE","c":Color("#bd573f")},{"p":Vector2(855,430),"t":"GRENADE","c":Color("#98743c")}]:
+  draw_circle(item.p,49,item.c.darkened(0.25))
+  draw_circle(item.p,41,item.c)
+  _txt(item.t,item.p.x-35,item.p.y+6,15,Color.WHITE)
+
 func _start(which):
  resume_snapshot={}
  last_played_mode=which
@@ -3903,6 +4160,7 @@ func _start(which):
  race_brake=false
  race_gas_touch=-1
  race_brake_touch=-1
+ if which=="metal_slug": _commando_start()
  if which=="smackdown":
   smack_player=Vector2(310,300)
   smack_enemy=Vector2(650,300)
