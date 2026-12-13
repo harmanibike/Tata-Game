@@ -853,6 +853,8 @@ func _end_screen_click(p:Vector2):
  if p.y>=325 and p.y<=410 and p.x>=260 and p.x<=470:
   if last_played_mode=="chess":
    _start_chess()
+  elif last_played_mode=="tetris":
+   _start_tetris()
   else:
    _start(last_played_mode)
  elif p.y>=325 and p.y<=410 and p.x>=490 and p.x<=710:
@@ -992,6 +994,12 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
   draw_colored_polygon(PackedVector2Array([Vector2(x+w*0.34,y+h*0.39),Vector2(x+w*0.30,y+h*0.22),Vector2(x+w*0.44,y+h*0.34),Vector2(x+w*0.57,y+h*0.34),Vector2(x+w*0.70,y+h*0.22),Vector2(x+w*0.66,y+h*0.41)]),Color("#4385c8"))
   draw_circle(Vector2(x+w*0.44,y+h*0.46),4,Color.WHITE)
   draw_circle(Vector2(x+w*0.56,y+h*0.46),4,Color.WHITE)
+ elif index==10:
+  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#9bbd82"),true,8)
+  for block in [Vector2(0,0),Vector2(1,0),Vector2(2,0),Vector2(1,1),Vector2(1,2),Vector2(2,2)]:
+   draw_rect(Rect2(x+w*0.38+block.x*19,y+h*0.18+block.y*19,17,17),Color("#315b4a"),true,3)
+   draw_rect(Rect2(x+w*0.38+block.x*19+3,y+h*0.18+block.y*19+3,11,3),Color("#d7edb5"),true,1)
+  _txt("TETRIS",x+w*0.31,y+h*0.82,16,Color("#203d32"))
  else:
   draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#163a50"),true,8)
   for k in range(3):
@@ -3295,6 +3303,7 @@ func _smack_action(action:String):
 func _start_tetris():
  mode="tetris"
  last_played_mode="tetris"
+ resume_snapshot={}
  game_paused=false
  tetris_score=0
  tetris_lines=0
@@ -3415,6 +3424,7 @@ func _tetris_lock_piece():
 func _tetris_finish():
  if tetris_reward_paid: return
  tetris_reward_paid=true
+ score=tetris_score
  best_scores["tetris"]=maxi(int(best_scores.get("tetris",0)),tetris_score)
  var reward_coins=mini(100,10+int(tetris_lines)*2)
  var reward_diamonds=int(tetris_lines/10)
