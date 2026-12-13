@@ -1124,7 +1124,7 @@ func _draw_cards_menu():
   _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
  draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
  _txt("KEMBALI",102,483,16,Color.WHITE)
- _txt("BLACKJACK + HIGH CARD BISA DIMAINKAN",280,482,14,Color("#a9c7df"))
+ _txt("BLACKJACK • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
  if card_message!="Pilih Blackjack untuk mulai.": _txt(card_message,300,510,12,Color("#ffe28a"))
 
 func _cards_click(p:Vector2):
@@ -1132,7 +1132,7 @@ func _cards_click(p:Vector2):
   mode="game_select"
  elif p.x>=55 and p.x<=253 and p.y>=120 and p.y<=280:
   _blackjack_start()
- elif p.x>=275 and p.x<=473 and p.y>=120 and p.y<=280:
+ elif p.x>=495 and p.x<=693 and p.y>=120 and p.y<=280:
   _solitaire_start()
  elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
   _high_card_start()
