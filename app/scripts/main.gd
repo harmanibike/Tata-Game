@@ -120,6 +120,13 @@ var high_card_player={}
 var high_card_dealer={}
 var high_card_revealed=false
 var high_card_result=""
+var baccarat_player=[]
+var baccarat_banker=[]
+var baccarat_stage=0
+var baccarat_result=""
+var baccarat_player_total=0
+var baccarat_banker_total=0
+var baccarat_bet="PLAYER"
 var poker_player=[]
 var poker_cpu=[]
 var poker_discards=[]
@@ -829,7 +836,7 @@ func _draw():
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
- elif mode=="solitaire": _draw_solitaire()\n elif mode=="poker": _draw_poker()
+ elif mode=="solitaire": _draw_solitaire()\n elif mode=="poker": _draw_poker()\n elif mode=="baccarat": _draw_baccarat()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -947,7 +954,7 @@ func _handle_back_request():
   mode="game_select"
  elif mode=="cards":
   mode="game_select"
- elif mode in ["blackjack","high_card","solitaire","poker"]:
+ elif mode in ["blackjack","high_card","solitaire","poker","baccarat"]:
   mode="cards"
  elif mode=="shop":
   mode=shop_return_mode
@@ -1118,7 +1125,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0 or i==1 or i==2 or i==6
+  var active=i==0 or i==1 or i==2 or i==3 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1131,7 +1138,7 @@ func _draw_cards_menu():
   _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
  draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
  _txt("KEMBALI",102,483,16,Color.WHITE)
- _txt("BLACKJACK • POKER • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
+ _txt("BLACKJACK • POKER • BACCARAT • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
  if card_message!="Pilih Blackjack untuk mulai.": _txt(card_message,300,510,12,Color("#ffe28a"))
 
 func _cards_click(p:Vector2):
@@ -1285,7 +1292,106 @@ func _draw_high_card():
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
   draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
   _txt("MAIN LAGI",310,463,18,Color.WHITE)
-  draw_recfunc _poker_start():
+  draw_recfunc _baccarat_start():
+ card_deck.clear()
+ baccarat_player=[]
+ baccarat_banker=[]
+ baccarat_stage=0
+ baccarat_result=""
+ baccarat_bet="PLAYER"
+ card_reward_message=""
+ for i in range(2):
+  baccarat_player.append(_card_draw_one())
+  baccarat_banker.append(_card_draw_one())
+ mode="baccarat"
+
+func _baccarat_value(hand:Array)->int:
+ var total=0
+ for c in hand:
+  var r=int(c.rank)
+  if r==1: total+=1
+  elif r>=10: total+=0
+  else: total+=r
+ return total%10
+
+func _baccarat_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="cards"
+ elif baccarat_stage==0 and p.y>=390 and p.y<=495:
+  if p.x>=245 and p.x<=455: baccarat_bet="PLAYER"
+  elif p.x>=485 and p.x<=700: baccarat_bet="BANKER"
+  elif p.x>=720 and p.x<=920:
+   var pv=_baccarat_value(baccarat_player)
+   var bv=_baccarat_value(baccarat_banker)
+   if pv<8 and bv<8:
+    var player_draw=false
+    if pv<=5:
+     var c=_card_draw_one()
+     baccarat_player.append(c)
+     player_draw=true
+    if not player_draw:
+     if bv<=5: baccarat_banker.append(_card_draw_one())
+    else:
+     var third=int(baccarat_player.back().rank)
+     var third_value=0 if third>=10 else (1 if third==1 else third)
+     if bv<=2 or (bv==3 and third_value!=8) or (bv==4 and third_value>=2 and third_value<=7) or (bv==5 and third_value>=4 and third_value<=7) or (bv==6 and third_value in [6,7]):
+      baccarat_banker.append(_card_draw_one())
+   baccarat_player_total=_baccarat_value(baccarat_player)
+   baccarat_banker_total=_baccarat_value(baccarat_banker)
+   var winner="PLAYER" if baccarat_player_total>baccarat_banker_total else ("BANKER" if baccarat_banker_total>baccarat_player_total else "TIE")
+   if winner==baccarat_bet:
+    if winner=="TIE":
+     coins_wallet+=30
+     card_reward_message="+30 koin"
+    else:
+     coins_wallet+=25
+     if winner=="PLAYER": diamonds_wallet+=1
+     card_reward_message="+25 koin"+(" • +1 diamond" if winner=="PLAYER" else "")
+    baccarat_result="MENANG! %s menang."%winner
+   elif winner=="TIE":
+    coins_wallet+=5
+    card_reward_message="+5 koin penghibur"
+    baccarat_result="SERI. Nilai kedua pihak sama."
+   else:
+    card_reward_message="Pilihan belum tepat. Coba lagi."
+    baccarat_result="%s menang kali ini."%winner
+   baccarat_stage=1
+   _save_game()
+ elif baccarat_stage==1 and p.y>=420 and p.y<=500:
+  if p.x>=250 and p.x<=475: _baccarat_start()
+  elif p.x>=490 and p.x<=715: mode="cards"
+ queue_redraw()
+
+func _draw_baccarat():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,24)
+ draw_rect(Rect2(32,32,896,476),Color("#0b493d"),false,4,true)
+ _txt("‹ MENU KARTU",28,48,14,Color.WHITE)
+ _txt("BACCARAT • PLAYER VS BANKER",260,65,25,Color("#ffe28a"))
+ _txt("KOIN %d   ♦ %d"%[coins_wallet,diamonds_wallet],700,65,15,Color("#a9f0e0"))
+ _txt("BANKER  •  NILAI %d"%(_baccarat_value(baccarat_banker) if baccarat_stage==1 else 0),90,145,17,Color("#e7f4e9"))
+ for i in range(baccarat_banker.size()):
+  _draw_playing_card(baccarat_banker[i],Vector2(390+i*90,220))
+ _txt("PLAYER  •  NILAI %d"%(_baccarat_value(baccarat_player) if baccarat_stage==1 else 0),90,305,17,Color("#e7f4e9"))
+ for i in range(baccarat_player.size()):
+  _draw_playing_card(baccarat_player[i],Vector2(390+i*90,365))
+ if baccarat_stage==0:
+  _txt("PILIH TARUHAN (simulasi, tanpa uang asli)",260,425,14,Color("#ffe28a"))
+  draw_rect(Rect2(245,440,210,48),Color("#287b63") if baccarat_bet=="PLAYER" else Color("#416887"),true,8)
+  _txt("PLAYER",315,470,18,Color.WHITE)
+  draw_rect(Rect2(485,440,210,48),Color("#287b63") if baccarat_bet=="BANKER" else Color("#416887"),true,8)
+  _txt("BANKER",555,470,18,Color.WHITE)
+  draw_rect(Rect2(720,440,190,48),Color("#a06b35"),true,8)
+  _txt("BAGIKAN",770,470,18,Color.WHITE)
+ else:
+  _txt(baccarat_result,250,425,17,Color("#ffe28a"))
+  _txt(card_reward_message,385,450,14,Color("#8df0b6"))
+  draw_rect(Rect2(265,460,190,42),Color("#287b63"),true,8)
+  _txt("MAIN LAGI",310,487,16,Color.WHITE)
+  draw_rect(Rect2(505,460,190,42),Color("#416887"),true,8)
+  _txt("MENU KARTU",535,487,16,Color.WHITE)
+
+func _poker_start():
  card_deck.clear()
  poker_player=[]
  poker_cpu=[]
