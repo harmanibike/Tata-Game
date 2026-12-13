@@ -2772,9 +2772,10 @@ func _input(e):
      elif p.x<280 and p.y>330:
       joystick_touch=e.index
       _move_analog(p)
-     elif p.x>790 and p.y>350: _smack_action("finisher")
-     elif p.x>610 and p.y>350: _smack_action("grapple")
-     elif p.x>430 and p.y>350: _smack_action("strike")
+     elif p.x>805 and p.y>350: _smack_action("finisher")
+     elif p.x>655 and p.y>350: _smack_action("pin")
+     elif p.x>500 and p.y>350: _smack_action("grapple")
+     elif p.x>350 and p.y>350: _smack_action("strike")
     elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -3197,8 +3198,15 @@ func _draw_smackdown():
   draw_circle(pos+Vector2(0,-17),19,Color("#e6b895") if fighter==0 else Color("#b98268"))
   draw_rect(Rect2(pos.x-23,pos.y+36,17,30),Color("#20283c"),true,5)
   draw_rect(Rect2(pos.x+6,pos.y+36,17,30),Color("#20283c"),true,5)
-  draw_line(pos+Vector2(-16,8),pos+Vector2(-34,24),shirt,10)
-  draw_line(pos+Vector2(16,8),pos+Vector2(34,24),shirt,10)
+  var arm_left=Vector2(-34,24)
+  var arm_right=Vector2(34,24)
+  if fighter==0 and smack_anim_timer>0.0:
+   if smack_anim=="strike": arm_right=Vector2(52,-2)
+   elif smack_anim=="grapple" or smack_anim=="slam": arm_left=Vector2(-45,-12); arm_right=Vector2(48,-12)
+   elif smack_anim=="finisher": arm_left=Vector2(-48,-28); arm_right=Vector2(48,-28)
+   elif smack_anim=="pin": arm_left=Vector2(-38,42); arm_right=Vector2(38,42)
+  draw_line(pos+Vector2(-16,8),pos+arm_left,shirt,10)
+  draw_line(pos+Vector2(16,8),pos+arm_right,shirt,10)
   _txt("KAMU" if fighter==0 else "CPU",pos.x-24,pos.y+87,12,Color.WHITE)
  _txt(smack_message,350,475,19,Color("#ffe28a"))
  draw_circle(Vector2(125,430),70,Color(0.18,0.28,0.42,0.65))
