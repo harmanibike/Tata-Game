@@ -120,6 +120,13 @@ var high_card_player={}
 var high_card_dealer={}
 var high_card_revealed=false
 var high_card_result=""
+var capsa_hand=[]
+var capsa_rows=[[],[],[]]
+var capsa_cpu_rows=[[],[],[]]
+var capsa_selected=-1
+var capsa_stage=0
+var capsa_message="Pilih kartu, lalu pilih baris depan/tengah/belakang."
+var capsa_result=""
 var crazy_hand=[]
 var crazy_cpu_hand=[]
 var crazy_pile={}
@@ -848,6 +855,7 @@ func _draw():
  elif mode=="poker": _draw_poker()
  elif mode=="baccarat": _draw_baccarat()
  elif mode=="crazy_eights": _draw_crazy_eights()
+ elif mode=="capsa": _draw_capsa()
  elif mode=="poker": _draw_poker()
  elif mode=="baccarat": _draw_baccarat()
  elif mode=="shop": _draw_shop()
@@ -1138,7 +1146,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0 or i==1 or i==2 or i==3 or i==6
+  var active=i==0 or i==1 or i==2 or i==3 or i==4 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1151,7 +1159,7 @@ func _draw_cards_menu():
   _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
  draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
  _txt("KEMBALI",102,483,16,Color.WHITE)
- _txt("BLACKJACK • POKER • BACCARAT • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
+ _txt("BLACKJACK • POKER • BACCARAT • SOLITAIRE • CAPSA SUSUN • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
  if card_message!="Pilih Blackjack untuk mulai.": _txt(card_message,300,510,12,Color("#ffe28a"))
 
 func _cards_click(p:Vector2):
@@ -1163,6 +1171,8 @@ func _cards_click(p:Vector2):
   _poker_start()
  elif p.x>=715 and p.x<=913 and p.y>=120 and p.y<=280:
   _baccarat_start()
+ elif p.x>=55 and p.x<=253 and p.y>=290 and p.y<=430:
+  _capsa_start()
  elif p.x>=275 and p.x<=473 and p.y>=290 and p.y<=430:
   _crazy_start()
  elif p.x>=495 and p.x<=693 and p.y>=120 and p.y<=280:
@@ -1311,7 +1321,144 @@ func _draw_high_card():
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
   draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
   _txt("MAIN LAGI",310,463,18,Color.WHITE)
-  draw_recfunc _crazy_start():
+  draw_recfunc _capsa_start():
+ card_deck.clear()
+ capsa_hand=[]
+ capsa_rows=[[],[],[]]
+ capsa_cpu_rows=[[],[],[]]
+ capsa_selected=-1
+ capsa_stage=0
+ capsa_result=""
+ for suit in ["S","H","D","C"]:
+  for rank in range(1,14): card_deck.append({"rank":rank,"suit":suit})
+ card_deck.shuffle()
+ for i in range(13): capsa_hand.append(card_deck.pop_back())
+ var cpu=[]
+ for i in range(13): cpu.append(card_deck.pop_back())
+ cpu.sort_custom(func(a,b):
+  var ar=14 if int(a.rank)==1 else int(a.rank)
+  var br=14 if int(b.rank)==1 else int(b.rank)
+  return ar>br
+ )
+ capsa_cpu_rows[0]=cpu.slice(10,13)
+ capsa_cpu_rows[1]=cpu.slice(5,10)
+ capsa_cpu_rows[2]=cpu.slice(0,5)
+ mode="capsa"
+
+func _capsa_front_score(hand:Array)->int:
+ if hand.size()!=3: return -1
+ var ranks=[]
+ var counts={}
+ var flush=true
+ var suit=str(hand[0].suit)
+ for c in hand:
+  var r=14 if int(c.rank)==1 else int(c.rank)
+  ranks.append(r)
+  counts[r]=int(counts.get(r,0))+1
+  if str(c.suit)!=suit: flush=false
+ ranks.sort()
+ var pair=0
+ var triple=0
+ for k in counts:
+  if counts[k]==2: pair=int(k)
+  if counts[k]==3: triple=int(k)
+ var straight=(ranks[2]-ranks[0]==2 and ranks[1]-ranks[0]==1)
+ if ranks==[2,3,14]: straight=true
+ var cat=3 if triple>0 else (2 if straight and flush else (1 if straight else (0 if pair==0 else 1)))
+ return cat*100000+int(ranks[2])*100+int(ranks[1])*10+int(ranks[0])+pair*1000+triple*1000
+
+func _capsa_row_score(row:Array)->int:
+ if row.size()==3: return _capsa_front_score(row)
+ if row.size()==5: return _poker_score(row)
+ return -1
+
+func _capsa_evaluate():
+ var valid=true
+ var p0=_capsa_row_score(capsa_rows[0])
+ var p1=_capsa_row_score(capsa_rows[1])
+ var p2=_capsa_row_score(capsa_rows[2])
+ if p0<0 or p1<0 or p2<0: valid=false
+ if valid and (p0>p1 or p1>p2):
+  capsa_message="Susunan foul: baris depan harus lebih lemah dari tengah, lalu belakang."
+  return
+ var wins=0
+ for i in range(3):
+  var ps=_capsa_row_score(capsa_rows[i])
+  var cs=_capsa_row_score(capsa_cpu_rows[i])
+  if ps>cs: wins+=1
+ if wins>=2:
+  capsa_result="MENANG • %d dari 3 baris"%wins
+  coins_wallet+=60
+  diamonds_wallet+=2
+  points_wallet+=50
+  card_reward_message="+60 koin • +2 diamond • +50 poin"
+ elif wins==1:
+  capsa_result="IMBANG • 1 baris menang"
+  coins_wallet+=15
+  card_reward_message="+15 koin"
+ else:
+  capsa_result="CPU MENANG"
+  card_reward_message="Coba susun ulang strategi."
+ capsa_stage=1
+ _save_game()
+
+func _capsa_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="cards"
+ elif capsa_stage==1 and p.y>=425 and p.y<=500:
+  if p.x<480: _capsa_start()
+  else: mode="cards"
+ elif capsa_stage==0:
+  if p.y>=425 and p.y<=510 and p.x>=35 and p.x<=925:
+   var spacing=68.0
+   var idx=clampi(roundi((p.x-55.0)/spacing),0,capsa_hand.size()-1)
+   capsa_selected=idx
+   capsa_message="Kartu dipilih. Ketuk baris tujuan."
+  elif capsa_selected>=0 and p.y>=115 and p.y<=390:
+   var row=0 if p.y<205 else (1 if p.y<300 else 2)
+   var limit=3 if row==0 else 5
+   if capsa_rows[row].size()<limit:
+    capsa_rows[row].append(capsa_hand[capsa_selected])
+    capsa_hand.remove_at(capsa_selected)
+    capsa_selected=-1
+    capsa_message="Kartu masuk baris %d."%(row+1)
+    if capsa_hand.is_empty() and capsa_rows[0].size()==3 and capsa_rows[1].size()==5 and capsa_rows[2].size()==5:
+     _capsa_evaluate()
+  elif p.y>=390 and p.x>=720:
+   if capsa_hand.size()==0: _capsa_evaluate()
+ queue_redraw()
+
+func _draw_capsa():
+ draw_rect(Rect2(0,0,W,H),Color("#081426"))
+ draw_rect(Rect2(18,18,924,504),Color("#123b36"),true,22)
+ _txt("‹ MENU KARTU",28,48,14,Color.WHITE)
+ _txt("CAPSA SUSUN • 13 KARTU",330,60,25,Color("#ffe28a"))
+ _txt("CPU: 3 / 5 / 5 kartu",720,60,14,Color("#bce9d7"))
+ var names=["DEPAN • 3 KARTU","TENGAH • 5 KARTU","BELAKANG • 5 KARTU"]
+ for r in range(3):
+  var y=105+r*95
+  draw_rect(Rect2(45,y,870,82),Color("#1d594c"),true,9)
+  _txt(names[r],58,y+20,13,Color("#ffe28a"))
+  for i in range(capsa_rows[r].size()):
+   _draw_playing_card_small(capsa_rows[r][i],Vector2(300+i*92,y+48),false)
+  _txt("%d/%d"%[capsa_rows[r].size(),3 if r==0 else 5],860,y+48,15,Color.WHITE)
+ _txt("KARTU TANGAN • %d tersisa"%capsa_hand.size(),50,410,15,Color.WHITE)
+ for i in range(capsa_hand.size()):
+  _draw_playing_card_small(capsa_hand[i],Vector2(55+i*68,470),i==capsa_selected)
+ _txt(capsa_message,285,510,13,Color("#ffe28a"))
+ if capsa_stage==0 and capsa_hand.is_empty():
+  draw_rect(Rect2(725,385,185,38),Color("#287b63"),true,8)
+  _txt("NILAI SUSUNAN",750,411,14,Color.WHITE)
+ if capsa_stage==1:
+  draw_rect(Rect2(245,170,470,200),Color("#101a2d"),true,16)
+  _txt(capsa_result,330,230,24,Color("#ffe28a"))
+  _txt(card_reward_message,350,275,16,Color("#8df0b6"))
+  draw_rect(Rect2(270,315,185,45),Color("#287b63"),true,8)
+  _txt("MAIN LAGI",310,344,16,Color.WHITE)
+  draw_rect(Rect2(505,315,185,45),Color("#416887"),true,8)
+  _txt("MENU KARTU",535,344,16,Color.WHITE)
+
+func _crazy_start():
  card_deck.clear()
  crazy_hand=[]
  crazy_cpu_hand=[]
@@ -3429,6 +3576,8 @@ func _input(e):
     _baccarat_click(p)
    elif mode=="crazy_eights":
     _crazy_click(p)
+   elif mode=="capsa":
+    _capsa_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="tetris_setup":
