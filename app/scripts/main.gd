@@ -1718,7 +1718,23 @@ func _draw_race():
   var bike_scale=lerpf(0.48,1.05,t)
   var rival_color=Color("#e34e43") if int(rival.get("color",0))==0 else (Color("#f0c64e") if int(rival.get("color",0))==1 else Color("#287eb7"))
   _draw_gp_bike(Vector2(rx,y+12.0*bike_scale),bike_scale,rival_color,0.0,false)
- # Motor pemain menggunakan model dan proporsi yang sama, hanya lebih besar.
+ # Efek ban belakang: asap tipis saat pengereman dan jejak kecepatan.
+ if race_brake and race_speed>90.0:
+  for puff in range(5):
+   var phase=fposmod(race_elapsed*2.8+float(puff)*0.19,1.0)
+   var smoke_x=race_x+sin(race_elapsed*5.0+float(puff))*float(8+puff*3)
+   var smoke_y=475.0+phase*34.0
+   var smoke_radius=(3.0+phase*8.0)*2.0
+   draw_circle(Vector2(smoke_x,smoke_y),smoke_radius,Color(0.78,0.84,0.88,0.12*(1.0-phase)))
+ # Motion streaks dekat motor ketika kecepatan tinggi.
+ if race_speed>285.0:
+  for streak in range(7):
+   var side=-1.0 if streak%2==0 else 1.0
+   var sy=385.0+float(streak)*17.0+fposmod(race_elapsed*95.0,24.0)
+   var sx=race_x+side*(48.0+float(streak%3)*13.0)
+   draw_line(Vector2(sx,sy),Vector2(sx-side*13.0,sy+19.0),Color(0.75,0.91,1.0,0.28),1.5)
+ # Bayangan motor mengikuti kemiringan dan posisi di lintasan.
+ draw_colored_polygon(PackedVector2Array([Vector2(race_x-47,486),Vector2(race_x-29,477),Vector2(race_x+29,477),Vector2(race_x+47,486),Vector2(race_x+25,492),Vector2(race_x-25,492)]),Color(0.01,0.02,0.03,0.36))
  _draw_gp_bike(Vector2(race_x,450.0),2.0,Color("#087eb7"),race_lean,true)
  # HUD posisi dan lap kiri atas.
  draw_rect(Rect2(18,18,290,90),Color("#071522",0.84),true,7)
