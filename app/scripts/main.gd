@@ -4221,6 +4221,42 @@ func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float)
   draw_rect(Rect2(pos.x-8,pos.y-31,7,4),flash,true,1)
   draw_rect(Rect2(pos.x+1,pos.y-31,7,4),Color("#55aaff") if flash.r>0.8 else Color("#ff5267"),true,1)
 
+func _city_draw_business(x:float, y:float, shop_name:String, accent:Color, kind:int):
+ # Storefront sign, lit display windows and striped awning.
+ draw_rect(Rect2(x-2,y+55,108,45),Color(0,0,0,0.24),true,5)
+ draw_rect(Rect2(x+3,y+55,98,23),Color("#172432"),true,4)
+ draw_rect(Rect2(x+5,y+57,94,19),accent,true,3)
+ draw_rect(Rect2(x+5,y+57,94,3),accent.lightened(0.35),true,2)
+ # Small pictogram unique to each business.
+ if kind==0 or kind==2:
+  draw_circle(Vector2(x+13,y+67),4,Color.WHITE,false,1.4)
+  draw_circle(Vector2(x+22,y+67),4,Color.WHITE,false,1.4)
+  draw_line(Vector2(x+13,y+67),Vector2(x+17,y+61),Color.WHITE,1.5)
+  draw_line(Vector2(x+17,y+61),Vector2(x+22,y+67),Color.WHITE,1.5)
+ elif kind==1 or kind==3:
+  draw_line(Vector2(x+10,y+62),Vector2(x+21,y+72),Color.WHITE,3.0)
+  draw_circle(Vector2(x+10,y+62),3,Color.WHITE,false,1.4)
+ elif kind==4:
+  draw_rect(Rect2(x+9,y+61,14,10),Color("#fff0c2"),true,2)
+  draw_line(Vector2(x+12,y+60),Vector2(x+12,y+72),Color.WHITE,1.5)
+  draw_line(Vector2(x+20,y+60),Vector2(x+20,y+72),Color.WHITE,1.5)
+ elif kind==5:
+  draw_rect(Rect2(x+10,y+62,12,10),Color.WHITE,false,1.5)
+  draw_line(Vector2(x+12,y+62),Vector2(x+14,y+58),Color.WHITE,1.5)
+  draw_line(Vector2(x+20,y+62),Vector2(x+18,y+58),Color.WHITE,1.5)
+ else:
+  draw_rect(Rect2(x+9,y+62,14,9),Color.WHITE,false,1.5)
+  draw_line(Vector2(x+9,y+62),Vector2(x+12,y+58),Color.WHITE,1.5)
+  draw_line(Vector2(x+12,y+58),Vector2(x+22,y+58),Color.WHITE,1.5)
+ _txt(shop_name,x+27,y+72,8,Color.WHITE)
+ for stripe in range(8):
+  var stripe_color=accent.lightened(0.28) if stripe%2==0 else accent.darkened(0.18)
+  draw_rect(Rect2(x+5+float(stripe)*12,y+80,12,7),stripe_color,true,1)
+ draw_rect(Rect2(x+8,y+88,24,11),Color("#273b49"),true,2)
+ draw_rect(Rect2(x+39,y+86,27,14),Color("#8fc6d4"),true,2)
+ draw_line(Vector2(x+52,y+87),Vector2(x+52,y+99),Color("#344c5b"),1.0)
+ draw_rect(Rect2(x+72,y+88,24,11),Color("#273b49"),true,2)
+
 func _draw_city():
  # Grass park blocks under a layered, readable top-down city.
  draw_rect(Rect2(0,0,W,H),Color("#38584b"))
@@ -4249,6 +4285,9 @@ func _draw_city():
    var sx=365.0+float(stripe)*12.0-city_camera.x
    draw_rect(Rect2(sx,y+15,7,18),Color("#d9ddd9",0.78))
    draw_rect(Rect2(sx,y+43,7,18),Color("#d9ddd9",0.78))
+ # Seven named commercial landmarks along the main shopping street.
+ var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
+ var shop_colors=[Color("#278c79"),Color("#3d78a8"),Color("#bd6c36"),Color("#596d9e"),Color("#c85e48"),Color("#4c9b59"),Color("#277d9b")]
  # Buildings with drop shadows, roof panels, windows and rooftop details.
  for bx in range(-1,9):
   for by in range(3):
@@ -4272,6 +4311,8 @@ func _draw_city():
     # rooftop ventilation unit
     draw_rect(Rect2(x+67,y+48,22,13),Color("#53636a"),true,3)
     draw_line(Vector2(x+70,y+51),Vector2(x+86,y+51),Color("#aab7b4"),1.0)
+    if by==0 and bx>=0 and bx<7:
+     _city_draw_business(x,y,shop_names[bx],shop_colors[bx],bx)
  # Street trees and small planted islands.
  for n in range(10):
   var tx=float(n)*116.0-city_camera.x*0.72
