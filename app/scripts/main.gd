@@ -1058,9 +1058,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 12"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+11)%12
- var right_index=(menu_selected_game+1)%12
+ _txt("%02d / 13"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+12)%13
+ var right_index=(menu_selected_game+1)%13
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -1078,7 +1078,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN","TETRIS","METAL COMMANDO"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN","TETRIS","METAL COMMANDO","GTA • TATA CITY"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -1095,6 +1095,16 @@ func _draw_game_card(index:int,rect:Rect2,selected:bool):
   draw_colored_polygon(PackedVector2Array([Vector2(x+w*0.34,y+h*0.39),Vector2(x+w*0.30,y+h*0.22),Vector2(x+w*0.44,y+h*0.34),Vector2(x+w*0.57,y+h*0.34),Vector2(x+w*0.70,y+h*0.22),Vector2(x+w*0.66,y+h*0.41)]),Color("#4385c8"))
   draw_circle(Vector2(x+w*0.44,y+h*0.46),4,Color.WHITE)
   draw_circle(Vector2(x+w*0.56,y+h*0.46),4,Color.WHITE)
+ elif index==12:
+  draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#203c35"),true,8)
+  draw_rect(Rect2(x+w*0.08,y+h*0.12,w*0.84,h*0.76),Color("#354b4a"),true,5)
+  draw_rect(Rect2(x+w*0.08,y+h*0.40,w*0.84,h*0.22),Color("#252b36"),true,3)
+  for k in range(5):
+   draw_rect(Rect2(x+w*0.12+k*w*0.16,y+h*0.18,w*0.10,h*0.16),Color("#71836f"),true,3)
+   draw_rect(Rect2(x+w*0.12+k*w*0.16,y+h*0.67,w*0.10,h*0.12),Color("#71836f"),true,3)
+  draw_rect(Rect2(x+w*0.43,y+h*0.44,w*0.16,h*0.12),Color("#d94c50"),true,4)
+  draw_circle(Vector2(x+w*0.5,y+h*0.50),w*0.035,Color("#ffe28a"))
+  _txt("OPEN WORLD",x+w*0.24,y+h*0.88,14,Color("#ffe28a"))
  elif index==11:
   draw_rect(Rect2(x+4,y+4,w-8,h-8),Color("#473c2e"),true,8)
   for k in range(5):
@@ -1132,12 +1142,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),12)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),13)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,12)
+   menu_selected_game=posmod(menu_selected_game-1,13)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,12)
+   menu_selected_game=posmod(menu_selected_game+1,13)
   else:
    mode="game_select"
  menu_swipe_active=false
