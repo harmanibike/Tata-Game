@@ -26,7 +26,7 @@ var joystick_touch=-1
 var jump_touch=-1
 var adventure_level=1
 var adventure_unlocked_level=1
-var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0}
+var best_scores={"adventure":0,"snake":0,"breaker":0,"football":0,"moto":0,"tetris":0}
 var resume_snapshot={}
 var autosave_timer=0.0
 var menu_selected_game=0
@@ -163,6 +163,17 @@ var smack_tournament_match=0
 var smack_enemy_power=1.0
 var smack_opponent_name="THE ROOKIE"
 var smack_champion_title=false
+var tetris_board=[]
+var tetris_piece=[]
+var tetris_next_piece=[]
+var tetris_pos=Vector2i(3,0)
+var tetris_gravity=0.0
+var tetris_score=0
+var tetris_lines=0
+var tetris_level=1
+var tetris_difficulty=0
+var tetris_skin=0
+var tetris_reward_paid=false
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -187,11 +198,12 @@ func _process(dt):
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
  elif mode=="smackdown": _smack_update(dt)
+ elif mode=="tetris": _tetris_update(dt)
  elif mode=="moto": _race(dt)
  elif mode=="pet": _pet_update(dt)
  elif mode=="wild": _wild_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -455,6 +467,8 @@ func _save_game():
   best_scores["football"]=maxi(int(best_scores.get("football",0)),football_score.x)
  elif mode=="moto":
   best_scores["moto"]=maxi(int(best_scores.get("moto",0)),score)
+ elif mode=="tetris":
+  best_scores["tetris"]=maxi(int(best_scores.get("tetris",0)),tetris_score)
  var cfg=ConfigFile.new()
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
@@ -785,6 +799,8 @@ func _draw():
  elif mode=="football": _draw_football()
  elif mode=="smackdown": _draw_smackdown()
  elif mode=="smack_finish": _draw_smack_finish()
+ elif mode=="tetris_setup": _draw_tetris_setup()
+ elif mode=="tetris": _draw_tetris()
  elif mode=="moto" or mode=="race_finish":
   if mode=="moto": _draw_race()
   else: _draw_race_finish()
@@ -808,7 +824,7 @@ func _draw():
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","tetris"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
@@ -896,7 +912,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris"]:
   if not game_paused:
    game_paused=true
    _save_game()
@@ -919,7 +935,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
@@ -937,9 +953,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 10"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+9)%10
- var right_index=(menu_selected_game+1)%10
+ _txt("%02d / 11"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+10)%11
+ var right_index=(menu_selected_game+1)%11
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -957,7 +973,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN","TETRIS"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -997,12 +1013,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),10)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),11)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,10)
+   menu_selected_game=posmod(menu_selected_game-1,11)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,10)
+   menu_selected_game=posmod(menu_selected_game+1,11)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -1026,9 +1042,10 @@ func _start_selected_game():
    smack_tournament=false
    smack_tournament_match=0
    _start("smackdown")
+  10: mode="tetris_setup"
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -1039,7 +1056,8 @@ func _draw_game_select():
   "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi.",
   "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card.",
   "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak.",
-  "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher."
+  "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher.",
+  "Susun balok klasik, putar bentuk, naik level, dan kejar rekor."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -2693,6 +2711,14 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
+   elif mode=="tetris":
+    if e.keycode==KEY_LEFT: _tetris_move(-1)
+    elif e.keycode==KEY_RIGHT: _tetris_move(1)
+    elif e.keycode==KEY_DOWN: _tetris_soft_drop()
+    elif e.keycode==KEY_UP or e.keycode==KEY_X: _tetris_rotate()
+    elif e.keycode==KEY_SPACE: _tetris_hard_drop()
+    elif e.keycode==KEY_C: tetris_skin=(tetris_skin+1)%4
+    elif e.keycode==KEY_P or e.keycode==KEY_ESCAPE: game_paused=true; _save_game()
   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: _handle_back_request()
@@ -2729,6 +2755,19 @@ func _input(e):
       _start_selected_game()
     elif (p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660) or (p.y>=35 and p.y<=95 and p.x>=35 and p.x<=200):
      mode="menu"
+   elif mode=="tetris_setup":
+    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
+    elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
+    elif p.y>=420 and p.y<=490: _start_tetris()
+   elif mode=="tetris":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
+    elif p.x>=790 and p.y>330: _tetris_hard_drop()
+    elif p.x>=610 and p.y>330: _tetris_soft_drop()
+    elif p.x<155 and p.y>350: _tetris_move(-1)
+    elif p.x<290 and p.y>350: _tetris_move(1)
+    elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
    elif mode=="chess_select":
     if p.y>=420 and p.y<=495 and p.x>=300 and p.x<=660:
      mode="game_select"
@@ -2763,6 +2802,19 @@ func _input(e):
     _blackjack_click(p)
    elif mode=="shop":
     _shop_click(p)
+   elif mode=="tetris_setup":
+    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
+    elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
+    elif p.y>=420 and p.y<=490: _start_tetris()
+   elif mode=="tetris":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
+    elif p.x>=790 and p.y>330: _tetris_hard_drop()
+    elif p.x>=610 and p.y>330: _tetris_soft_drop()
+    elif p.x<155 and p.y>350: _tetris_move(-1)
+    elif p.x<290 and p.y>350: _tetris_move(1)
+    elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
    elif mode=="smack_finish":
      if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470:
       if smack_tournament and smack_winner and smack_tournament_match<3: _advance_smack_tournament()
@@ -2893,6 +2945,19 @@ func _input(e):
     else:
      snake_touch_index=-2
      snake_touch_start=p
+   elif mode=="tetris_setup":
+    if p.y>=420 and p.y<=490 and p.x>=300 and p.x<=660: mode="game_select"
+    elif p.y>=165 and p.y<=285: tetris_difficulty=0 if p.x<355 else (1 if p.x<615 else 2)
+    elif p.y>=310 and p.y<=375: tetris_skin=(tetris_skin+1)%4
+    elif p.y>=420 and p.y<=490: _start_tetris()
+   elif mode=="tetris":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    elif p.x>=730 and p.y>=150 and p.y<=310: _tetris_rotate()
+    elif p.x>=790 and p.y>330: _tetris_hard_drop()
+    elif p.x>=610 and p.y>330: _tetris_soft_drop()
+    elif p.x<155 and p.y>350: _tetris_move(-1)
+    elif p.x<290 and p.y>350: _tetris_move(1)
+    elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
    elif mode=="chess_select":
     if p.y>=420 and p.y<=495 and p.x>=300 and p.x<=660:
      mode="game_select"
@@ -3224,6 +3289,224 @@ func _smack_action(action:String):
   else:
    smack_message="DEKATI LAWAN!"
  queue_redraw()
+
+func _start_tetris():
+ mode="tetris"
+ last_played_mode="tetris"
+ game_paused=false
+ tetris_score=0
+ tetris_lines=0
+ tetris_level=1
+ tetris_gravity=0.0
+ tetris_reward_paid=false
+ tetris_board=[]
+ for y in range(20):
+  var row=[]
+  for x in range(10): row.append(0)
+  tetris_board.append(row)
+ tetris_piece=_tetris_random_shape()
+ tetris_next_piece=_tetris_random_shape()
+ tetris_pos=Vector2i(3,0)
+ if not _tetris_fits(tetris_piece,tetris_pos): _tetris_finish()
+
+func _tetris_random_shape():
+ var shapes=[
+  [Vector2i(0,1),Vector2i(1,1),Vector2i(2,1),Vector2i(3,1)],
+  [Vector2i(1,0),Vector2i(2,0),Vector2i(1,1),Vector2i(2,1)],
+  [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1),Vector2i(2,1)],
+  [Vector2i(1,0),Vector2i(2,0),Vector2i(0,1),Vector2i(1,1)],
+  [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(2,1)],
+  [Vector2i(0,0),Vector2i(0,1),Vector2i(1,1),Vector2i(2,1)],
+  [Vector2i(2,0),Vector2i(0,1),Vector2i(1,1),Vector2i(2,1)]
+ ]
+ return shapes[randi_range(0,shapes.size()-1)].duplicate()
+
+func _tetris_fits(shape:Array,origin:Vector2i)->bool:
+ for cell in shape:
+  var x=origin.x+cell.x
+  var y=origin.y+cell.y
+  if x<0 or x>=10 or y>=20: return false
+  if y>=0 and tetris_board[y][x]!=0: return false
+ return true
+
+func _tetris_move(dx:int):
+ var target=tetris_pos+Vector2i(dx,0)
+ if _tetris_fits(tetris_piece,target): tetris_pos=target
+
+func _tetris_rotate():
+ var rotated=[]
+ var min_x=99
+ var min_y=99
+ for cell in tetris_piece:
+  var p=Vector2i(-cell.y,cell.x)
+  rotated.append(p)
+  min_x=mini(min_x,p.x)
+  min_y=mini(min_y,p.y)
+ for i in range(rotated.size()): rotated[i]-=Vector2i(min_x,min_y)
+ for kick in [0,-1,1,-2,2]:
+  if _tetris_fits(rotated,tetris_pos+Vector2i(kick,0)):
+   tetris_piece=rotated
+   tetris_pos.x+=kick
+   return
+
+func _tetris_soft_drop():
+ if _tetris_fits(tetris_piece,tetris_pos+Vector2i(0,1)):
+  tetris_pos.y+=1
+  tetris_score+=1
+ else:
+  _tetris_lock_piece()
+
+func _tetris_hard_drop():
+ var distance=0
+ while _tetris_fits(tetris_piece,tetris_pos+Vector2i(0,1)):
+  tetris_pos.y+=1
+  distance+=1
+ tetris_score+=distance*2
+ _tetris_lock_piece()
+
+func _tetris_update(dt:float):
+ if mode!="tetris" or game_paused: return
+ tetris_gravity+=dt
+ var speeds=[0.78,0.52,0.34]
+ var interval=maxf(0.075,speeds[tetris_difficulty]/(1.0+float(tetris_level-1)*0.12))
+ while tetris_gravity>=interval and mode=="tetris":
+  tetris_gravity-=interval
+  if _tetris_fits(tetris_piece,tetris_pos+Vector2i(0,1)):
+   tetris_pos.y+=1
+  else:
+   _tetris_lock_piece()
+
+func _tetris_lock_piece():
+ for cell in tetris_piece:
+  var x=tetris_pos.x+cell.x
+  var y=tetris_pos.y+cell.y
+  if y<0:
+   _tetris_finish()
+   return
+  if x>=0 and x<10 and y<20: tetris_board[y][x]=1+((cell.x+cell.y+tetris_lines)%7)
+ var cleared=0
+ var y=19
+ while y>=0:
+  var full=true
+  for x in range(10):
+   if tetris_board[y][x]==0: full=false; break
+  if full:
+   tetris_board.remove_at(y)
+   var empty=[]
+   for x in range(10): empty.append(0)
+   tetris_board.insert(0,empty)
+   cleared+=1
+  else:
+   y-=1
+ if cleared>0:
+  var points=[0,100,300,500,800]
+  tetris_score+=points[cleared]*tetris_level
+  tetris_lines+=cleared
+  tetris_level=1+int(tetris_lines/10)
+ tetris_piece=tetris_next_piece
+ tetris_next_piece=_tetris_random_shape()
+ tetris_pos=Vector2i(3,0)
+ tetris_gravity=0.0
+ if not _tetris_fits(tetris_piece,tetris_pos): _tetris_finish()
+ _save_game()
+
+func _tetris_finish():
+ if tetris_reward_paid: return
+ tetris_reward_paid=true
+ best_scores["tetris"]=maxi(int(best_scores.get("tetris",0)),tetris_score)
+ var reward_coins=mini(100,10+int(tetris_lines)*2)
+ var reward_diamonds=int(tetris_lines/10)
+ coins_wallet+=reward_coins
+ diamonds_wallet+=reward_diamonds
+ points_wallet+=tetris_score
+ mode="over"
+ _save_game()
+
+func _tetris_cell_color(kind:int)->Color:
+ var palettes=[
+  [Color("#55d6a5"),Color("#f2d35e"),Color("#65b8f4"),Color("#e887bd"),Color("#f29a5e"),Color("#9a8cf2"),Color("#8cda68")],
+  [Color("#20f6ff"),Color("#f5fb68"),Color("#4b8cff"),Color("#ff5edb"),Color("#ff9850"),Color("#a66bff"),Color("#6dff9b")],
+  [Color("#8ec5a5"),Color("#e6d58c"),Color("#8eb9d8"),Color("#d6a5bd"),Color("#d5a27d"),Color("#b0a3d8"),Color("#b2d18a")],
+  [Color("#f7f7f7"),Color("#a7b8c9"),Color("#748ba6"),Color("#e1e9f0"),Color("#c4d4e4"),Color("#8fa3ba"),Color("#d9e2ec")]
+ ]
+ return palettes[tetris_skin%palettes.size()][clampi(kind-1,0,6)]
+
+func _draw_tetris_setup():
+ draw_rect(Rect2(0,0,W,H),Color("#081321"))
+ draw_rect(Rect2(18,18,924,504),Color("#17283e"),true,22)
+ _txt("TETRIS • GAME BOY EDITION",275,78,29,Color("#d7f1a5"))
+ _txt("PILIH TINGKAT KESULITAN",350,135,18,Color.WHITE)
+ var names=["MUDAH","SEDANG","SULIT"]
+ for i in range(3):
+  var x=135+i*235
+  var fill=Color("#3c805f") if tetris_difficulty==i else Color("#2b4561")
+  draw_rect(Rect2(x,165,205,100),fill,true,12)
+  draw_rect(Rect2(x+5,170,195,90),Color("#d9f2b0") if tetris_difficulty==i else Color("#6e8aa5"),false,2,true)
+  _txt(names[i],x+55,220,22,Color.WHITE)
+ _txt("MODEL BALOK",390,305,17,Color("#c9e6ad"))
+ draw_rect(Rect2(350,320,260,52),Color("#355a72"),true,9)
+ _txt(["KLASIK","NEON","PASTEL","MONOKROM"][tetris_skin],420,353,20,Color.WHITE)
+ _txt("Ketuk untuk mengganti model balok",330,393,14,Color("#bfd0df"))
+ draw_rect(Rect2(300,420,360,55),Color("#287b63"),true,10)
+ _txt("MULAI BERMAIN",385,455,20,Color.WHITE)
+ draw_rect(Rect2(35,42,140,42),Color("#35516e"),true,8)
+ _txt("‹ KEMBALI",52,70,16,Color.WHITE)
+
+func _draw_tetris():
+ var bg=Color("#b7c99b") if tetris_skin==0 else (Color("#081522") if tetris_skin==1 else (Color("#dce8df") if tetris_skin==2 else Color("#263342")))
+ var panel=Color("#d8e7b5") if tetris_skin==0 else (Color("#12283a") if tetris_skin==1 else (Color("#eef4ed") if tetris_skin==2 else Color("#35485d")))
+ var ink=Color("#243b31") if tetris_skin==0 else (Color("#d7f7ff") if tetris_skin==1 else (Color("#31483e") if tetris_skin==2 else Color("#f2f5f7")))
+ draw_rect(Rect2(0,0,W,H),bg)
+ draw_rect(Rect2(18,18,924,504),panel,true,18)
+ _txt("TETRIS",385,45,24,ink)
+ _txt("LEVEL %02d"%tetris_level,55,115,22,ink)
+ _txt("SKOR",55,165,15,ink)
+ _txt(str(tetris_score),55,195,25,ink)
+ _txt("GARIS",55,245,15,ink)
+ _txt(str(tetris_lines),55,275,25,ink)
+ _txt("REKOR",55,325,15,ink)
+ _txt(str(best_scores.get("tetris",0)),55,355,22,ink)
+ draw_rect(Rect2(330,54,238,432),Color("#253b35"),true,7)
+ draw_rect(Rect2(339,63,220,420),Color("#9db58b") if tetris_skin==0 else Color("#07111d"),true,2)
+ for y in range(20):
+  for x in range(10):
+   var cell=tetris_board[y][x]
+   var rect=Rect2(340+x*22,64+y*21,21,20)
+   if cell>0:
+    draw_rect(rect,_tetris_cell_color(cell),true,3)
+    draw_rect(Rect2(rect.position.x+3,rect.position.y+3,15,3),Color(1,1,1,0.35),true,1)
+   else:
+    draw_rect(rect,Color(0.08,0.15,0.13,0.12),false,1)
+ for cell in tetris_piece:
+  var x=tetris_pos.x+cell.x
+  var y=tetris_pos.y+cell.y
+  if y>=0 and y<20 and x>=0 and x<10:
+   var rect=Rect2(340+x*22,64+y*21,21,20)
+   draw_rect(rect,_tetris_cell_color(1+((cell.x+cell.y+tetris_lines)%7)),true,3)
+   draw_rect(Rect2(rect.position.x+3,rect.position.y+3,15,3),Color(1,1,1,0.4),true,1)
+ _txt("NEXT",620,95,17,ink)
+ for cell in tetris_next_piece:
+  var rect=Rect2(655+cell.x*25,125+cell.y*25,23,23)
+  draw_rect(rect,_tetris_cell_color(1+((cell.x+cell.y)%7)),true,3)
+ draw_rect(Rect2(780,52,145,42),Color("#42677a"),true,8)
+ _txt("MODEL GANTI",795,79,14,Color.WHITE)
+ _txt("PUTAR",800,210,20,ink)
+ draw_circle(Vector2(850,250),55,Color("#3f7c63") if tetris_skin==0 else Color("#287b8e"))
+ draw_arc(Vector2(850,250),47,0,TAU,40,Color("#e3f4d4"),3)
+ _txt("↻",827,265,42,Color.WHITE)
+ draw_rect(Rect2(710,355,100,62),Color("#55718a"),true,12)
+ _txt("TURUN",725,392,16,Color.WHITE)
+ draw_rect(Rect2(820,355,105,62),Color("#287b63"),true,12)
+ _txt("JATUHKAN",826,392,14,Color.WHITE)
+ draw_circle(Vector2(110,440),45,Color("#42677a"))
+ draw_circle(Vector2(110,440),34,Color("#8ba98c"))
+ _txt("‹",99,454,32,ink)
+ draw_circle(Vector2(235,440),45,Color("#42677a"))
+ draw_circle(Vector2(235,440),34,Color("#8ba98c"))
+ _txt("›",224,454,32,ink)
+ draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
+ _txt("JEDA",48,75,14,Color.WHITE)
+ _txt("ROTASI: ↑ / X    JATUHKAN: SPASI    MODEL: C",330,510,12,ink)
 
 func _draw_smackdown():
  draw_rect(Rect2(0,0,W,H),Color("#101322"))
