@@ -4179,7 +4179,7 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float):
- draw_ellipse(pos+Vector2(0,15),Vector2(13,5),Color(0,0,0,0.25))
+ draw_circle(pos+Vector2(0,15),9,Color(0,0,0,0.25))
  draw_line(pos+Vector2(-5,5),pos+Vector2(-8,18),Color("#202b39"),6.0)
  draw_line(pos+Vector2(5,5),pos+Vector2(8,18),Color("#202b39"),6.0)
  draw_rect(Rect2(pos.x-8,pos.y-8,16,19),uniform,true,5)
