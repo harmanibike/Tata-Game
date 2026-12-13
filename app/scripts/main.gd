@@ -4043,7 +4043,7 @@ func _city_start():
  city_police.clear()
  city_traffic.clear()
  for n in range(8):
-  city_traffic.append({"pos":Vector2(180.0+float(n)*205.0,[100.0,285.0,450.0][n%3]),"dir":1.0 if n%2==0 else -1.0,"speed":float(75+n%4*18),"color":[Color("#d6a64b"),Color("#4b9ca4"),Color("#8995b0"),Color("#d16d59")][n%4]})
+  city_traffic.append({"pos":Vector2(180.0+float(n)*205.0,[36.0,226.0,416.0][n%3]),"dir":1.0 if n%2==0 else -1.0,"speed":float(75+n%4*18),"color":[Color("#d6a64b"),Color("#4b9ca4"),Color("#8995b0"),Color("#d16d59")][n%4]})
  city_wanted=0
  city_target=Vector2(760,115)
  city_bullets.clear()
@@ -4215,29 +4215,34 @@ func _draw_city():
    var dx=float(dash)*90.0-fmod(city_camera.x,90.0)
    draw_line(Vector2(dx,y+8),Vector2(dx+38,y+8),Color("#e8e7dd"),2.0)
    draw_line(Vector2(dx,y+64),Vector2(dx+38,y+64),Color("#e8e7dd"),2.0)
+  # Crosswalk strips at each intersection.
+  for stripe in range(6):
+   var sx=365.0+float(stripe)*12.0-city_camera.x
+   draw_rect(Rect2(sx,y+15,7,18),Color("#d9ddd9",0.78))
+   draw_rect(Rect2(sx,y+43,7,18),Color("#d9ddd9",0.78))
  # Buildings with drop shadows, roof panels, windows and rooftop details.
  for bx in range(-1,9):
   for by in range(3):
    var x=float(bx)*220.0+105-city_camera.x
-   var y=float(by)*190.0+5-city_camera.y
-   if x>-180 and x<W+30:
+   var y=float(by)*190.0+80-city_camera.y
+   if x>-180 and x<W+30 and y>-130 and y<H+20:
     var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
     var wall=palette[posmod(bx*3+by,4)]
-    draw_rect(Rect2(x+7,y+9,108,146),Color(0,0,0,0.28),true,8)
-    draw_rect(Rect2(x,y,104,145),wall,true,7)
-    draw_rect(Rect2(x+5,y+5,94,135),wall.lightened(0.12),true,5)
-    draw_rect(Rect2(x+13,y+13,78,112),Color("#596d75"),true,4)
+    draw_rect(Rect2(x+7,y+9,108,106),Color(0,0,0,0.28),true,8)
+    draw_rect(Rect2(x,y,104,100),wall,true,7)
+    draw_rect(Rect2(x+5,y+5,94,90),wall.lightened(0.12),true,5)
+    draw_rect(Rect2(x+13,y+13,78,66),Color("#596d75"),true,4)
     for wx in range(3):
-     for wy in range(3):
+     for wy in range(2):
       var win=Rect2(x+19+wx*24,y+19+wy*30,13,17)
       draw_rect(win,Color("#d5e6d8"),true,2)
       draw_line(win.position+Vector2(1,2),win.position+Vector2(11,2),Color("#fff3c6"),2.0)
-    draw_rect(Rect2(x+17,y+112,70,16),wall.darkened(0.25),true,3)
-    draw_rect(Rect2(x+43,y+118,18,27),Color("#3c4c51"),true,2)
+    draw_rect(Rect2(x+17,y+72,70,14),wall.darkened(0.25),true,3)
+    draw_rect(Rect2(x+43,y+78,18,22),Color("#3c4c51"),true,2)
     draw_rect(Rect2(x+10,y+3,84,5),wall.darkened(0.25),true,2)
     # rooftop ventilation unit
-    draw_rect(Rect2(x+67,y+17,22,13),Color("#53636a"),true,3)
-    draw_line(Vector2(x+70,y+20),Vector2(x+86,y+20),Color("#aab7b4"),1.0)
+    draw_rect(Rect2(x+67,y+48,22,13),Color("#53636a"),true,3)
+    draw_line(Vector2(x+70,y+51),Vector2(x+86,y+51),Color("#aab7b4"),1.0)
  # Street trees and small planted islands.
  for n in range(10):
   var tx=float(n)*116.0-city_camera.x*0.72
