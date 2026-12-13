@@ -1142,7 +1142,7 @@ func _start_selected_game():
   11: _start("metal_slug")
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY","METAL COMMANDO"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
