@@ -1166,7 +1166,7 @@ func _start_selected_game():
   12: _city_start()
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY","METAL COMMANDO","TATA CITY • OPEN WORLD"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY","METAL COMMANDO","GTA • TATA CITY OPEN WORLD"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -1180,7 +1180,7 @@ func _draw_game_select():
   "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher.",
   "Susun balok klasik, putar bentuk, naik level, dan kejar rekor.",
   "Aksi tembak-menembak 2D, lompat, granat, kendaraan tempur, dan boss.",
-  "Jelajahi kota, kendarai mobil, jalankan misi, dan hindari kejaran polisi."
+  "GTA-style open world: jelajahi kota, curi/kemudikan mobil, jalankan misi, dan hindari kejaran polisi."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
