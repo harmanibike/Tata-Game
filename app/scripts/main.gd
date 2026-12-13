@@ -54,6 +54,21 @@ var commando_message="MISI 01 • TEMBUS GARIS PERTAHANAN"
 var commando_fire_touch=-1
 var commando_grenade_touch=-1
 var commando_jump_touch=-1
+var city_player=Vector2(470.0,270.0)
+var city_car=Vector2(590.0,285.0)
+var city_camera=Vector2.ZERO
+var city_in_car=false
+var city_car_speed=0.0
+var city_health=100.0
+var city_money=250
+var city_mission=0
+var city_mission_done=false
+var city_police=[]
+var city_bullets=[]
+var city_fire_cooldown=0.0
+var city_message="CARI KENDARAAN DAN MULAI MISI"
+var city_time=0.0
+
 var menu_selected_game=0
 var selected_game_return="menu"
 var menu_swipe_start=Vector2.ZERO
@@ -268,8 +283,9 @@ func _process(dt):
  elif mode=="pet": _pet_update(dt)
  elif mode=="wild": _wild_update(dt)
  elif mode=="metal_slug": _commando_update(dt)
+ elif mode=="tata_city": _city_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug","tata_city"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -875,6 +891,7 @@ func _draw():
  elif mode=="pet": _draw_pet()
  elif mode=="wild": _draw_wild()
  elif mode=="metal_slug": _draw_commando()
+ elif mode=="tata_city": _draw_city()
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
@@ -899,7 +916,7 @@ func _draw():
  else:
   _draw_end_buttons("GAME OVER","Skor: %d"%score)
 
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","metal_slug","tata_city"]:
   _draw_game_exit_button()
  if game_paused:
   _draw_pause_overlay()
@@ -1141,9 +1158,10 @@ func _start_selected_game():
    _start("smackdown")
   10: mode="tetris_setup"
   11: _start("metal_slug")
+  12: _city_start()
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY","METAL COMMANDO"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING","TETRIS GAME BOY","METAL COMMANDO","TATA CITY • OPEN WORLD"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -1156,7 +1174,8 @@ func _draw_game_select():
   "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak.",
   "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher.",
   "Susun balok klasik, putar bentuk, naik level, dan kejar rekor.",
-  "Aksi tembak-menembak 2D, lompat, granat, kendaraan tempur, dan boss."
+  "Aksi tembak-menembak 2D, lompat, granat, kendaraan tempur, dan boss.",
+  "Jelajahi kota, kendarai mobil, jalankan misi, dan hindari kejaran polisi."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -3522,6 +3541,8 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
   elif mode=="metal_slug" and e.keycode==KEY_Z: _commando_fire()
+  elif mode=="tata_city" and e.keycode==KEY_Z: _city_action()
+  elif mode=="tata_city" and e.keycode==KEY_X: _city_fire()
   elif mode=="metal_slug" and e.keycode==KEY_X: _commando_grenade()
   elif mode=="metal_slug" and (e.keycode==KEY_SPACE or e.keycode==KEY_UP): _commando_jump()
   elif mode=="tetris":
@@ -3640,6 +3661,11 @@ func _input(e):
     elif p.x<155 and p.y>350: _tetris_move(-1)
     elif p.x<290 and p.y>350: _tetris_move(1)
     elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
+   elif mode=="tata_city":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    elif p.x>690 and p.y>350: _city_fire()
+    elif p.x>510 and p.y>350: _city_action()
+    elif p.x<280 and p.y>330: joystick_touch=e.index; _move_analog(p)
    elif mode=="metal_slug":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -3987,6 +4013,143 @@ func _commando_grenade():
  commando_grenades-=1
  commando_grenade_timer=0.7
  commando_grenade_list.append({"pos":Vector2(commando_world_x+commando_facing*20.0,commando_player_y-55),"vel":Vector2(commando_facing*330.0,-360.0),"life":1.0})
+
+
+func _city_start():
+ mode="tata_city"
+ city_player=Vector2(470,270)
+ city_car=Vector2(590,285)
+ city_camera=Vector2.ZERO
+ city_in_car=false
+ city_car_speed=0.0
+ city_health=100.0
+ city_mission=0
+ city_mission_done=false
+ city_police.clear()
+ city_bullets.clear()
+ city_fire_cooldown=0.0
+ city_message="MISI 1: AMBIL MOBIL DI JALAN"
+ city_time=0.0
+ score=0
+
+func _city_action():
+ if city_mission_done:
+  city_mission+=1
+  city_mission_done=false
+  city_message="MISI %d: ANTARKAN DIRI KE TITIK TUJUAN"%[city_mission+1]
+  return
+ if city_player.distance_to(city_car)<85.0 or city_in_car:
+  city_in_car=not city_in_car
+  city_message="KENDARAAN SIAP DIKEMUDIKAN" if city_in_car else "KAMU TURUN DARI MOBIL"
+ elif city_player.distance_to(Vector2(760,115))<100.0:
+  city_mission_done=true
+  city_message="MISI SELESAI! HADIAH +100 KOIN"
+  coins_wallet+=100
+  points_wallet+=50
+  score+=500
+ else:
+  city_message="DEKATI MOBIL ATAU TITIK MISI"
+
+func _city_fire():
+ if city_fire_cooldown>0.0: return
+ city_fire_cooldown=0.28
+ var aim=Vector2(1,0)
+ if absf(analog_axis.x)>0.1: aim=Vector2(signf(analog_axis.x),0)
+ city_bullets.append({"pos":city_player+Vector2(0,-10),"vel":aim*540.0,"life":0.8})
+ city_message="TEMBAKAN"
+
+func _city_update(dt):
+ city_time+=dt
+ city_fire_cooldown=maxf(0.0,city_fire_cooldown-dt)
+ var axis=analog_axis if joystick_touch!=-1 else Vector2(Input.get_axis("ui_left","ui_right"),Input.get_axis("ui_up","ui_down"))
+ if left: axis.x=-1
+ if right: axis.x=1
+ if city_in_car:
+  city_car_speed=move_toward(city_car_speed,axis.y*-330.0,560.0*dt)
+  city_car+=Vector2(axis.x*300.0,0)*dt
+  city_car.y+=axis.y*230.0*dt
+  city_car=Vector2(clampf(city_car.x,90,1750),clampf(city_car.y,90,470))
+  city_player=city_car
+ else:
+  city_player+=axis.normalized()*190.0*dt
+  city_player=Vector2(clampf(city_player.x,60,1750),clampf(city_player.y,70,470))
+ city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
+ for i in range(city_bullets.size()-1,-1,-1):
+  var b=city_bullets[i]
+  b.pos+=b.vel*dt
+  b.life-=dt
+  if b.life<=0: city_bullets.remove_at(i)
+ if city_mission>=1 and city_police.is_empty():
+  city_police.append({"pos":city_player+Vector2(-350,-120),"hp":3})
+ for cop in city_police:
+  cop.pos+= (city_player-cop.pos).normalized()*75.0*dt
+  if cop.pos.distance_to(city_player)<24.0 and not city_in_car:
+   city_health=maxf(0.0,city_health-8.0*dt)
+  if cop.pos.distance_to(city_player)<30.0 and city_in_car:
+   city_message="KEJARAN POLISI! TEKAN AKSI UNTUK KELUAR"
+ if city_health<=0:
+  city_message="KAMU TERTANGKAP - COBA LAGI"
+  city_health=100
+  city_police.clear()
+  city_player=Vector2(470,270)
+  city_in_car=false
+
+func _draw_city():
+ draw_rect(Rect2(0,0,W,H),Color("#263b3c"))
+ # urban road grid and blocks
+ for gx in range(-2,8):
+  var x=float(gx)*220.0-city_camera.x
+  draw_rect(Rect2(x,0,94,H),Color("#41494d"))
+  draw_line(Vector2(x+47,0),Vector2(x+47,H),Color("#d7c77c"),2)
+ for gy in range(3):
+  var y=float(gy)*190.0-city_camera.y
+  draw_rect(Rect2(0,y, W,72),Color("#41494d"))
+  for lane in range(12):
+   draw_line(Vector2(lane*90.0,y+36),Vector2(lane*90.0+42,y+36),Color("#d6c77b"),2)
+ for bx in range(-1,9):
+  for by in range(3):
+   var x=float(bx)*220.0+105-city_camera.x
+   var y=float(by)*190.0+5-city_camera.y
+   if x>-180 and x<W+30:
+    draw_rect(Rect2(x,y,104,145),Color("#9a8870"),true,7)
+    draw_rect(Rect2(x+12,y+15,80,110),Color("#5a7180"),true,3)
+    for wx in range(3):
+     for wy in range(3):
+      draw_rect(Rect2(x+20+wx*24,y+24+wy*30,12,16),Color("#c4d9d6"))
+ # mission marker
+ var marker=Vector2(760,115)-city_camera
+ draw_circle(marker,24,Color("#f1c94c",0.28))
+ draw_arc(marker,24,0,TAU,32,Color("#ffe27a"),3)
+ _txt("MISI",marker.x-17,marker.y+5,12,Color.WHITE)
+ # car
+ var cp=city_car-city_camera
+ draw_rect(Rect2(cp.x-31,cp.y-17,62,34),Color("#c84e42"),true,9)
+ draw_rect(Rect2(cp.x-17,cp.y-14,34,14),Color("#9ed0d9"),true,4)
+ draw_circle(cp+Vector2(-19,17),8,Color("#171b20"))
+ draw_circle(cp+Vector2(20,17),8,Color("#171b20"))
+ # player and cops
+ if not city_in_car:
+  var pp=city_player-city_camera
+  draw_circle(pp+Vector2(0,-12),9,Color("#d7a47d"))
+  draw_rect(Rect2(pp.x-9,pp.y-5,18,22),Color("#315d9a"),true,4)
+ for cop in city_police:
+  var p= cop.pos-city_camera
+  draw_circle(p+Vector2(0,-10),8,Color("#d7a47d"))
+  draw_rect(Rect2(p.x-9,p.y-4,18,20),Color("#344b87"),true,4)
+ for b in city_bullets:
+  draw_circle(b.pos-city_camera,4,Color("#ffe27a"))
+ draw_rect(Rect2(15,12,930,72),Color("#0b1724",0.88),true,10)
+ _txt("TATA CITY  |  OPEN WORLD",32,42,20,Color("#ffe28a"))
+ _txt("HP %d   KOIN %d   SCORE %d"%[int(city_health),coins_wallet,score],32,68,13,Color.WHITE)
+ _txt(city_message,360,68,13,Color("#9ce8ff"))
+ draw_rect(Rect2(20,455,240,62),Color("#152b3d",0.9),true,12)
+ _txt("ANALOG 360",70,492,15,Color.WHITE)
+ draw_rect(Rect2(520,455,175,62),Color("#315c85",0.95),true,10)
+ _txt("AKSI / MOBIL",545,492,15,Color.WHITE)
+ draw_rect(Rect2(715,455,175,62),Color("#8a4c45",0.95),true,10)
+ _txt("TEMBAK",765,492,15,Color.WHITE)
+ draw_rect(Rect2(20,52,105,34),Color("#314b62"),true,6)
+ _txt("PAUSE",40,75,14,Color.WHITE)
 
 func _commando_jump():
  if commando_grounded:
