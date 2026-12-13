@@ -1321,7 +1321,13 @@ func _draw_high_card():
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
   draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
   _txt("MAIN LAGI",310,463,18,Color.WHITE)
-  draw_recfunc _capsa_start():
+  draw_rect(Rect2(490,430,190,52),Color("#416887"),true,9)
+  _txt("MENU KARTU",520,463,17,Color.WHITE)
+ else:
+  draw_rect(Rect2(365,430,230,55),Color("#287b63"),true,9)
+  _txt("BUKA KARTU",415,464,18,Color.WHITE)
+
+func _capsa_start():
  card_deck.clear()
  capsa_hand=[]
  capsa_rows=[[],[],[]]
