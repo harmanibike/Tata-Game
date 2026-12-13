@@ -151,6 +151,13 @@ var smack_timer=180.0
 var smack_cd=0.0
 var smack_special_cd=0.0
 var smack_message="DEKATI LAWAN!"
+var smack_anim="idle"
+var smack_anim_timer=0.0
+var smack_enemy_attack_cd=1.2
+var smack_pin_meter=0.0
+var smack_pin_active=false
+var smack_reward_paid=false
+var smack_winner=false
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -3027,6 +3034,13 @@ func _start(which):
   smack_cd=0.0
   smack_special_cd=0.0
   smack_message="DEKATI LAWAN!"
+  smack_anim="idle"
+  smack_anim_timer=0.0
+  smack_enemy_attack_cd=1.0
+  smack_pin_meter=0.0
+  smack_pin_active=false
+  smack_reward_paid=false
+  smack_winner=false
  if which=="moto":
   race_x=480.0
   race_speed=145.0
@@ -3071,37 +3085,88 @@ func _smack_update(dt):
  smack_timer=maxf(0.0,smack_timer-dt)
  smack_cd=maxf(0.0,smack_cd-dt)
  smack_special_cd=maxf(0.0,smack_special_cd-dt)
+ smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
+ smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
- smack_player.x=clampf(smack_player.x+axis*235.0*dt,110.0,850.0)
+ smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
  var dx=smack_player.x-smack_enemy.x
- if smack_enemy_hp>0.0:
-  if absf(dx)>82.0: smack_enemy.x+=signf(dx)*95.0*dt
-  elif randf()<0.018: _smack_action("enemy")
- if smack_enemy_hp<=0.0 or smack_timer<=0.0:
-  smack_message="KEMENANGAN!" if smack_enemy_hp<=0.0 else "WAKTU HABIS!"
-  if smack_enemy_hp<=0.0:
+ if smack_enemy_hp>0.0 and smack_player_hp>0.0:
+  if absf(dx)>86.0:
+   smack_enemy.x+=signf(dx)*105.0*dt
+  elif smack_enemy_attack_cd<=0.0:
+   _smack_action("enemy")
+   smack_enemy_attack_cd=1.5
+ if smack_pin_active:
+  smack_pin_meter=maxf(0.0,smack_pin_meter-dt*7.0)
+ if smack_enemy_hp<=0.0 or smack_player_hp<=0.0 or smack_pin_meter>=100.0:
+  smack_winner=smack_enemy_hp<=0.0 or smack_pin_meter>=100.0
+  smack_message="KEMENANGAN! PINFALL!" if smack_winner else "KAMU KALAH!"
+  if smack_winner and not smack_reward_paid:
    coins_wallet+=100
    diamonds_wallet+=3
    points_wallet+=150
+   smack_reward_paid=true
+   _save_game()
+  mode="smack_finish"
+ elif smack_timer<=0.0:
+  smack_winner=smack_player_hp>smack_enemy_hp
+  smack_message="MENANG ANGKA!" if smack_winner else "KALAH ANGKA!"
+  if smack_winner and not smack_reward_paid:
+   coins_wallet+=100
+   diamonds_wallet+=3
+   points_wallet+=150
+   smack_reward_paid=true
    _save_game()
   mode="smack_finish"
 
 func _smack_action(action:String):
  if mode!="smackdown": return
- var close=absf(smack_player.x-smack_enemy.x)<135.0
+ var close=absf(smack_player.x-smack_enemy.x)<145.0
  if action=="enemy":
   smack_player_hp=maxf(0.0,smack_player_hp-7.0)
+  smack_anim="hit"
+  smack_anim_timer=0.35
   smack_message="LAWAN MENYERANG!"
+ elif action=="pin":
+  if smack_enemy_hp>0.0 and smack_enemy_hp<=42.0 and close:
+   smack_pin_active=true
+   smack_pin_meter=minf(100.0,smack_pin_meter+34.0)
+   smack_anim="pin"
+   smack_anim_timer=0.65
+   smack_message="PIN! TAHAN!"
+  else:
+   smack_message="LEMAHKAN LAWAN DULU!"
  elif action=="finisher":
   if smack_special_cd>0.0: return
-  smack_special_cd=12.0
-  if close: smack_enemy_hp=maxf(0.0,smack_enemy_hp-38.0)
-  smack_message="FINISHER!" if close else "DEKATI LAWAN!"
+  smack_special_cd=10.0
+  if close:
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-34.0)
+   smack_anim="finisher"
+   smack_anim_timer=0.8
+   smack_message="SIGNATURE FINISHER!"
+  else:
+   smack_message="DEKATI LAWAN!"
+ elif action=="grapple":
+  if smack_cd>0.0: return
+  smack_cd=0.9
+  if close:
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-18.0)
+   smack_enemy.x=clampf(smack_enemy.x+signf(smack_enemy.x-smack_player.x)*42.0,110.0,850.0)
+   smack_anim="slam"
+   smack_anim_timer=0.65
+   smack_message="BANTINGAN KERAS!"
+  else:
+   smack_message="TERLALU JAUH!"
  else:
   if smack_cd>0.0: return
-  smack_cd=0.55 if action=="strike" else 0.9
-  if close: smack_enemy_hp=maxf(0.0,smack_enemy_hp-(9.0 if action=="strike" else 18.0))
-  smack_message="PUKULAN!" if action=="strike" else "BANTINGAN!"
+  smack_cd=0.48
+  if close:
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-10.0)
+   smack_anim="strike"
+   smack_anim_timer=0.32
+   smack_message="PUKULAN TELAK!"
+  else:
+   smack_message="DEKATI LAWAN!"
  queue_redraw()
 
 func _draw_smackdown():
