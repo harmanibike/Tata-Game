@@ -1006,7 +1006,7 @@ func _handle_back_request():
   exit_confirm_visible=false
   queue_redraw()
   return
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown","tetris","metal_slug","tata_city"]:
   if not game_paused:
    game_paused=true
    _save_game()
