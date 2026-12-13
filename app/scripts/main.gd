@@ -1823,12 +1823,6 @@ func _draw_poker():
   draw_rect(Rect2(505,460,190,42),Color("#416887"),true,8)
   _txt("MENU KARTU",535,487,16,Color.WHITE)
 
-t(Rect2(505,430,190,52),Color("#416887"),true,9)
-  _txt("MENU KARTU",535,463,17,Color.WHITE)
- else:
-  draw_rect(Rect2(365,430,230,55),Color("#287b63"),true,9)
-  _txt("BUKA KARTU",410,464,20,Color.WHITE)
-
 func _solitaire_start():
  var deck=[]
  for suit in ["S","H","D","C"]:
