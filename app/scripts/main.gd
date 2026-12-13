@@ -1146,7 +1146,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0 or i==1 or i==2 or i==3 or i==4 or i==6
+  var active=i==0 or i==1 or i==2 or i==3 or i==4 or i==5 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1370,7 +1370,7 @@ func _capsa_front_score(hand:Array)->int:
   if counts[k]==3: triple=int(k)
  var straight=(ranks[2]-ranks[0]==2 and ranks[1]-ranks[0]==1)
  if ranks==[2,3,14]: straight=true
- var cat=3 if triple>0 else (2 if straight and flush else (1 if straight else (0 if pair==0 else 1)))
+ var cat=4 if triple>0 else (3 if straight and flush else (2 if straight else (1 if pair>0 else 0)))
  return cat*100000+int(ranks[2])*100+int(ranks[1])*10+int(ranks[0])+pair*1000+triple*1000
 
 func _capsa_row_score(row:Array)->int:
