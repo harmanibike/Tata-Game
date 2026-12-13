@@ -1015,6 +1015,7 @@ func _start_selected_game():
   6: _start("pet")
   7: mode="cards"
   8: _start("wild")
+  9: _start("smackdown")
 
 func _draw_game_select():
  var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING"]
@@ -2681,6 +2682,7 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_Z: _smack_action("strike")
    elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
    elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
+   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
    elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: _handle_back_request()
