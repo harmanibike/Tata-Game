@@ -526,6 +526,7 @@ func _load_save():
   city_motor_owned=bool(cfg.get_value("city","motor_owned",false))
   city_food=int(cfg.get_value("city","food",0))
   city_parts=int(cfg.get_value("city","parts",0))
+  city_fish_count=int(cfg.get_value("city","fish_count",0))
   adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
   best_scores=cfg.get_value("progress","best_scores",best_scores)
   resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
@@ -581,6 +582,7 @@ func _save_game():
  cfg.set_value("city","motor_owned",city_motor_owned)
  cfg.set_value("city","food",city_food)
  cfg.set_value("city","parts",city_parts)
+ cfg.set_value("city","fish_count",city_fish_count)
  cfg.set_value("wallet","items",owned_items)
  cfg.set_value("wallet","cosmetics",owned_cosmetics)
  cfg.set_value("wallet","equipped",equipped_cosmetics)
@@ -4068,7 +4070,6 @@ func _city_start():
  city_motor_pos=Vector2(700,330)
  city_boat_pos=Vector2(1680,270)
  city_vehicle_type="car"
- city_fish_count=0
  city_fishing_cooldown=0.0
  city_camera=Vector2.ZERO
  city_in_car=false
@@ -4181,12 +4182,12 @@ func _city_action():
   city_car_heading=Vector2.RIGHT
   city_in_car=true
   city_message="NAIK PERAHU! JELAJAHI SUNGAI TATA"
- elif not city_in_car and city_player.x>=1635.0 and city_fishing_cooldown<=0.0:
-  city_fishing_cooldown=2.0
-  var caught=randi_range(1,2)
+ elif not city_in_car and city_player.x>=1590.0 and city_player.x<=1625.0 and city_player.y>=215.0 and city_player.y<=300.0 and city_fishing_cooldown<=0.0:
+  city_fishing_cooldown=3.0
+  var caught=randi_range(1,3)
   city_fish_count+=caught
   coins_wallet+=caught*5
-  city_message="MEMANCING BERHASIL! %d IKAN • +%d KOIN"%[caught,caught*5]
+  city_message="MEMANCING DI DERMAGA! +%d IKAN • +%d KOIN"%[caught,caught*5]
   _save_game()
  elif not city_in_car and city_player.distance_to(city_car)<90.0:
   city_vehicle_type="car"
@@ -4598,7 +4599,7 @@ func _draw_city():
  _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
  _txt(("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else ("PERAHU" if city_vehicle_type=="boat" else "MOBIL")))+"  %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
  _txt(city_message,500,69,12,Color("#9ce8ff"))
- _txt("IKAN: %d"%city_fish_count,800,69,12,Color("#9ce8ff"))
+ _txt("IKAN: %d   •   KOIN: %d"%[city_fish_count,city_fish_count*5],800,69,12,Color("#9ce8ff"))
  # Compact touch controls, safely separated from one another.
  draw_circle(Vector2(112,425),62,Color(0.06,0.11,0.18,0.88))
  draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
