@@ -120,6 +120,14 @@ var high_card_player={}
 var high_card_dealer={}
 var high_card_revealed=false
 var high_card_result=""
+var crazy_hand=[]
+var crazy_cpu_hand=[]
+var crazy_pile={}
+var crazy_stock=[]
+var crazy_selected=-1
+var crazy_stage=0
+var crazy_message=""
+var crazy_winner=""
 var baccarat_player=[]
 var baccarat_banker=[]
 var baccarat_stage=0
@@ -836,7 +844,12 @@ func _draw():
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
- elif mode=="solitaire": _draw_solitaire()\n elif mode=="poker": _draw_poker()\n elif mode=="baccarat": _draw_baccarat()
+ elif mode=="solitaire": _draw_solitaire()
+ elif mode=="poker": _draw_poker()
+ elif mode=="baccarat": _draw_baccarat()
+ elif mode=="crazy_eights": _draw_crazy_eights()
+ elif mode=="poker": _draw_poker()
+ elif mode=="baccarat": _draw_baccarat()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -1146,6 +1159,12 @@ func _cards_click(p:Vector2):
   mode="game_select"
  elif p.x>=55 and p.x<=253 and p.y>=120 and p.y<=280:
   _blackjack_start()
+ elif p.x>=275 and p.x<=473 and p.y>=120 and p.y<=280:
+  _poker_start()
+ elif p.x>=715 and p.x<=913 and p.y>=120 and p.y<=280:
+  _baccarat_start()
+ elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
+  _crazy_start()
  elif p.x>=495 and p.x<=693 and p.y>=120 and p.y<=280:
   _solitaire_start()
  elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
@@ -1292,7 +1311,123 @@ func _draw_high_card():
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
   draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
   _txt("MAIN LAGI",310,463,18,Color.WHITE)
-  draw_recfunc _baccarat_start():
+  draw_recfunc _crazy_start():
+ card_deck.clear()
+ crazy_hand=[]
+ crazy_cpu_hand=[]
+ crazy_stock=[]
+ crazy_selected=-1
+ crazy_stage=0
+ crazy_winner=""
+ for suit in ["S","H","D","C"]:
+  for rank in range(1,14): card_deck.append({"rank":rank,"suit":suit})
+ card_deck.shuffle()
+ for i in range(7):
+  crazy_hand.append(card_deck.pop_back())
+  crazy_cpu_hand.append(card_deck.pop_back())
+ crazy_pile=card_deck.pop_back()
+ crazy_stock=card_deck
+ crazy_message="Cocokkan angka atau simbol. Kartu 8 bebas."
+ mode="crazy_eights"
+
+func _crazy_match(c:Dictionary)->bool:
+ return int(c.rank)==8 or int(c.rank)==int(crazy_pile.rank) or str(c.suit)==str(crazy_pile.suit)
+
+func _crazy_draw(hand:Array)->bool:
+ if crazy_stock.is_empty(): return false
+ hand.append(crazy_stock.pop_back())
+ return true
+
+func _crazy_finish(player_wins:bool):
+ crazy_stage=1
+ crazy_winner="ANDA MENANG!" if player_wins else "CPU MENANG!"
+ if player_wins:
+  coins_wallet+=40
+  diamonds_wallet+=1
+  points_wallet+=30
+  card_reward_message="+40 koin • +1 diamond • +30 poin"
+ else:
+  card_reward_message="Coba lagi untuk hadiah."
+ _save_game()
+
+func _crazy_cpu_turn():
+ var choice=-1
+ for i in range(crazy_cpu_hand.size()):
+  if _crazy_match(crazy_cpu_hand[i]):
+   choice=i
+   if int(crazy_cpu_hand[i].rank)==8: break
+ if choice>=0:
+  crazy_pile=crazy_cpu_hand[choice]
+  crazy_cpu_hand.remove_at(choice)
+  if crazy_cpu_hand.is_empty():
+   _crazy_finish(false)
+   return
+  crazy_message="CPU memainkan kartu."
+ else:
+  if _crazy_draw(crazy_cpu_hand):
+   if _crazy_match(crazy_cpu_hand.back()):
+    crazy_pile=crazy_cpu_hand.pop_back()
+   crazy_message="CPU mengambil kartu."
+  else:
+   crazy_message="CPU melewati giliran."
+ 
+func _crazy_play(index:int):
+ if index<0 or index>=crazy_hand.size(): return
+ if not _crazy_match(crazy_hand[index]):
+  crazy_message="Kartu tidak cocok. Pilih angka/simbol sama atau 8."
+  return
+ crazy_pile=crazy_hand[index]
+ crazy_hand.remove_at(index)
+ if crazy_hand.is_empty():
+  _crazy_finish(true)
+  return
+ crazy_message="Kartu Anda dimainkan."
+ _crazy_cpu_turn()
+ if crazy_cpu_hand.is_empty() and crazy_stage==0: _crazy_finish(false)
+ queue_redraw()
+
+func _crazy_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="cards"
+ elif crazy_stage==1 and p.y>=420 and p.y<=500:
+  if p.x<480: _crazy_start()
+  else: mode="cards"
+ elif crazy_stage==0:
+  if p.x<180 and p.y>=390 and p.y<=490:
+   if _crazy_draw(crazy_hand):
+    crazy_message="Anda mengambil satu kartu."
+    _crazy_cpu_turn()
+  elif p.y>=380 and p.y<=500 and p.x>=180 and p.x<=850:
+   var idx=clampi(int((p.x-180)/96),0,crazy_hand.size()-1)
+   _crazy_play(idx)
+ queue_redraw()
+
+func _draw_crazy_eights():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,24)
+ _txt("‹ MENU KARTU",28,48,14,Color.WHITE)
+ _txt("CRAZY EIGHTS",385,65,25,Color("#ffe28a"))
+ _txt("CPU: %d kartu"%crazy_cpu_hand.size(),80,135,17,Color.WHITE)
+ for i in range(mini(5,crazy_cpu_hand.size())):
+  _draw_playing_card(crazy_cpu_hand[i],Vector2(350+i*55,200),true)
+ _txt("KARTU TERATAS",400,270,15,Color.WHITE)
+ if not crazy_pile.is_empty(): _draw_playing_card(crazy_pile,Vector2(480,325))
+ _txt("AMBIL",75,400,14,Color.WHITE)
+ _draw_sol_card_back(Vector2(105,445),not crazy_stock.is_empty())
+ _txt("KARTU ANDA: %d"%crazy_hand.size(),360,390,16,Color.WHITE)
+ for i in range(crazy_hand.size()):
+  _draw_playing_card_small(crazy_hand[i],Vector2(190+i*minf(96.0,650.0/maxf(1.0,crazy_hand.size()-1)),455),false)
+ _txt(crazy_message,260,515,13,Color("#ffe28a"))
+ if crazy_stage==1:
+  draw_rect(Rect2(265,170,430,205),Color("#101a2d"),true,16)
+  _txt(crazy_winner,380,230,27,Color("#ffe28a"))
+  _txt(card_reward_message,330,275,16,Color("#8df0b6"))
+  draw_rect(Rect2(270,315,185,45),Color("#287b63"),true,8)
+  _txt("MAIN LAGI",310,344,16,Color.WHITE)
+  draw_rect(Rect2(505,315,185,45),Color("#416887"),true,8)
+  _txt("MENU KARTU",535,344,16,Color.WHITE)
+
+func _baccarat_start():
  card_deck.clear()
  baccarat_player=[]
  baccarat_banker=[]
@@ -3287,6 +3422,12 @@ func _input(e):
     elif p.y>=410 and p.y<=490 and p.x>=350 and p.x<=610: _high_card_reveal()
    elif mode=="solitaire":
     _sol_click(p)
+   elif mode=="poker":
+    _poker_click(p)
+   elif mode=="baccarat":
+    _baccarat_click(p)
+   elif mode=="crazy_eights":
+    _crazy_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="tetris_setup":
