@@ -120,6 +120,13 @@ var high_card_player={}
 var high_card_dealer={}
 var high_card_revealed=false
 var high_card_result=""
+var sol_tableau=[]
+var sol_stock=[]
+var sol_waste=[]
+var sol_foundations=[[],[],[],[]]
+var sol_selected_col=-1
+var sol_selected_index=-1
+var sol_message=""
 var wild_player=Vector2(475,270)
 var wild_wood=0
 var wild_stone=0
@@ -815,6 +822,7 @@ func _draw():
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
+ elif mode=="solitaire": _draw_solitaire()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -932,7 +940,7 @@ func _handle_back_request():
   mode="game_select"
  elif mode=="cards":
   mode="game_select"
- elif mode=="blackjack" or mode=="high_card":
+ elif mode in ["blackjack","high_card","solitaire"]:
   mode="cards"
  elif mode=="shop":
   mode=shop_return_mode
@@ -1103,7 +1111,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0 or i==6
+  var active=i==0 or i==2 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1124,6 +1132,8 @@ func _cards_click(p:Vector2):
   mode="game_select"
  elif p.x>=55 and p.x<=253 and p.y>=120 and p.y<=280:
   _blackjack_start()
+ elif p.x>=275 and p.x<=473 and p.y>=120 and p.y<=280:
+  _solitaire_start()
  elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
   _high_card_start()
  else:
@@ -1273,6 +1283,147 @@ func _draw_high_card():
  else:
   draw_rect(Rect2(365,430,230,55),Color("#287b63"),true,9)
   _txt("BUKA KARTU",410,464,20,Color.WHITE)
+
+func _solitaire_start():
+ var deck=[]
+ for suit in ["S","H","D","C"]:
+  for rank in range(1,14):
+   deck.append({"rank":rank,"suit":suit,"face":false})
+ deck.shuffle()
+ sol_tableau=[]
+ sol_stock=[]
+ sol_waste=[]
+ sol_foundations=[[],[],[],[]]
+ sol_selected_col=-1
+ sol_selected_index=-1
+ for col in range(7):
+  var pile=[]
+  for j in range(col+1):
+   var c=deck.pop_back()
+   c.face=(j==col)
+   pile.append(c)
+  sol_tableau.append(pile)
+ sol_stock=deck
+ sol_message="Pindahkan kartu turun dengan warna selang-seling."
+ mode="solitaire"
+
+func _sol_color(card:Dictionary)->int:
+ return 1 if card.suit in ["H","D"] else 0
+
+func _sol_can_stack(card:Dictionary,target:Dictionary)->bool:
+ return int(card.rank)==int(target.rank)-1 and _sol_color(card)!=_sol_color(target)
+
+func _sol_reveal_top(col:int):
+ if sol_tableau[col].size()>0:
+  sol_tableau[col].back().face=true
+
+func _sol_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="cards"
+ elif p.y>=125 and p.y<=235 and p.x>=45 and p.x<=112:
+  if sol_stock.size()>0:
+   var c=sol_stock.pop_back()
+   c.face=true
+   sol_waste.append(c)
+  elif sol_waste.size()>0:
+   while sol_waste.size()>0:
+    var c=sol_waste.pop_back()
+    c.face=false
+    sol_stock.append(c)
+  sol_selected_col=-1
+ elif p.y>=125 and p.y<=235 and p.x>=135 and p.x<=220:
+  if sol_waste.size()>0:
+   sol_selected_col=-2
+   sol_selected_index=sol_waste.size()-1
+ elif p.y>=125 and p.y<=235 and p.x>=590 and p.x<=930:
+  var fi=clampi(int((p.x-590)/85),0,3)
+  if sol_selected_col!=-1:
+   var card={}
+   if sol_selected_col==-2 and sol_waste.size()>0: card=sol_waste.back()
+   elif sol_selected_col>=0 and sol_tableau[sol_selected_col].size()>0: card=sol_tableau[sol_selected_col].back()
+   if not card.is_empty() and sol_foundations[fi].size()==int(card.rank)-1 and (sol_foundations[fi].is_empty() or sol_foundations[fi].back().suit==card.suit):
+    sol_foundations[fi].append(card)
+    if sol_selected_col==-2: sol_waste.pop_back()
+    else:
+     sol_tableau[sol_selected_col].pop_back()
+     _sol_reveal_top(sol_selected_col)
+    sol_selected_col=-1
+ elif p.y>=250 and p.y<=525 and p.x>=35 and p.x<=925:
+  var col=clampi(int((p.x-35)/128),0,6)
+  var pile=sol_tableau[col]
+  var idx=clampi(int((p.y-285)/27),0,maxi(0,pile.size()-1))
+  if sol_selected_col!=-1:
+   var moving=[]
+   if sol_selected_col==-2 and sol_waste.size()>0:
+    moving=[sol_waste.back()]
+   elif sol_selected_col>=0 and sol_selected_col!=col and sol_selected_index>=0:
+    moving=sol_tableau[sol_selected_col].slice(sol_selected_index)
+   if moving.size()>0 and ((pile.is_empty() and int(moving[0].rank)==13) or (not pile.is_empty() and pile.back().face and _sol_can_stack(moving[0],pile.back()))):
+    for card in moving: pile.append(card)
+    if sol_selected_col==-2: sol_waste.pop_back()
+    elif sol_selected_col>=0:
+     sol_tableau[sol_selected_col]=sol_tableau[sol_selected_col].slice(0,sol_selected_index)
+     _sol_reveal_top(sol_selected_col)
+    sol_selected_col=-1
+   else:
+    sol_selected_col=col
+    sol_selected_index=idx if pile.size()>0 and pile[idx].face else -1
+  elif pile.size()>0 and pile[idx].face:
+   sol_selected_col=col
+   sol_selected_index=idx
+  elif pile.size()>0 and not pile.back().face:
+   sol_selected_col=col
+   sol_selected_index=-1
+ if sol_foundations.all(func(x): return x.size()==13):
+  if sol_message!="MENANG! +100 KOIN +2 DIAMOND":
+   coins_wallet+=100
+   diamonds_wallet+=2
+   card_wins+=1
+   _save_game()
+  sol_message="MENANG! +100 KOIN +2 DIAMOND"
+ queue_redraw()
+
+func _draw_solitaire():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,22)
+ _txt("‹ KARTU",28,48,14,Color.WHITE)
+ _txt("KLONDIKE SOLITAIRE",340,65,25,Color("#ffe28a"))
+ _txt("KOIN %d  ♦ %d"%[coins_wallet,diamonds_wallet],710,65,15,Color("#a9f0e0"))
+ _draw_sol_card_back(Vector2(78,175),sol_stock.size()>0)
+ if sol_stock.is_empty(): _txt("ULANG",48,230,11,Color.WHITE)
+ if sol_waste.size()>0: _draw_playing_card(sol_waste.back(),Vector2(180,175))
+ else: _draw_sol_empty(Vector2(180,175))
+ for i in range(4):
+  var x=625+i*82
+  if sol_foundations[i].is_empty(): _draw_sol_empty(Vector2(x,175))
+  else: _draw_playing_card(sol_foundations[i].back(),Vector2(x,175))
+ for col in range(7):
+  var x=48+col*128
+  if sol_tableau[col].is_empty(): _draw_sol_empty(Vector2(x+25,300))
+  for j in range(sol_tableau[col].size()):
+   var c=sol_tableau[col][j]
+   var y=285+j*27
+   if c.face: _draw_playing_card_small(c,Vector2(x+25,y),sol_selected_col==col and j>=sol_selected_index)
+   else: _draw_sol_card_back(Vector2(x+25,y),true,true)
+ _txt(sol_message,250,515,14,Color("#ffe28a"))
+
+func _draw_sol_empty(center:Vector2):
+ draw_rect(Rect2(center.x-26,center.y-38,52,76),Color("#d5e8d8",0.15),false,2,true)
+
+func _draw_sol_card_back(center:Vector2,filled:bool,small:bool=false):
+ var w=52 if small else 78
+ var h=76 if small else 114
+ draw_rect(Rect2(center.x-w/2,center.y-h/2,w,h),Color("#f4f0e5") if not filled else Color("#214d70"),true,6)
+ if filled: draw_rect(Rect2(center.x-w/2+5,center.y-h/2+5,w-10,h-10),Color("#326b8d"),false,2,true)
+
+func _draw_playing_card_small(card:Dictionary,center:Vector2,selected:bool=false):
+ var r=Rect2(center.x-26,center.y-38,52,76)
+ draw_rect(r,Color("#ffe28a") if selected else Color("#f6f1e4"),true,5)
+ var col=Color("#d94b55") if card.suit in ["H","D"] else Color("#17283a")
+ var rank=int(card.rank)
+ var label="A" if rank==1 else ("J" if rank==11 else ("Q" if rank==12 else ("K" if rank==13 else str(rank))))
+ _txt(label,center.x-20,center.y-10,16,col)
+ _txt(card.suit,center.x-18,center.y+15,13,col)
 
 func _draw_playing_card(card:Dictionary,center:Vector2,hidden:bool=false):
  var rect=Rect2(center.x-39,center.y-57,78,114)
@@ -2878,6 +3029,8 @@ func _input(e):
      if p.y>=410 and p.y<=490 and p.x>=250 and p.x<=470: _high_card_start()
      elif p.y>=410 and p.y<=490 and p.x>=490 and p.x<=710: mode="cards"
     elif p.y>=410 and p.y<=490 and p.x>=350 and p.x<=610: _high_card_reveal()
+   elif mode=="solitaire":
+    _sol_click(p)
    elif mode=="shop":
     _shop_click(p)
    elif mode=="tetris_setup":
