@@ -49,6 +49,7 @@ var commando_bullets=[]
 var commando_enemy_bullets=[]
 var commando_grenade_list=[]
 var commando_explosions=[]
+var commando_pickups=[]
 var commando_message="MISI 01 • TEMBUS GARIS PERTAHANAN"
 var commando_fire_touch=-1
 var commando_grenade_touch=-1
@@ -3970,6 +3971,7 @@ func _commando_start():
  commando_enemy_bullets=[]
  commando_grenade_list=[]
  commando_explosions=[]
+ commando_pickups=[]
  commando_message="MISI 01 • TEMBUS GARIS PERTAHANAN"
 
 func _commando_fire():
@@ -4032,10 +4034,12 @@ func _commando_update(dt):
     commando_enemies[k].hp-=1
     hit=true
     if commando_enemies[k].hp<=0:
+     var defeated_pos=commando_enemies[k].pos
      commando_enemies.remove_at(k)
      score+=100
      coins_wallet+=5
      points_wallet+=10
+     if randf()<0.42: commando_pickups.append({"pos":defeated_pos+Vector2(0,-18),"kind":"ammo" if randf()<0.72 else "health","life":12.0})
     break
   if hit or bullet.life<=0.0: commando_bullets.remove_at(i)
  for i in range(commando_enemy_bullets.size()-1,-1,-1):
@@ -4058,7 +4062,21 @@ func _commando_update(dt):
      score+=100
      coins_wallet+=5
    commando_explosions.append({"pos":grenade.pos,"life":0.35})
+   commando_pickups.append({"pos":grenade.pos+Vector2(0,-12),"kind":"ammo","life":10.0})
    commando_grenade_list.remove_at(i)
+ for i in range(commando_pickups.size()-1,-1,-1):
+  var pickup=commando_pickups[i]
+  pickup.life-=dt
+  if Vector2(commando_world_x,commando_player_y-35).distance_to(pickup.pos)<42.0:
+   if pickup.kind=="ammo":
+    commando_ammo=mini(180,commando_ammo+35)
+    commando_message="AMUNISI +35"
+   else:
+    commando_health=minf(100.0,commando_health+25.0)
+    commando_message="MEDKIT +25 HP"
+   commando_pickups.remove_at(i)
+   _save_game()
+  elif pickup.life<=0.0: commando_pickups.remove_at(i)
  for i in range(commando_explosions.size()-1,-1,-1):
   commando_explosions[i].life-=dt
   if commando_explosions[i].life<=0.0: commando_explosions.remove_at(i)
@@ -4123,6 +4141,12 @@ func _draw_commando():
   draw_circle(Vector2(bullet.pos.x-commando_camera,bullet.pos.y),5,Color("#ff765e"))
  for grenade in commando_grenade_list:
   draw_circle(Vector2(grenade.pos.x-commando_camera,grenade.pos.y),8,Color("#d7d5a0"))
+ for pickup in commando_pickups:
+  var item_pos=Vector2(pickup.pos.x-commando_camera,pickup.pos.y)
+  if item_pos.x>-30 and item_pos.x<W+30:
+   var item_color=Color("#f2c94c") if pickup.kind=="ammo" else Color("#42d68b")
+   draw_rect(Rect2(item_pos.x-13,item_pos.y-13,26,26),item_color,true,6)
+   _txt("A" if pickup.kind=="ammo" else "+",item_pos.x-6,item_pos.y+6,16,Color("#182a32"))
  for explosion in commando_explosions:
   draw_circle(Vector2(explosion.pos.x-commando_camera,explosion.pos.y),42.0*(1.0-explosion.life/0.35),Color(1.0,0.55,0.16,0.45))
  var px=commando_world_x-commando_camera
