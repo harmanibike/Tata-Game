@@ -65,6 +65,7 @@ var city_mission=0
 var city_mission_done=false
 var city_police=[]
 var city_traffic=[]
+var city_pedestrians=[]
 var city_bullets=[]
 var city_fire_cooldown=0.0
 var city_message="CARI KENDARAAN DAN MULAI MISI"
@@ -4042,6 +4043,9 @@ func _city_start():
  city_mission_done=false
  city_police.clear()
  city_traffic.clear()
+ city_pedestrians.clear()
+ for n in range(12):
+  city_pedestrians.append({"pos":Vector2(90.0+float(n)*145.0,105.0+float(n%3)*185.0),"dir":1.0 if n%2==0 else -1.0,"speed":float(18+n%4*7),"phase":float(n)*0.7})
  for n in range(8):
   city_traffic.append({"pos":Vector2(180.0+float(n)*205.0,[36.0,226.0,416.0][n%3]),"dir":1.0 if n%2==0 else -1.0,"speed":float(75+n%4*18),"color":[Color("#d6a64b"),Color("#4b9ca4"),Color("#8995b0"),Color("#d16d59")][n%4]})
  city_wanted=0
@@ -4125,6 +4129,11 @@ func _city_update(dt):
    city_car_speed=move_toward(city_car_speed,0.0,260.0*dt)
    city_health=maxf(0.0,city_health-5.0*dt)
    city_message="TABRAKAN! KENDARAAN MELAMBAT"
+ for pedestrian in city_pedestrians:
+  pedestrian.pos.x+=pedestrian.dir*pedestrian.speed*dt
+  pedestrian.phase+=dt*5.0
+  if pedestrian.pos.x>1770.0: pedestrian.pos.x=-20.0
+  elif pedestrian.pos.x< -30.0: pedestrian.pos.x=1760.0
  for i in range(city_bullets.size()-1,-1,-1):
   var bullet=city_bullets[i]
   bullet.pos+=bullet.vel*dt
@@ -4283,6 +4292,10 @@ func _draw_city():
   _txt("GARASI" if city_mission==2 else "TUJUAN",marker.x-29,marker.y+48,12,Color.WHITE)
  else:
   _txt("KOTA BEBAS",marker.x-35,marker.y+5,12,Color("#8fffc0"))
+ # Citizens walking along sidewalks and park edges.
+ for pedestrian in city_pedestrians:
+  var citizen_pos=pedestrian.pos-city_camera+Vector2(0,sin(pedestrian.phase)*2.0)
+  _city_draw_person(citizen_pos,Color("#4f8b79") if int(pedestrian.phase)%2==0 else Color("#bd8658"),false,pedestrian.dir)
  # Traffic vehicles.
  for traffic in city_traffic:
   _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
@@ -4970,7 +4983,8 @@ func _draw_smackdown():
  for i in range(1,6):
   var xx=158.0+float(i)*107.0
   draw_line(Vector2(xx,198),Vector2(122.0+(xx-158.0)*1.11,370),Color(0.88,0.92,1.0,0.12),1.0)
- draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0),false,Color("#dfe8f7"),3.0)
+ draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0))
+ draw_polyline(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370),Vector2(158,197)]),Color("#dfe8f7"),3.0,true)
  for corner in [Vector2(118,160),Vector2(842,160),Vector2(65,420),Vector2(895,420)]:
   draw_rect(Rect2(corner.x-8,corner.y-18,16,64),Color("#c9d3e5"),true,4)
   draw_rect(Rect2(corner.x-12,corner.y-21,24,12),Color("#e94d69"),true,4)
