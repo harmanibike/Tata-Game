@@ -4206,13 +4206,18 @@ func _city_update(dt):
    city_car+=city_car_heading*city_car_speed*2.15*dt
   else:
    city_car_speed=move_toward(city_car_speed,0.0,115.0*dt)
-  city_car=Vector2(clampf(city_car.x,60,1750),clampf(city_car.y,70,470))
+  city_car=Vector2(clampf(city_car.x,60,1610),clampf(city_car.y,70,470))
   city_player=city_car
  else:
   city_car_speed=move_toward(city_car_speed,0.0,180.0*dt)
   if axis.length()>0.12 and absf(axis.x)>0.2: city_player_facing=signf(axis.x)
-  city_player+=axis.normalized()*190.0*dt
-  city_player=Vector2(clampf(city_player.x,60,1750),clampf(city_player.y,70,470))
+  var walking_speed=190.0
+  if city_player.x>=1623.0:
+   walking_speed=105.0
+   if city_player.x<1640.0 and axis.length()>0.12: city_message="MENDEKATI TEPI SUNGAI"
+   elif city_player.x>=1640.0 and axis.length()>0.12: city_message="KAMU SEDANG MENYUSURI AIR SUNGAI"
+  city_player+=axis.normalized()*walking_speed*dt
+  city_player=Vector2(clampf(city_player.x,60,1740),clampf(city_player.y,70,470))
  city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
  for traffic in city_traffic:
   traffic.pos.x+=traffic.dir*traffic.speed*dt
@@ -4407,6 +4412,39 @@ func _draw_city():
     draw_line(Vector2(x+70,y+51),Vector2(x+86,y+51),Color("#aab7b4"),1.0)
     if by==0 and bx>=0 and bx<7:
      _city_draw_business(x,y,shop_names[bx],shop_colors[bx],bx)
+ # Coastal district: pale sand, blue river, foam, beach umbrellas and a wooden pier.
+ var coast_x=1505.0-city_camera.x
+ draw_rect(Rect2(coast_x,0,275,H),Color("#d8c18b"))
+ draw_rect(Rect2(coast_x+118,0,157,H),Color("#247e9e"))
+ draw_rect(Rect2(coast_x+124,0,151,H),Color("#3198b5"))
+ draw_rect(Rect2(coast_x+112,0,12,H),Color("#8bd1cf",0.75))
+ for wave in range(18):
+  var wy=float(wave)*31.0-fmod(city_time*22.0,31.0)
+  draw_line(Vector2(coast_x+137+float(wave%3)*19.0,wy),Vector2(coast_x+157+float(wave%3)*19.0,wy-5),Color("#b7edf0",0.65),2.0)
+  draw_line(Vector2(coast_x+178+float(wave%2)*17.0,wy+13),Vector2(coast_x+194+float(wave%2)*17.0,wy+9),Color("#a6e1e8",0.5),1.5)
+ for grain in range(34):
+  var gx=coast_x+12.0+float((grain*37)%96)
+  var gy=float((grain*67)%520)
+  draw_circle(Vector2(gx,gy),1.8,Color("#b89b68",0.55))
+ for umbrella in range(4):
+  var ux=coast_x+30.0+float(umbrella%2)*58.0
+  var uy=65.0+float(umbrella)*112.0
+  draw_line(Vector2(ux,uy),Vector2(ux,uy+18),Color("#755b43"),2.0)
+  draw_circle(Vector2(ux,uy),12,Color("#e5f0dc"))
+  draw_arc(Vector2(ux,uy),12,PI,TAU,16,Color("#df765c"),5.0)
+  draw_arc(Vector2(ux,uy),12,0,PI,16,Color("#4f9fa5"),5.0)
+ for palm in range(5):
+  var px=coast_x+18.0+float(palm%2)*78.0
+  var py=38.0+float(palm)*105.0
+  draw_line(Vector2(px,py+18),Vector2(px+3,py-13),Color("#79563b"),7.0)
+  for frond in range(5):
+   var a=float(frond)*TAU/5.0
+   draw_line(Vector2(px+3,py-13),Vector2(px+3+cos(a)*22.0,py-13+sin(a)*13.0),Color("#367d4d"),4.0)
+ draw_rect(Rect2(coast_x+94,245,74,18),Color("#76563c"),true,3)
+ for plank in range(6):
+  draw_line(Vector2(coast_x+98+float(plank)*12,246),Vector2(coast_x+98+float(plank)*12,261),Color("#c49a67"),1.5)
+ _txt("PANTAI TATA",coast_x+18,25,13,Color("#fff5d8"))
+ _txt("SUNGAI",coast_x+166,25,13,Color("#e0f8ff"))
  # Street trees and small planted islands.
  for n in range(10):
   var tx=float(n)*116.0-city_camera.x*0.72
