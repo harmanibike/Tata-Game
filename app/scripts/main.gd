@@ -120,6 +120,13 @@ var high_card_player={}
 var high_card_dealer={}
 var high_card_revealed=false
 var high_card_result=""
+var poker_player=[]
+var poker_cpu=[]
+var poker_discards=[]
+var poker_stage=0
+var poker_result=""
+var poker_player_score=0
+var poker_cpu_score=0
 var sol_tableau=[]
 var sol_stock=[]
 var sol_waste=[]
@@ -822,7 +829,7 @@ func _draw():
  elif mode=="cards": _draw_cards_menu()
  elif mode=="blackjack": _draw_blackjack()
  elif mode=="high_card": _draw_high_card()
- elif mode=="solitaire": _draw_solitaire()
+ elif mode=="solitaire": _draw_solitaire()\n elif mode=="poker": _draw_poker()
  elif mode=="shop": _draw_shop()
  elif mode=="win":
   _txt("TATA RETRO - TAMAT!",300,205,38,Color("#ffe66d"))
@@ -940,7 +947,7 @@ func _handle_back_request():
   mode="game_select"
  elif mode=="cards":
   mode="game_select"
- elif mode in ["blackjack","high_card","solitaire"]:
+ elif mode in ["blackjack","high_card","solitaire","poker"]:
   mode="cards"
  elif mode=="shop":
   mode=shop_return_mode
@@ -1111,7 +1118,7 @@ func _draw_cards_menu():
   var row=int(i/4)
   var x=55+col*220
   var y=125+row*165
-  var active=i==0 or i==2 or i==6
+  var active=i==0 or i==1 or i==2 or i==6
   draw_rect(Rect2(x+3,y+5,198,140),Color("#050b16"),true,12)
   draw_rect(Rect2(x,y,198,140),Color("#28516a") if active else Color("#24374e"),true,12)
   draw_rect(Rect2(x+9,y+9,180,86),Color("#0e2d3c"),true,8)
@@ -1124,7 +1131,7 @@ func _draw_cards_menu():
   _txt(desc[i],x+12,y+133,9,Color("#d5e4f4"))
  draw_rect(Rect2(55,455,180,42),Color("#416887"),true,8)
  _txt("KEMBALI",102,483,16,Color.WHITE)
- _txt("BLACKJACK • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
+ _txt("BLACKJACK • POKER • SOLITAIRE • HIGH CARD AKTIF",280,482,14,Color("#a9c7df"))
  if card_message!="Pilih Blackjack untuk mulai.": _txt(card_message,300,510,12,Color("#ffe28a"))
 
 func _cards_click(p:Vector2):
@@ -1278,7 +1285,148 @@ func _draw_high_card():
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
   draw_rect(Rect2(265,430,190,52),Color("#287b63"),true,9)
   _txt("MAIN LAGI",310,463,18,Color.WHITE)
-  draw_rect(Rect2(505,430,190,52),Color("#416887"),true,9)
+  draw_recfunc _poker_start():
+ card_deck.clear()
+ poker_player=[]
+ poker_cpu=[]
+ poker_discards=[]
+ poker_stage=0
+ poker_result="Pilih kartu yang ingin dibuang, lalu tekan TUKAR."
+ card_reward_message=""
+ for i in range(5):
+  poker_player.append(_card_draw_one())
+  poker_cpu.append(_card_draw_one())
+ mode="poker"
+
+func _poker_rank_label(rank:int)->String:
+ return "A" if rank==1 else ("J" if rank==11 else ("Q" if rank==12 else ("K" if rank==13 else str(rank))))
+
+func _poker_score(hand:Array)->int:
+ var counts={}
+ var ranks=[]
+ var flush=true
+ var suit=str(hand[0].suit)
+ for c in hand:
+  var r=int(c.rank)
+  if r==1: r=14
+  ranks.append(r)
+  counts[r]=int(counts.get(r,0))+1
+  if str(c.suit)!=suit: flush=false
+ ranks.sort()
+ var straight=true
+ for i in range(1,5):
+  if ranks[i]!=ranks[i-1]+1: straight=false
+ if ranks==[2,3,4,5,14]:
+  straight=true
+  ranks=[1,2,3,4,5]
+ var groups=[]
+ for key in counts.keys():
+  groups.append({"count":int(counts[key]),"rank":int(key)})
+ groups.sort_custom(func(a,b):
+  if a.count==b.count: return a.rank>b.rank
+  return a.count>b.count
+ )
+ var category=0
+ var tie=[]
+ if straight and flush: category=8; tie=[ranks[4]]
+ elif groups[0].count==4: category=7; tie=[groups[0].rank,groups[1].rank]
+ elif groups[0].count==3 and groups[1].count==2: category=6; tie=[groups[0].rank,groups[1].rank]
+ elif flush: category=5; tie=ranks.duplicate(); tie.reverse()
+ elif straight: category=4; tie=[ranks[4]]
+ elif groups[0].count==3:
+  category=3; tie=[groups[0].rank]
+  for g in groups.slice(1): tie.append(g.rank)
+  tie.sort()
+  tie.reverse()
+ elif groups[0].count==2 and groups[1].count==2:
+  category=2; tie=[maxi(groups[0].rank,groups[1].rank),mini(groups[0].rank,groups[1].rank),groups[2].rank]
+ elif groups[0].count==2:
+  category=1; tie=[groups[0].rank]
+  for g in groups.slice(1): tie.append(g.rank)
+  tie.sort()
+  tie.reverse()
+ else:
+  category=0; tie=ranks.duplicate(); tie.reverse()
+ var score=category
+ for r in tie:
+  score=score*15+int(r)
+ return score
+
+func _poker_hand_name(score:int)->String:
+ var names=["Kartu Tinggi","One Pair","Two Pair","Three of a Kind","Straight","Flush","Full House","Four of a Kind","Straight Flush"]
+ var value=score
+ for i in range(5):
+  value=int(value/15)
+ return names[clampi(value,0,8)]
+
+func _poker_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="cards"
+ elif poker_stage==0:
+  if p.y>=245 and p.y<=390:
+   var idx=clampi(int((p.x-220)/112),0,4)
+   if p.x>=190 and p.x<=790:
+    if idx in poker_discards: poker_discards.erase(idx)
+    else: poker_discards.append(idx)
+  elif p.y>=410 and p.y<=490 and p.x>=340 and p.x<=620:
+   for idx in poker_discards:
+    poker_player[idx]=_card_draw_one()
+   var cpu_count=randi_range(0,2)
+   var cpu_indices=[0,1,2,3,4]
+   cpu_indices.shuffle()
+   for n in range(cpu_count):
+    poker_cpu[cpu_indices[n]]=_card_draw_one()
+   poker_player_score=_poker_score(poker_player)
+   poker_cpu_score=_poker_score(poker_cpu)
+   poker_stage=1
+   var player_name=_poker_hand_name(poker_player_score)
+   var cpu_name=_poker_hand_name(poker_cpu_score)
+   if poker_player_score>poker_cpu_score:
+    poker_result="MENANG! %s mengalahkan %s."%[player_name,cpu_name]
+    coins_wallet+=35
+    diamonds_wallet+=1
+    card_reward_message="+35 koin • +1 diamond"
+   elif poker_player_score==poker_cpu_score:
+    poker_result="SERI! Kedua pemain: %s."%player_name
+    coins_wallet+=10
+    card_reward_message="+10 koin"
+   else:
+    poker_result="KALAH. %s lebih kuat dari %s."%[cpu_name,player_name]
+    card_reward_message="Coba strategi buang kartu lain."
+   _save_game()
+ elif poker_stage==1 and p.y>=410 and p.y<=490:
+  if p.x>=250 and p.x<=475: _poker_start()
+  elif p.x>=490 and p.x<=715: mode="cards"
+ queue_redraw()
+
+func _draw_poker():
+ draw_rect(Rect2(0,0,W,H),Color("#073d35"))
+ draw_rect(Rect2(18,18,924,504),Color("#0b5945"),true,24)
+ draw_rect(Rect2(32,32,896,476),Color("#0b493d"),false,4,true)
+ _txt("‹ MENU KARTU",28,48,14,Color.WHITE)
+ _txt("POKER • FIVE CARD DRAW",310,65,25,Color("#ffe28a"))
+ _txt("KOIN %d   ♦ %d"%[coins_wallet,diamonds_wallet],700,65,15,Color("#a9f0e0"))
+ _txt("CPU",445,135,18,Color("#e7f4e9"))
+ for i in range(5):
+  _draw_playing_card(poker_cpu[i],Vector2(285+i*105,205),poker_stage==0)
+ _txt("KARTU ANDA",400,300,17,Color("#e7f4e9"))
+ for i in range(5):
+  _draw_playing_card(poker_player[i],Vector2(285+i*105,365),false)
+  if poker_stage==0 and i in poker_discards:
+   draw_rect(Rect2(259+i*105,305,52,8),Color("#ffe28a"),true,4)
+ if poker_stage==0:
+  _txt("Sentuh kartu untuk memilih buangan. Maksimal 5 kartu.",245,430,14,Color("#ffe28a"))
+  draw_rect(Rect2(350,450,240,48),Color("#287b63"),true,9)
+  _txt("TUKAR KARTU",405,480,18,Color.WHITE)
+ else:
+  _txt(poker_result,180,430,16,Color("#ffe28a"))
+  _txt(card_reward_message,390,450,14,Color("#8df0b6"))
+  draw_rect(Rect2(265,460,190,42),Color("#287b63"),true,8)
+  _txt("MAIN LAGI",310,487,16,Color.WHITE)
+  draw_rect(Rect2(505,460,190,42),Color("#416887"),true,8)
+  _txt("MENU KARTU",535,487,16,Color.WHITE)
+
+t(Rect2(505,430,190,52),Color("#416887"),true,9)
   _txt("MENU KARTU",535,463,17,Color.WHITE)
  else:
   draw_rect(Rect2(365,430,230,55),Color("#287b63"),true,9)
