@@ -158,6 +158,11 @@ var smack_pin_meter=0.0
 var smack_pin_active=false
 var smack_reward_paid=false
 var smack_winner=false
+var smack_tournament=false
+var smack_tournament_match=0
+var smack_enemy_power=1.0
+var smack_opponent_name="THE ROOKIE"
+var smack_champion_title=false
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -408,6 +413,7 @@ func _load_save():
   adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
   best_scores=cfg.get_value("progress","best_scores",best_scores)
   resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
+  smack_champion_title=bool(cfg.get_value("progress","smack_champion_title",false))
   pet_hatched=bool(cfg.get_value("pet","hatched",pet_hatched))
   pet_name=str(cfg.get_value("pet","name",pet_name))
   pet_hunger=float(cfg.get_value("pet","hunger",pet_hunger))
@@ -458,6 +464,7 @@ func _save_game():
  cfg.set_value("wallet","equipped",equipped_cosmetics)
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
+ cfg.set_value("progress","smack_champion_title",smack_champion_title)
  cfg.set_value("pet","hatched",pet_hatched)
  cfg.set_value("pet","name",pet_name)
  cfg.set_value("pet","hunger",pet_hunger)
@@ -1015,7 +1022,10 @@ func _start_selected_game():
   6: _start("pet")
   7: mode="cards"
   8: _start("wild")
-  9: _start("smackdown")
+  9:
+   smack_tournament=false
+   smack_tournament_match=0
+   _start("smackdown")
 
 func _draw_game_select():
  var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING"]
@@ -2754,8 +2764,13 @@ func _input(e):
    elif mode=="shop":
     _shop_click(p)
    elif mode=="smack_finish":
-     if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470: _start("smackdown")
-     elif p.y>=320 and p.y<=390 and p.x>=490 and p.x<=700: mode="menu"
+     if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470:
+      if smack_tournament and smack_winner and smack_tournament_match<3: _advance_smack_tournament()
+      else: _start_smack_tournament()
+     elif p.y>=320 and p.y<=390 and p.x>=490 and p.x<=700:
+      smack_tournament=false
+      smack_tournament_match=0
+      mode="menu"
    elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
@@ -2850,6 +2865,23 @@ func _input(e):
      menu_swipe_active=true
    elif mode=="shop":
     _shop_click(p)
+   elif mode=="smack_finish":
+    if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470:
+     if smack_tournament and smack_winner and smack_tournament_match<3: _advance_smack_tournament()
+     else: _start_smack_tournament()
+    elif p.y>=320 and p.y<=390 and p.x>=490 and p.x<=700:
+     smack_tournament=false
+     smack_tournament_match=0
+     mode="menu"
+   elif mode=="smackdown":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true
+    elif p.x<280 and p.y>330:
+     joystick_touch=-2
+     _move_analog(p)
+    elif p.x>805 and p.y>350: _smack_action("finisher")
+    elif p.x>655 and p.y>350: _smack_action("pin")
+    elif p.x>500 and p.y>350: _smack_action("grapple")
+    elif p.x>350 and p.y>350: _smack_action("strike")
    elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
@@ -3044,6 +3076,14 @@ func _start(which):
   smack_pin_active=false
   smack_reward_paid=false
   smack_winner=false
+  if smack_tournament:
+   var opponents=["THE ROOKIE","IRON GIANT","THE CHAMPION"]
+   smack_opponent_name=opponents[clampi(smack_tournament_match-1,0,2)]
+   smack_enemy_power=1.0+float(maxi(0,smack_tournament_match-1))*0.22
+   smack_enemy_hp=100.0+float(maxi(0,smack_tournament_match-1))*22.0
+  else:
+   smack_opponent_name="RIVAL"
+   smack_enemy_power=1.0
  if which=="moto":
   race_x=480.0
   race_speed=145.0
@@ -3104,6 +3144,8 @@ func _smack_update(dt):
  if smack_enemy_hp<=0.0 or smack_player_hp<=0.0 or smack_pin_meter>=100.0:
   smack_winner=smack_enemy_hp<=0.0 or smack_pin_meter>=100.0
   smack_message="KEMENANGAN! PINFALL!" if smack_winner else "KAMU KALAH!"
+  if smack_winner and smack_tournament and smack_tournament_match>=3:
+   smack_champion_title=true
   if smack_winner and not smack_reward_paid:
    coins_wallet+=100
    diamonds_wallet+=3
@@ -3114,6 +3156,8 @@ func _smack_update(dt):
  elif smack_timer<=0.0:
   smack_winner=smack_player_hp>smack_enemy_hp
   smack_message="MENANG ANGKA!" if smack_winner else "KALAH ANGKA!"
+  if smack_winner and smack_tournament and smack_tournament_match>=3:
+   smack_champion_title=true
   if smack_winner and not smack_reward_paid:
    coins_wallet+=100
    diamonds_wallet+=3
@@ -3122,11 +3166,20 @@ func _smack_update(dt):
    _save_game()
   mode="smack_finish"
 
+func _start_smack_tournament():
+ smack_tournament=true
+ smack_tournament_match=1
+ _start("smackdown")
+
+func _advance_smack_tournament():
+ smack_tournament_match+=1
+ _start("smackdown")
+
 func _smack_action(action:String):
  if mode!="smackdown": return
  var close=absf(smack_player.x-smack_enemy.x)<145.0
  if action=="enemy":
-  smack_player_hp=maxf(0.0,smack_player_hp-7.0)
+  smack_player_hp=maxf(0.0,smack_player_hp-7.0*smack_enemy_power)
   smack_anim="hit"
   smack_anim_timer=0.35
   smack_message="LAWAN MENYERANG!"
@@ -3191,7 +3244,11 @@ func _draw_smackdown():
  draw_rect(Rect2(565,125,350,18),Color("#293247"),true,6)
  draw_rect(Rect2(565,125,350*smack_enemy_hp/100.0,18),Color("#ef5368"),true,6)
  _txt("PLAYER",45,117,12,Color.WHITE)
- _txt("RIVAL",850,117,12,Color.WHITE)
+ _txt(smack_opponent_name,850,117,12,Color.WHITE)
+ if smack_tournament:
+  _txt("TURNAMEN %d/3"%smack_tournament_match,405,105,14,Color("#8be9ff"))
+ elif smack_champion_title:
+  _txt("PEMEGANG SABUK JUARA",380,105,14,Color("#ffe28a"))
  for fighter in range(2):
   var pos=smack_player if fighter==0 else smack_enemy
   var shirt=Color("#168bd0") if fighter==0 else Color("#d83d58")
@@ -3224,8 +3281,10 @@ func _draw_smack_finish():
  draw_rect(Rect2(230,170,500,220),Color("#101a2d"),true,18)
  _txt("PERTANDINGAN SELESAI",325,225,27,Color("#ffe28a"))
  _txt(smack_message,340,270,18,Color.WHITE)
- _txt("Hadiah: 100 koin + 3 diamond" if smack_winner else "Coba lagi dan rebut kemenangan",300,310,17,Color("#8be9ff"))
+ var reward_text="SABUK JUARA DIRAIH!" if smack_tournament and smack_winner and smack_tournament_match>=3 else ("Hadiah: 100 koin + 3 diamond" if smack_winner else "Coba lagi dan rebut kemenangan")
+ _txt(reward_text,300,310,17,Color("#8be9ff"))
  draw_rect(Rect2(285,330,170,48),Color("#287b63"),true,8)
- _txt("MAIN LAGI",325,360,17,Color.WHITE)
+ var next_label="LANJUT" if smack_tournament and smack_winner and smack_tournament_match<3 else ("ULANG TURNAMEN" if smack_tournament else "MULAI TURNAMEN")
+ _txt(next_label,300,360,15,Color.WHITE)
  draw_rect(Rect2(505,330,170,48),Color("#416887"),true,8)
  _txt("KE LOBBY",550,360,17,Color.WHITE)
