@@ -4582,7 +4582,6 @@ func _draw_city():
  draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
  _txt("PAUSE",39,127,14,Color.WHITE)
  if city_shop_open:
-  var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
   draw_rect(Rect2(210,105,540,340),Color(0.025,0.045,0.075,0.97),true,18)
   draw_rect(Rect2(210,105,540,6),Color("#e6bd58"),true,3)
   _txt(shop_names[city_shop_index],245,151,22,Color("#ffe28a"))
