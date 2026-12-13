@@ -64,6 +64,7 @@ var city_money=250
 var city_mission=0
 var city_mission_done=false
 var city_police=[]
+var city_traffic=[]
 var city_bullets=[]
 var city_fire_cooldown=0.0
 var city_message="CARI KENDARAAN DAN MULAI MISI"
@@ -4030,6 +4031,11 @@ func _city_start():
  city_mission=0
  city_mission_done=false
  city_police.clear()
+ city_traffic.clear()
+ for n in range(8):
+  city_traffic.append({"pos":Vector2(180.0+float(n)*205.0,[100.0,285.0,450.0][n%3]),"dir":1.0 if n%2==0 else -1.0,"speed":float(75+n%4*18),"color":[Color("#d6a64b"),Color("#4b9ca4"),Color("#8995b0"),Color("#d16d59")][n%4]})
+ city_wanted=0
+ city_target=Vector2(760,115)
  city_bullets.clear()
  city_fire_cooldown=0.0
  city_message="MISI 1: AMBIL MOBIL DI JALAN"
@@ -4055,12 +4061,13 @@ func _city_action():
    score+=500
   elif city_mission==2:
    city_mission=3
-   city_message="MISI SELESAI! HADIAH +200 KOIN"
+   city_message="MISI SELESAI! GARASI BERHASIL DICAPAI"
    coins_wallet+=200
    points_wallet+=100
    score+=1000
+   _save_game()
   else:
-   city_message="SELESAIKAN KEJARAN POLISI DULU"
+   city_message="SEMUA MISI SELESAI! KOTA BEBAS DIJELAJAHI"
  elif city_in_car:
   city_in_car=false
   city_message="KAMU TURUN DARI MOBIL"
@@ -4093,6 +4100,13 @@ func _city_update(dt):
   city_player+=axis.normalized()*190.0*dt
   city_player=Vector2(clampf(city_player.x,60,1750),clampf(city_player.y,70,470))
  city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
+ for traffic in city_traffic:
+  traffic.pos.x+=traffic.dir*traffic.speed*dt
+  if traffic.pos.x>1780.0: traffic.pos.x=-40.0
+  elif traffic.pos.x< -50.0: traffic.pos.x=1770.0
+  if city_in_car and city_car.distance_to(traffic.pos)<38.0:
+   city_car-=city_car_heading*75.0*dt
+   city_health=maxf(0.0,city_health-2.0*dt)
  for i in range(city_bullets.size()-1,-1,-1):
   var bullet=city_bullets[i]
   bullet.pos+=bullet.vel*dt
@@ -4155,10 +4169,21 @@ func _draw_city():
       draw_rect(Rect2(x+20+wx*24,y+24+wy*30,12,16),Color("#c4d9d6"))
  # mission marker
  var marker=city_target-city_camera
- draw_circle(marker,24,Color("#f1c94c",0.28))
- draw_arc(marker,24,0,TAU,32,Color("#ffe27a"),3)
- _txt("TUJUAN",marker.x-25,marker.y+5,12,Color.WHITE)
- # car
+ var marker_color=Color("#53df91") if city_mission==2 else Color("#f1c94c")
+ if city_mission<3:
+  draw_circle(marker,24,Color(marker_color,0.28))
+  draw_arc(marker,24,0,TAU,32,marker_color,3)
+  _txt("GARASI" if city_mission==2 else "TUJUAN",marker.x-25,marker.y+5,12,Color.WHITE)
+ else:
+  _txt("KOTA BEBAS",marker.x-35,marker.y+5,12,Color("#8fffc0"))
+ # lalu lintas kota
+ for traffic in city_traffic:
+  var tp=traffic.pos-city_camera
+  draw_rect(Rect2(tp.x-25,tp.y-13,50,26),traffic.color,true,7)
+  draw_rect(Rect2(tp.x-11,tp.y-10,22,9),Color("#a9d5dc"),true,3)
+  draw_circle(tp+Vector2(-15,13),5,Color("#15191e"))
+  draw_circle(tp+Vector2(15,13),5,Color("#15191e"))
+ # mobil pemain
  var cp=city_car-city_camera
  draw_rect(Rect2(cp.x-31,cp.y-17,62,34),Color("#c84e42"),true,9)
  draw_rect(Rect2(cp.x-17,cp.y-14,34,14),Color("#9ed0d9"),true,4)
@@ -4178,7 +4203,7 @@ func _draw_city():
  draw_rect(Rect2(15,12,930,72),Color("#0b1724",0.88),true,10)
  _txt("TATA CITY  |  OPEN WORLD",32,42,20,Color("#ffe28a"))
  _txt("HP %d   KOIN %d   SCORE %d"%[int(city_health),coins_wallet,score],32,68,13,Color.WHITE)
- _txt("MISI %d   WANTED %s"%[city_mission+1,"★".repeat(city_wanted)],360,43,14,Color("#ffcf68"))\n _txt(city_message,360,68,13,Color("#9ce8ff"))
+ _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],360,43,14,Color("#ffcf68"))\n _txt(city_message,360,68,13,Color("#9ce8ff"))
  draw_rect(Rect2(20,455,240,62),Color("#152b3d",0.9),true,12)
  _txt("ANALOG 360",70,492,15,Color.WHITE)
  draw_rect(Rect2(520,455,175,62),Color("#315c85",0.95),true,10)
