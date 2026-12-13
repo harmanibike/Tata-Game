@@ -1163,7 +1163,7 @@ func _cards_click(p:Vector2):
   _poker_start()
  elif p.x>=715 and p.x<=913 and p.y>=120 and p.y<=280:
   _baccarat_start()
- elif p.x>=495 and p.x<=693 and p.y>=290 and p.y<=430:
+ elif p.x>=275 and p.x<=473 and p.y>=290 and p.y<=430:
   _crazy_start()
  elif p.x>=495 and p.x<=693 and p.y>=120 and p.y<=280:
   _solitaire_start()
@@ -1398,7 +1398,8 @@ func _crazy_click(p:Vector2):
     crazy_message="Anda mengambil satu kartu."
     _crazy_cpu_turn()
   elif p.y>=380 and p.y<=500 and p.x>=180 and p.x<=850:
-   var idx=clampi(int((p.x-180)/96),0,crazy_hand.size()-1)
+   var spacing=minf(96.0,650.0/maxf(1.0,crazy_hand.size()-1))
+   var idx=clampi(roundi((p.x-190.0)/spacing),0,crazy_hand.size()-1)
    _crazy_play(idx)
  queue_redraw()
 
