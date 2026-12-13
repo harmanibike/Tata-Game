@@ -143,6 +143,14 @@ var wild_cave_attack_timer=0.0
 var wild_particles=[]
 var wild_action_cooldown=0.0
 var wild_crop_count=0
+var smack_player=Vector2(310,300)
+var smack_enemy=Vector2(650,300)
+var smack_player_hp=100.0
+var smack_enemy_hp=100.0
+var smack_timer=180.0
+var smack_cd=0.0
+var smack_special_cd=0.0
+var smack_message="DEKATI LAWAN!"
 
 func _ready():
  DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
@@ -166,6 +174,7 @@ func _process(dt):
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
+ elif mode=="smackdown": _smack_update(dt)
  elif mode=="moto": _race(dt)
  elif mode=="pet": _pet_update(dt)
  elif mode=="wild": _wild_update(dt)
@@ -760,6 +769,8 @@ func _draw():
  elif mode=="snake": _draw_snake()
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
+  elif mode=="smackdown": _draw_smackdown()
+  elif mode=="smack_finish": _draw_smack_finish()
  elif mode=="moto" or mode=="race_finish":
   if mode=="moto": _draw_race()
   else: _draw_race_finish()
@@ -912,9 +923,9 @@ func _menu():
  _txt("SHOP",837,70,17,Color("#ffe66d"))
  draw_line(Vector2(48,111),Vector2(912,111),Color("#3b5875"),2)
  _txt("PILIH PERMAINAN",55,139,17,Color("#ffe28a"))
- _txt("%02d / 08"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
- var left_index=(menu_selected_game+7)%8
- var right_index=(menu_selected_game+1)%8
+ _txt("%02d / 10"%[menu_selected_game+1],840,139,13,Color("#8ba8c4"))
+ var left_index=(menu_selected_game+9)%10
+ var right_index=(menu_selected_game+1)%10
  _draw_game_card(left_index,Rect2(55,205,220,158),false)
  _draw_game_card(menu_selected_game,Rect2(300,165,360,238),true)
  _draw_game_card(right_index,Rect2(685,205,220,158),false)
@@ -932,7 +943,7 @@ func _menu():
  _txt("KOIN %d   DIAMOND %d   POIN %d"%[coins_wallet,diamonds_wallet,points_wallet],600,483,13,Color("#9ed8bd"))
 
 func _draw_game_card(index:int,rect:Rect2,selected:bool):
- var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL"]
+ var labels=["ADVENTURE","SNAKE","BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON PET","CARD GAMES","WILD SURVIVAL","SMACKDOWN"]
  var x=rect.position.x
  var y=rect.position.y
  var w=rect.size.x
@@ -972,12 +983,12 @@ func _handle_menu_gesture(p:Vector2):
  var delta=p.x-menu_swipe_start.x
  if absf(delta)>42.0:
   var steps=maxi(1,int(absf(delta)/180.0))
-  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),9)
+  menu_selected_game=posmod(menu_selected_game+(steps if delta<0 else -steps),10)
  elif p.y>=155 and p.y<=415:
   if p.x<290:
-   menu_selected_game=posmod(menu_selected_game-1,9)
+   menu_selected_game=posmod(menu_selected_game-1,10)
   elif p.x>670:
-   menu_selected_game=posmod(menu_selected_game+1,9)
+   menu_selected_game=posmod(menu_selected_game+1,10)
   else:
    mode="game_select"
  menu_swipe_active=false
@@ -999,7 +1010,7 @@ func _start_selected_game():
   8: _start("wild")
 
 func _draw_game_select():
- var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL"]
+ var labels=["ADVENTURE","SNAKE CLASSIC","BRICK BREAKER","FOOTBALL","MOTO RACE","CHESS","DIGIMON / TAMAGOTCHI","CARD GAMES","TATA WILD SURVIVAL","SMACKDOWN WRESTLING"]
  var descriptions=[
   "Jelajahi 30 level, lawan musuh dan kumpulkan hadiah.",
   "Kendalikan ular, makan makanan dan raih skor tertinggi.",
@@ -1009,7 +1020,8 @@ func _draw_game_select():
   "Permainan catur melawan komputer dengan 3 tingkat kesulitan.",
   "Rawat monster digital: makan, bermain, latihan, tidur, dan evolusi.",
   "Blackjack, Poker, Solitaire, Baccarat, Capsa Susun, Crazy Eights, dan High Card.",
-  "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak."
+  "Bertahan hidup, memancing, membangun rumah, berkebun, dan beternak.",
+  "Gulat arcade 1 lawan 1: pukulan, bantingan, dan finisher."
  ]
  draw_rect(Rect2(0,0,W,H),Color("#080d1c"))
  draw_rect(Rect2(18,18,924,504),Color("#17243b"),true,24)
@@ -2659,7 +2671,10 @@ func _input(e):
    elif e.keycode==KEY_6: menu_selected_game=5; mode="game_select"
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
-  elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
+  elif mode=="smackdown" and e.keycode==KEY_Z: _smack_action("strike")
+   elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
+   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
+   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: _handle_back_request()
 
@@ -2729,7 +2744,10 @@ func _input(e):
     _blackjack_click(p)
    elif mode=="shop":
     _shop_click(p)
-   elif mode=="over" or mode=="win" or mode=="race_finish":
+   elif mode=="smack_finish":
+     if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470: _start("smackdown")
+     elif p.y>=320 and p.y<=390 and p.x>=490 and p.x<=700: mode="menu"
+    elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
     _pet_click(p)
@@ -2742,7 +2760,15 @@ func _input(e):
     else:
      snake_touch_index=e.index
      snake_touch_start=p
-   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
+   elif mode=="smackdown":
+     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true
+     elif p.x<280 and p.y>330:
+      joystick_touch=e.index
+      _move_analog(p)
+     elif p.x>790 and p.y>350: _smack_action("finisher")
+     elif p.x>610 and p.y>350: _smack_action("grapple")
+     elif p.x>430 and p.y>350: _smack_action("strike")
+    elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
@@ -2992,6 +3018,15 @@ func _start(which):
  race_brake=false
  race_gas_touch=-1
  race_brake_touch=-1
+ if which=="smackdown":
+  smack_player=Vector2(310,300)
+  smack_enemy=Vector2(650,300)
+  smack_player_hp=100.0
+  smack_enemy_hp=100.0
+  smack_timer=180.0
+  smack_cd=0.0
+  smack_special_cd=0.0
+  smack_message="DEKATI LAWAN!"
  if which=="moto":
   race_x=480.0
   race_speed=145.0
@@ -3031,3 +3066,91 @@ func _start(which):
  ballv=Vector2(220,-250)
  paddle=480
  _reset_bricks()
+
+func _smack_update(dt):
+ smack_timer=maxf(0.0,smack_timer-dt)
+ smack_cd=maxf(0.0,smack_cd-dt)
+ smack_special_cd=maxf(0.0,smack_special_cd-dt)
+ var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
+ smack_player.x=clampf(smack_player.x+axis*235.0*dt,110.0,850.0)
+ var dx=smack_player.x-smack_enemy.x
+ if smack_enemy_hp>0.0:
+  if absf(dx)>82.0: smack_enemy.x+=signf(dx)*95.0*dt
+  elif randf()<0.018: _smack_action("enemy")
+ if smack_enemy_hp<=0.0 or smack_timer<=0.0:
+  smack_message="KEMENANGAN!" if smack_enemy_hp<=0.0 else "WAKTU HABIS!"
+  if smack_enemy_hp<=0.0:
+   coins_wallet+=100
+   diamonds_wallet+=3
+   points_wallet+=150
+   _save_game()
+  mode="smack_finish"
+
+func _smack_action(action:String):
+ if mode!="smackdown": return
+ var close=absf(smack_player.x-smack_enemy.x)<135.0
+ if action=="enemy":
+  smack_player_hp=maxf(0.0,smack_player_hp-7.0)
+  smack_message="LAWAN MENYERANG!"
+ elif action=="finisher":
+  if smack_special_cd>0.0: return
+  smack_special_cd=12.0
+  if close: smack_enemy_hp=maxf(0.0,smack_enemy_hp-38.0)
+  smack_message="FINISHER!" if close else "DEKATI LAWAN!"
+ else:
+  if smack_cd>0.0: return
+  smack_cd=0.55 if action=="strike" else 0.9
+  if close: smack_enemy_hp=maxf(0.0,smack_enemy_hp-(9.0 if action=="strike" else 18.0))
+  smack_message="PUKULAN!" if action=="strike" else "BANTINGAN!"
+ queue_redraw()
+
+func _draw_smackdown():
+ draw_rect(Rect2(0,0,W,H),Color("#101322"))
+ draw_rect(Rect2(0,105,W,435),Color("#24283b"))
+ draw_rect(Rect2(115,145,730,300),Color("#343c55"),true,12)
+ for yy in [185.0,245.0,385.0]:
+  draw_line(Vector2(95,yy),Vector2(865,yy),Color("#e64b60"),5.0)
+ for xx in [115.0,845.0]:
+  draw_rect(Rect2(xx-9,150,18,300),Color("#d8e2ee"),true,5)
+ draw_rect(Rect2(150,205,660,170),Color("#d7dce7"),false,4)
+ draw_rect(Rect2(155,210,650,160),Color("#66718a"))
+ for i in range(36):
+  draw_circle(Vector2(18+i*27,118+float(i%3)*8),3.0,[Color("#ffe28a"),Color("#71d9ff"),Color("#ff718d")][i%3])
+ _txt("TATA SMACKDOWN",355,48,27,Color("#ffe28a"))
+ _txt("WAKTU %02d:%02d"%[int(smack_timer)/60,int(smack_timer)%60],430,82,17,Color.WHITE)
+ draw_rect(Rect2(45,125,350,18),Color("#293247"),true,6)
+ draw_rect(Rect2(45,125,350*smack_player_hp/100.0,18),Color("#39d58a"),true,6)
+ draw_rect(Rect2(565,125,350,18),Color("#293247"),true,6)
+ draw_rect(Rect2(565,125,350*smack_enemy_hp/100.0,18),Color("#ef5368"),true,6)
+ _txt("PLAYER",45,117,12,Color.WHITE)
+ _txt("RIVAL",850,117,12,Color.WHITE)
+ for fighter in range(2):
+  var pos=smack_player if fighter==0 else smack_enemy
+  var shirt=Color("#168bd0") if fighter==0 else Color("#d83d58")
+  draw_circle(pos+Vector2(0,46),25,Color(0,0,0,0.25))
+  draw_rect(Rect2(pos.x-20,pos.y-2,40,48),shirt,true,8)
+  draw_circle(pos+Vector2(0,-17),19,Color("#e6b895") if fighter==0 else Color("#b98268"))
+  draw_rect(Rect2(pos.x-23,pos.y+36,17,30),Color("#20283c"),true,5)
+  draw_rect(Rect2(pos.x+6,pos.y+36,17,30),Color("#20283c"),true,5)
+  draw_line(pos+Vector2(-16,8),pos+Vector2(-34,24),shirt,10)
+  draw_line(pos+Vector2(16,8),pos+Vector2(34,24),shirt,10)
+  _txt("KAMU" if fighter==0 else "CPU",pos.x-24,pos.y+87,12,Color.WHITE)
+ _txt(smack_message,350,475,19,Color("#ffe28a"))
+ draw_circle(Vector2(125,430),70,Color(0.18,0.28,0.42,0.65))
+ draw_circle(Vector2(125,430)+analog_axis*38,25,Color("#a8dfff"))
+ for item in [{"x":500.0,"name":"PUKUL","color":Color("#2477bd")},{"x":665.0,"name":"BANTING","color":Color("#b75a3f")},{"x":835.0,"name":"FINISHER","color":Color("#a52d59")}]:
+  draw_circle(Vector2(item.x,425),48,item.color)
+  _txt(item.name,item.x-38,431,13,Color.WHITE)
+ draw_rect(Rect2(20,52,104,34),Color("#263f5d"),true,7)
+ _txt("JEDA",48,75,14,Color.WHITE)
+
+func _draw_smack_finish():
+ _draw_smackdown()
+ draw_rect(Rect2(230,170,500,220),Color("#101a2d"),true,18)
+ _txt("PERTANDINGAN SELESAI",325,225,27,Color("#ffe28a"))
+ _txt(smack_message,340,270,18,Color.WHITE)
+ _txt("Hadiah kemenangan: 100 koin + 3 diamond",290,310,17,Color("#8be9ff"))
+ draw_rect(Rect2(285,330,170,48),Color("#287b63"),true,8)
+ _txt("MAIN LAGI",325,360,17,Color.WHITE)
+ draw_rect(Rect2(505,330,170,48),Color("#416887"),true,8)
+ _txt("KE LOBBY",550,360,17,Color.WHITE)
