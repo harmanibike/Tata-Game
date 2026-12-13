@@ -1260,9 +1260,9 @@ func _draw_high_card():
  _txt("HIGH CARD",390,65,25,Color("#ffe28a"))
  _txt("KOIN %d   DIAMOND %d"%[coins_wallet,diamonds_wallet],690,65,15,Color("#a9f0e0"))
  _txt("DEALER",370,145,18,Color("#e7f4e9"))
- _txt("ANDA",390,315,18,Color("#e7f4e9"))
+ _txt("ANDA",390,285,18,Color("#e7f4e9"))
  _draw_playing_card(high_card_dealer,Vector2(480,220),not high_card_revealed)
- _draw_playing_card(high_card_player,Vector2(480,390),not high_card_revealed)
+ _draw_playing_card(high_card_player,Vector2(480,350),not high_card_revealed)
  if high_card_revealed:
   _txt(high_card_result,385,485,23,Color("#ffe28a"))
   _txt(card_reward_message,405,510,14,Color("#8df0b6"))
