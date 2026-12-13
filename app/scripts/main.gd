@@ -4182,6 +4182,16 @@ func _city_action():
   city_car_heading=Vector2.RIGHT
   city_in_car=true
   city_message="NAIK PERAHU! JELAJAHI SUNGAI TATA"
+ elif not city_in_car and city_player.distance_to(Vector2(1540.0,350.0))<72.0:
+  if city_fish_count>0:
+   var sold=city_fish_count
+   var earnings=sold*18
+   city_fish_count=0
+   coins_wallet+=earnings
+   city_message="PASAR IKAN: %d IKAN TERJUAL • +%d KOIN"%[sold,earnings]
+   _save_game()
+  else:
+   city_message="PASAR IKAN: BELUM ADA HASIL TANGKAPAN"
  elif not city_in_car and city_player.x>=1590.0 and city_player.x<=1625.0 and city_player.y>=215.0 and city_player.y<=300.0 and city_fishing_cooldown<=0.0:
   city_fishing_cooldown=3.0
   var caught=randi_range(1,3)
@@ -4536,6 +4546,17 @@ func _draw_city():
  draw_rect(Rect2(coast_x+94,245,74,18),Color("#76563c"),true,3)
  for plank in range(6):
   draw_line(Vector2(coast_x+98+float(plank)*12,246),Vector2(coast_x+98+float(plank)*12,261),Color("#c49a67"),1.5)
+ # Small fish market kiosk beside the beach promenade.
+ var market=Vector2(1540.0,350.0)-city_camera
+ draw_rect(Rect2(market.x-28,market.y-15,58,35),Color("#704b35"),true,5)
+ draw_rect(Rect2(market.x-34,market.y-27,70,15),Color("#d58b45"),true,4)
+ draw_rect(Rect2(market.x-27,market.y-23,56,7),Color("#f3d28b"),true,2)
+ draw_rect(Rect2(market.x-19,market.y+2,39,17),Color("#b8d5d5"),true,3)
+ draw_line(market+Vector2(-14,7),market+Vector2(12,7),Color("#416b76"),2.0)
+ draw_ellipse(market+Vector2(-5,10),Vector2(7,3),Color("#6ba8b8"))
+ draw_circle(market+Vector2(1,9),1.2,Color("#f4f1d9"))
+ _txt("PASAR IKAN",market.x-32,market.y-34,10,Color("#fff3d5"))
+ _txt("JUAL HASIL",market.x-27,market.y+31,9,Color("#fff3d5"))
  _txt("PANTAI TATA",coast_x+18,25,13,Color("#fff5d8"))
  _txt("SUNGAI",coast_x+166,25,13,Color("#e0f8ff"))
  # Street trees and small planted islands.
