@@ -74,6 +74,11 @@ var city_target=Vector2(760,115)
 var city_wanted=0
 var city_player_facing=1.0
 var city_car_heading=Vector2(1,0)
+var city_vehicle_type="car"
+var city_bike_pos=Vector2(520,330)
+var city_motor_pos=Vector2(555,330)
+var city_fish_count=0
+var city_fishing_cooldown=0.0
 var city_shop_open=false
 var city_shop_index=-1
 var city_bike_owned=false
@@ -4058,6 +4063,11 @@ func _city_start():
  mode="tata_city"
  city_player=Vector2(470,270)
  city_car=Vector2(590,285)
+ city_bike_pos=Vector2(520,330)
+ city_motor_pos=Vector2(555,330)
+ city_vehicle_type="car"
+ city_fish_count=0
+ city_fishing_cooldown=0.0
  city_camera=Vector2.ZERO
  city_in_car=false
  city_car_speed=0.0
@@ -4151,11 +4161,31 @@ func _city_action():
   city_shop_open=true
   city_message="SELAMAT DATANG!"
   return
- if not city_in_car and city_player.distance_to(city_car)<90.0:
+ if not city_in_car and city_bike_owned and city_player.distance_to(city_bike_pos)<72.0:
+  city_car=city_bike_pos
+  city_vehicle_type="bike"
+  city_car_heading=Vector2.RIGHT
+  city_in_car=true
+  city_message="SEPEDA DIGUNAKAN! KAYUH UNTUK BERKELILING"
+ elif not city_in_car and city_motor_owned and city_player.distance_to(city_motor_pos)<72.0:
+  city_car=city_motor_pos
+  city_vehicle_type="motorcycle"
+  city_car_heading=Vector2.RIGHT
+  city_in_car=true
+  city_message="MOTOR DINYALAKAN! SIAP MENJELAJAH"
+ elif not city_in_car and city_player.x>=1635.0 and city_fishing_cooldown<=0.0:
+  city_fishing_cooldown=2.0
+  var caught=randi_range(1,2)
+  city_fish_count+=caught
+  coins_wallet+=caught*5
+  city_message="MEMANCING BERHASIL! %d IKAN • +%d KOIN"%[caught,caught*5]
+  _save_game()
+ elif not city_in_car and city_player.distance_to(city_car)<90.0:
+  city_vehicle_type="car"
   city_in_car=true
   city_player=city_car
   city_message="MOBIL DIAMBIL! ANTARKAN KE TITIK KUNING"
- elif city_in_car and city_car.distance_to(city_target)<95.0:
+ elif city_in_car and city_vehicle_type=="car" and city_car.distance_to(city_target)<95.0:
   if city_mission==0:
    city_mission=1
    city_wanted=2
@@ -4178,7 +4208,9 @@ func _city_action():
    city_message="SEMUA MISI SELESAI! KOTA BEBAS DIJELAJAHI"
  elif city_in_car:
   city_in_car=false
-  city_message="KAMU TURUN DARI MOBIL"
+  city_player=city_car
+  city_car_speed=0.0
+  city_message="KAMU TURUN DARI "+("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else "KENDARAAN"))
  else:
   city_message="DEKATI MOBIL MERAH UNTUK MASUK"
 
@@ -4194,19 +4226,25 @@ func _city_fire():
 func _city_update(dt):
  city_time+=dt
  city_fire_cooldown=maxf(0.0,city_fire_cooldown-dt)
+ city_fishing_cooldown=maxf(0.0,city_fishing_cooldown-dt)
  var axis=analog_axis if joystick_touch!=-1 else Vector2(Input.get_axis("ui_left","ui_right"),Input.get_axis("ui_up","ui_down"))
  if left: axis.x=-1
  if right: axis.x=1
  if city_in_car:
   if axis.length()>0.12:
    var throttle=clampf(axis.length(),0.0,1.0)
-   city_car_speed=move_toward(city_car_speed,145.0*throttle,190.0*dt)
+   var vehicle_max_speed=145.0
+   if city_vehicle_type=="bike": vehicle_max_speed=78.0
+   elif city_vehicle_type=="motorcycle": vehicle_max_speed=178.0
+   city_car_speed=move_toward(city_car_speed,vehicle_max_speed*throttle,190.0*dt)
    var desired_heading=axis.normalized()
    city_car_heading=city_car_heading.lerp(desired_heading,clampf(4.5*dt,0.0,1.0)).normalized()
    city_car+=city_car_heading*city_car_speed*2.15*dt
   else:
    city_car_speed=move_toward(city_car_speed,0.0,115.0*dt)
-  city_car=Vector2(clampf(city_car.x,60,1610),clampf(city_car.y,70,470))
+  var vehicle_limit=1610.0
+  if city_vehicle_type=="boat": vehicle_limit=1740.0
+  city_car=Vector2(clampf(city_car.x,60,vehicle_limit),clampf(city_car.y,70,470))
   city_player=city_car
  else:
   city_car_speed=move_toward(city_car_speed,0.0,180.0*dt)
@@ -4270,6 +4308,35 @@ func _city_update(dt):
   city_mission=0
   city_target=Vector2(760,115)
   city_message="TERTANGKAP! MISI DIULANG DARI AWAL"
+
+func _city_draw_bike(pos:Vector2, body:Color, heading:Vector2, is_player:bool, motor:bool):
+ var angle=heading.angle() if heading.length()>0.1 else 0.0
+ draw_set_transform(pos,angle,Vector2.ONE)
+ draw_line(Vector2(-20,0),Vector2(20,0),Color(0,0,0,0.28),11.0)
+ draw_circle(Vector2(-17,0),9,Color("#101820"))
+ draw_circle(Vector2(17,0),9,Color("#101820"))
+ draw_circle(Vector2(-17,0),5,Color("#9caeb8"))
+ draw_circle(Vector2(17,0),5,Color("#9caeb8"))
+ if motor:
+  draw_line(Vector2(-17,0),Vector2(-5,-5),Color("#65717c"),4.0)
+  draw_line(Vector2(-5,-5),Vector2(12,-3),Color("#65717c"),4.0)
+  draw_rect(Rect2(-8,-10,19,14),body,true,5)
+  draw_rect(Rect2(7,-7,9,8),Color("#e9d8a5"),true,3)
+  draw_line(Vector2(10,-5),Vector2(20,-12),Color("#b9c6cd"),3.0)
+  draw_circle(Vector2(20,-12),3.5,Color("#fff0b0"))
+  draw_circle(Vector2(-18,0),3,Color("#e65d60"))
+ else:
+  draw_line(Vector2(-17,0),Vector2(-4,-10),body,3.0)
+  draw_line(Vector2(-4,-10),Vector2(17,0),body,3.0)
+  draw_line(Vector2(-17,0),Vector2(3,0),body,3.0)
+  draw_line(Vector2(3,0),Vector2(-4,-10),body,3.0)
+  draw_line(Vector2(-4,-10),Vector2(0,-15),Color("#283743"),3.0)
+  draw_line(Vector2(0,-15),Vector2(10,-15),Color("#283743"),3.0)
+  draw_line(Vector2(-7,-12),Vector2(-14,-15),Color("#283743"),3.0)
+  draw_rect(Rect2(-3,-18,13,5),Color("#25313b"),true,2)
+ if is_player:
+  draw_arc(Vector2.ZERO,28,0,TAU,28,Color("#ffe28a"),2.0)
+ draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  var angle=0.0
@@ -4473,7 +4540,16 @@ func _draw_city():
  for traffic in city_traffic:
   _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
  # Player vehicle, character and pursuing police.
- _city_draw_car(city_car-city_camera,Color("#d84b42"),city_car_heading,true)
+ if city_in_car and city_vehicle_type=="bike":
+  _city_draw_bike(city_car-city_camera,Color("#35b8a0"),city_car_heading,true,false)
+ elif city_in_car and city_vehicle_type=="motorcycle":
+  _city_draw_bike(city_car-city_camera,Color("#d95a38"),city_car_heading,true,true)
+ else:
+  _city_draw_car(city_car-city_camera,Color("#d84b42"),city_car_heading,true)
+ if not city_in_car and city_bike_owned:
+  _city_draw_bike(city_bike_pos-city_camera,Color("#35b8a0"),Vector2.RIGHT,false,false)
+ if not city_in_car and city_motor_owned:
+  _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
  if not city_in_car:
   _city_draw_person(city_player-city_camera,Color("#287fbd"),false,city_player_facing)
  for cop in city_police:
@@ -4491,8 +4567,9 @@ func _draw_city():
  draw_rect(Rect2(58,57,140*city_health/100.0,12),Color("#39d58a"),true,5)
  _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
  _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
- _txt("KECEPATAN %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
+ _txt(("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else "MOBIL"))+"  %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
  _txt(city_message,500,69,12,Color("#9ce8ff"))
+ _txt("IKAN: %d"%city_fish_count,800,69,12,Color("#9ce8ff"))
  # Compact touch controls, safely separated from one another.
  draw_circle(Vector2(112,425),62,Color(0.06,0.11,0.18,0.88))
  draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
