@@ -179,7 +179,7 @@ func _process(dt):
  elif mode=="pet": _pet_update(dt)
  elif mode=="wild": _wild_update(dt)
  elif mode=="chess" and chess_turn=="b" and not chess_game_over and not chess_ai_busy: _chess_ai_move()
- if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]:
+ if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]:
   autosave_timer+=dt
   if autosave_timer>=5.0:
    _save_game()
@@ -905,7 +905,7 @@ func _notification(what):
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   _handle_back_request()
  elif what==NOTIFICATION_APPLICATION_PAUSED:
-  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild"]: _save_game()
+  if mode in ["adventure","snake","breaker","football","moto","chess","pet","wild","smackdown"]: _save_game()
 
 func _txt(s,x,y,size=22,color=Color.WHITE):
  draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
