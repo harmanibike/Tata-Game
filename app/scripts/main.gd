@@ -2680,10 +2680,10 @@ func _input(e):
   elif mode=="adventure" and (e.keycode==KEY_Z or e.keycode==KEY_X): _attack()
   elif mode=="adventure" and e.keycode==KEY_C: _ultimate()
   elif mode=="smackdown" and e.keycode==KEY_Z: _smack_action("strike")
-   elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
-   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
-   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
-   elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
+  elif mode=="smackdown" and e.keycode==KEY_X: _smack_action("grapple")
+  elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
+  elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
+  elif mode=="football" and e.keycode==KEY_Z: _football_kick(0.72)
   elif mode=="football" and e.keycode==KEY_X: _football_kick(1.0)
   elif e.keycode==KEY_ESCAPE: _handle_back_request()
 
@@ -2756,7 +2756,7 @@ func _input(e):
    elif mode=="smack_finish":
      if p.y>=320 and p.y<=390 and p.x>=270 and p.x<=470: _start("smackdown")
      elif p.y>=320 and p.y<=390 and p.x>=490 and p.x<=700: mode="menu"
-    elif mode=="over" or mode=="win" or mode=="race_finish":
+   elif mode=="over" or mode=="win" or mode=="race_finish":
     _end_screen_click(p)
    elif mode=="pet":
     _pet_click(p)
@@ -2770,15 +2770,15 @@ func _input(e):
      snake_touch_index=e.index
      snake_touch_start=p
    elif mode=="smackdown":
-     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true
-     elif p.x<280 and p.y>330:
-      joystick_touch=e.index
-      _move_analog(p)
-     elif p.x>805 and p.y>350: _smack_action("finisher")
-     elif p.x>655 and p.y>350: _smack_action("pin")
-     elif p.x>500 and p.y>350: _smack_action("grapple")
-     elif p.x>350 and p.y>350: _smack_action("strike")
-    elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
+    if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true
+    elif p.x<280 and p.y>330:
+     joystick_touch=e.index
+     _move_analog(p)
+    elif p.x>805 and p.y>350: _smack_action("finisher")
+    elif p.x>655 and p.y>350: _smack_action("pin")
+    elif p.x>500 and p.y>350: _smack_action("grapple")
+    elif p.x>350 and p.y>350: _smack_action("strike")
+   elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
      _save_game()
