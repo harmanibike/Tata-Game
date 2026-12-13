@@ -1347,6 +1347,8 @@ func _poker_score(hand:Array)->int:
   tie.reverse()
  else:
   category=0; tie=ranks.duplicate(); tie.reverse()
+ while tie.size()<5:
+  tie.append(0)
  var score=category
  for r in tie:
   score=score*15+int(r)
