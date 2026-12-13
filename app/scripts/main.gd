@@ -3977,6 +3977,8 @@ func _commando_fire():
  commando_ammo-=1
  commando_fire_timer=0.16
  commando_bullets.append({"pos":Vector2(commando_world_x+commando_facing*28.0,commando_player_y-42),"vel":Vector2(commando_facing*760.0,0),"life":1.2})
+ if commando_boss_active and commando_facing>0.0:
+  commando_boss_hp=maxf(0.0,commando_boss_hp-1.0)
 
 func _commando_grenade():
  if commando_grenades<=0 or commando_grenade_timer>0.0: return
@@ -4075,8 +4077,7 @@ func _commando_update(dt):
    mode="win"
    last_played_mode="metal_slug"
    _save_game()
-  elif commando_fire_timer>0.0 and absf(commando_world_x-commando_camera-650.0)<330.0 and randf()<0.08:
-   commando_boss_hp-=1.0
+
  if commando_health<=0.0:
   mode="over"
   last_played_mode="metal_slug"
@@ -4100,6 +4101,14 @@ func _draw_commando():
   if x>-80 and x<W+80:
    draw_rect(Rect2(x,255,72,60),Color("#3d5142"),true,5)
    draw_rect(Rect2(x+10,265,52,20),Color("#65775b"),true,3)
+ if commando_boss_active:
+  draw_rect(Rect2(690,275,190,82),Color("#343d3b"),true,12)
+  draw_rect(Rect2(720,245,105,45),Color("#59685a"),true,8)
+  draw_circle(Vector2(735,358),22,Color("#20282b"))
+  draw_circle(Vector2(840,358),22,Color("#20282b"))
+  draw_rect(Rect2(815,285,85,13),Color("#303b40"),true,5)
+  draw_line(Vector2(810,291),Vector2(930,291),Color("#252e34"),9)
+  draw_rect(Rect2(282,77,396*commando_boss_hp/30.0,14),Color("#d94b45"),true,5)
  for enemy in commando_enemies:
   var ex=enemy.pos.x-commando_camera
   if ex>-50 and ex<W+50:
