@@ -68,6 +68,10 @@ var city_bullets=[]
 var city_fire_cooldown=0.0
 var city_message="CARI KENDARAAN DAN MULAI MISI"
 var city_time=0.0
+var city_target=Vector2(760,115)
+var city_wanted=0
+var city_player_facing=1.0
+var city_car_heading=Vector2(1,0)
 
 var menu_selected_game=0
 var selected_game_return="menu"
@@ -4033,29 +4037,43 @@ func _city_start():
  score=0
 
 func _city_action():
- if city_mission_done:
-  city_mission+=1
-  city_mission_done=false
-  city_message="MISI %d: ANTARKAN DIRI KE TITIK TUJUAN"%[city_mission+1]
-  return
- if city_player.distance_to(city_car)<85.0 or city_in_car:
-  city_in_car=not city_in_car
-  city_message="KENDARAAN SIAP DIKEMUDIKAN" if city_in_car else "KAMU TURUN DARI MOBIL"
- elif city_player.distance_to(Vector2(760,115))<100.0:
-  city_mission_done=true
-  city_message="MISI SELESAI! HADIAH +100 KOIN"
-  coins_wallet+=100
-  points_wallet+=50
-  score+=500
+ if not city_in_car and city_player.distance_to(city_car)<90.0:
+  city_in_car=true
+  city_player=city_car
+  city_message="MOBIL DIAMBIL! ANTARKAN KE TITIK KUNING"
+ elif city_in_car and city_car.distance_to(city_target)<95.0:
+  if city_mission==0:
+   city_mission=1
+   city_wanted=2
+   city_police.clear()
+   for n in range(3):
+    city_police.append({"pos":city_car+Vector2(-300.0-float(n)*90.0,-100.0+float(n)*70.0),"hp":3})
+   city_target=Vector2(1320,350)
+   city_message="MISI 2: KALAHKAN POLISI YANG MENGEJAR!"
+   coins_wallet+=100
+   points_wallet+=50
+   score+=500
+  elif city_mission==2:
+   city_mission=3
+   city_message="MISI SELESAI! HADIAH +200 KOIN"
+   coins_wallet+=200
+   points_wallet+=100
+   score+=1000
+  else:
+   city_message="SELESAIKAN KEJARAN POLISI DULU"
+ elif city_in_car:
+  city_in_car=false
+  city_message="KAMU TURUN DARI MOBIL"
  else:
-  city_message="DEKATI MOBIL ATAU TITIK MISI"
+  city_message="DEKATI MOBIL MERAH UNTUK MASUK"
 
 func _city_fire():
  if city_fire_cooldown>0.0: return
- city_fire_cooldown=0.28
- var aim=Vector2(1,0)
- if absf(analog_axis.x)>0.1: aim=Vector2(signf(analog_axis.x),0)
- city_bullets.append({"pos":city_player+Vector2(0,-10),"vel":aim*540.0,"life":0.8})
+ city_fire_cooldown=0.24
+ var aim=city_player_facing
+ if city_in_car and absf(city_car_heading.x)>0.2:
+  aim=signf(city_car_heading.x)
+ city_bullets.append({"pos":city_player+Vector2(aim*18.0,-10),"vel":Vector2(aim*600.0,0),"life":0.9})
  city_message="TEMBAKAN"
 
 func _city_update(dt):
@@ -4065,34 +4083,53 @@ func _city_update(dt):
  if left: axis.x=-1
  if right: axis.x=1
  if city_in_car:
-  city_car_speed=move_toward(city_car_speed,axis.y*-330.0,560.0*dt)
-  city_car+=Vector2(axis.x*300.0,0)*dt
-  city_car.y+=axis.y*230.0*dt
-  city_car=Vector2(clampf(city_car.x,90,1750),clampf(city_car.y,90,470))
+  if axis.length()>0.12:
+   city_car_heading=axis.normalized()
+   city_car+=city_car_heading*330.0*dt
+  city_car=Vector2(clampf(city_car.x,60,1750),clampf(city_car.y,70,470))
   city_player=city_car
  else:
+  if axis.length()>0.12 and absf(axis.x)>0.2: city_player_facing=signf(axis.x)
   city_player+=axis.normalized()*190.0*dt
   city_player=Vector2(clampf(city_player.x,60,1750),clampf(city_player.y,70,470))
  city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
  for i in range(city_bullets.size()-1,-1,-1):
-  var b=city_bullets[i]
-  b.pos+=b.vel*dt
-  b.life-=dt
-  if b.life<=0: city_bullets.remove_at(i)
- if city_mission>=1 and city_police.is_empty():
-  city_police.append({"pos":city_player+Vector2(-350,-120),"hp":3})
+  var bullet=city_bullets[i]
+  bullet.pos+=bullet.vel*dt
+  bullet.life-=dt
+  var hit=false
+  for j in range(city_police.size()-1,-1,-1):
+   if bullet.pos.distance_to(city_police[j].pos+Vector2(0,-8))<24.0:
+    city_police[j].hp-=1
+    hit=true
+    if city_police[j].hp<=0:
+     city_police.remove_at(j)
+     score+=150
+     coins_wallet+=10
+    break
+  if hit or bullet.life<=0.0: city_bullets.remove_at(i)
+ if city_mission==1 and city_police.is_empty():
+  city_mission=2
+  city_wanted=0
+  city_target=Vector2(1320,350)
+  city_message="POLISI LENGAH! ANTARKAN MOBIL KE GARASI HIJAU"
  for cop in city_police:
-  cop.pos+= (city_player-cop.pos).normalized()*75.0*dt
-  if cop.pos.distance_to(city_player)<24.0 and not city_in_car:
-   city_health=maxf(0.0,city_health-8.0*dt)
-  if cop.pos.distance_to(city_player)<30.0 and city_in_car:
-   city_message="KEJARAN POLISI! TEKAN AKSI UNTUK KELUAR"
+  var delta=(city_player-cop.pos)
+  if delta.length()>1.0: cop.pos+=delta.normalized()*95.0*dt
+  if cop.pos.distance_to(city_player)<28.0 and not city_in_car:
+   city_health=maxf(0.0,city_health-18.0*dt)
+  if cop.pos.distance_to(city_player)<34.0 and city_in_car:
+   city_health=maxf(0.0,city_health-5.0*dt)
  if city_health<=0:
-  city_message="KAMU TERTANGKAP - COBA LAGI"
   city_health=100
   city_police.clear()
+  city_wanted=0
   city_player=Vector2(470,270)
+  city_car=Vector2(590,285)
   city_in_car=false
+  city_mission=0
+  city_target=Vector2(760,115)
+  city_message="TERTANGKAP! MISI DIULANG DARI AWAL"
 
 func _draw_city():
  draw_rect(Rect2(0,0,W,H),Color("#263b3c"))
@@ -4117,10 +4154,10 @@ func _draw_city():
      for wy in range(3):
       draw_rect(Rect2(x+20+wx*24,y+24+wy*30,12,16),Color("#c4d9d6"))
  # mission marker
- var marker=Vector2(760,115)-city_camera
+ var marker=city_target-city_camera
  draw_circle(marker,24,Color("#f1c94c",0.28))
  draw_arc(marker,24,0,TAU,32,Color("#ffe27a"),3)
- _txt("MISI",marker.x-17,marker.y+5,12,Color.WHITE)
+ _txt("TUJUAN",marker.x-25,marker.y+5,12,Color.WHITE)
  # car
  var cp=city_car-city_camera
  draw_rect(Rect2(cp.x-31,cp.y-17,62,34),Color("#c84e42"),true,9)
@@ -4141,7 +4178,7 @@ func _draw_city():
  draw_rect(Rect2(15,12,930,72),Color("#0b1724",0.88),true,10)
  _txt("TATA CITY  |  OPEN WORLD",32,42,20,Color("#ffe28a"))
  _txt("HP %d   KOIN %d   SCORE %d"%[int(city_health),coins_wallet,score],32,68,13,Color.WHITE)
- _txt(city_message,360,68,13,Color("#9ce8ff"))
+ _txt("MISI %d   WANTED %s"%[city_mission+1,"★".repeat(city_wanted)],360,43,14,Color("#ffcf68"))\n _txt(city_message,360,68,13,Color("#9ce8ff"))
  draw_rect(Rect2(20,455,240,62),Color("#152b3d",0.9),true,12)
  _txt("ANALOG 360",70,492,15,Color.WHITE)
  draw_rect(Rect2(520,455,175,62),Color("#315c85",0.95),true,10)
