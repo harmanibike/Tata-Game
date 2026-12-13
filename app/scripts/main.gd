@@ -4019,7 +4019,7 @@ func _commando_update(dt):
   if absf(enemy.pos.x-commando_world_x)<650.0:
    enemy.pos.x+=signf(commando_world_x-enemy.pos.x)*38.0*dt
    if enemy.shot<=0.0 and absf(enemy.pos.x-commando_world_x)>100.0:
-    commando_enemy_bullets.append({"pos":enemy.pos+Vector2(0,-35),"vel":Vector2(signf(commando_world_x-enemy.pos.x)*-250.0,0),"life":2.0})
+    commando_enemy_bullets.append({"pos":enemy.pos+Vector2(0,-35),"vel":Vector2(signf(commando_world_x-enemy.pos.x)*250.0,0),"life":2.0})
     enemy.shot=2.0
   if absf(enemy.pos.x-commando_world_x)>1150.0: commando_enemies.remove_at(i)
  for i in range(commando_bullets.size()-1,-1,-1):
