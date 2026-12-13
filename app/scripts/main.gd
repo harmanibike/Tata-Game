@@ -516,6 +516,10 @@ func _load_save():
   coins_wallet=int(cfg.get_value("wallet","coins",0))
   diamonds_wallet=int(cfg.get_value("wallet","diamonds",0))
   points_wallet=int(cfg.get_value("wallet","points",0))
+  city_bike_owned=bool(cfg.get_value("city","bike_owned",false))
+  city_motor_owned=bool(cfg.get_value("city","motor_owned",false))
+  city_food=int(cfg.get_value("city","food",0))
+  city_parts=int(cfg.get_value("city","parts",0))
   adventure_unlocked_level=clampi(int(cfg.get_value("progress","adventure_unlocked_level",1)),1,30)
   best_scores=cfg.get_value("progress","best_scores",best_scores)
   resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
@@ -567,6 +571,10 @@ func _save_game():
  cfg.set_value("wallet","coins",coins_wallet)
  cfg.set_value("wallet","diamonds",diamonds_wallet)
  cfg.set_value("wallet","points",points_wallet)
+ cfg.set_value("city","bike_owned",city_bike_owned)
+ cfg.set_value("city","motor_owned",city_motor_owned)
+ cfg.set_value("city","food",city_food)
+ cfg.set_value("city","parts",city_parts)
  cfg.set_value("wallet","items",owned_items)
  cfg.set_value("wallet","cosmetics",owned_cosmetics)
  cfg.set_value("wallet","equipped",equipped_cosmetics)
@@ -4081,6 +4089,10 @@ func _city_near_shop()->int:
 
 func _city_shop_purchase(option:int):
  if city_shop_index<0: return
+ if option==2:
+  city_shop_open=false
+  city_message="TERIMA KASIH SUDAH BERBELANJA"
+  return
  var shop=city_shop_index
  if shop==0:
   if city_bike_owned:
@@ -4448,7 +4460,7 @@ func _draw_city():
  draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
  draw_circle(Vector2(608,425),39,Color("#214e72"))
  draw_circle(Vector2(608,420),34,Color("#347ca7"))
- _txt("AKSI",586,425,13,Color.WHITE)
+ _txt("TOKO" if _city_near_shop()>=0 else "AKSI",578,425,13,Color.WHITE)
  draw_circle(Vector2(812,425),39,Color("#713b3c"))
  draw_circle(Vector2(812,420),34,Color("#b6534e"))
  _txt("TEMBAK",778,425,13,Color.WHITE)
