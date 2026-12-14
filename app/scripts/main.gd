@@ -163,7 +163,7 @@ var diamonds_wallet=0
 var diamonds=[]
 var adventure_lives=5
 var adventure_double_jump_used=false
-var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false,"snake_slow":false,"breaker_wide":false,"football_power":false}
+var owned_items={"heart":false,"speed":false,"double_jump":false,"blue_katana":false,"snake_slow":false,"breaker_wide":false,"football_power":false,"smack_power":false,"smack_speed":false,"smack_guard":false}
 var adventure_invulnerable=0.0
 var adventure_checkpoint=Vector2(65,390)
 var adventure_enemies=[]
@@ -676,10 +676,16 @@ func _shop_catalog():
    {"id":"victory_spin","name":"PUTARAN KATANA","price":8,"currency":"DIAMOND","desc":"Selebrasi berputar"},
    {"id":"slash_wave","name":"TEBASAN GELOMBANG","price":6,"currency":"DIAMOND","desc":"Animasi tebasan khusus"}
   ]
+ if shop_category==4:
+  return [
+   {"id":"snake_slow","name":"SNAKE SANTAI","price":180,"currency":"POIN","desc":"Ular bergerak lebih mudah dikendalikan"},
+   {"id":"breaker_wide","name":"PADDLE LEBAR","price":220,"currency":"POIN","desc":"Paddle lebih lebar di Brick Breaker"},
+   {"id":"football_power","name":"TENDANGAN KUAT","price":250,"currency":"POIN","desc":"Tendangan bola 25% lebih kuat"}
+  ]
  return [
-  {"id":"snake_slow","name":"SNAKE SANTAI","price":180,"currency":"POIN","desc":"Ular bergerak lebih mudah dikendalikan"},
-  {"id":"breaker_wide","name":"PADDLE LEBAR","price":220,"currency":"POIN","desc":"Paddle lebih lebar di Brick Breaker"},
-  {"id":"football_power","name":"TENDANGAN KUAT","price":250,"currency":"POIN","desc":"Tendangan bola 25% lebih kuat"}
+  {"id":"smack_power","name":"SARUNG TANGAN PRO","price":300,"currency":"POIN","desc":"Damage pukulan dan bantingan +20%"},
+  {"id":"smack_speed","name":"SEPATU PEGAS","price":250,"currency":"POIN","desc":"Kecepatan gerak pegulat +15%"},
+  {"id":"smack_guard","name":"PELATIH DEFENSE","price":350,"currency":"POIN","desc":"Durasi blokir lebih lama, damage makin kecil"}
  ]
 
 func _cosmetic_owned(item_id:String)->bool:
@@ -699,11 +705,11 @@ func _draw_shop():
  draw_rect(Rect2(30,24,900,490),Color("#172b45"),true,18)
  _txt("TATA ITEM SHOP",55,65,30,Color("#ffe66d"))
  _txt("KOIN:%d  DIAMOND:%d  POIN:%d"%[coins_wallet,diamonds_wallet,points_wallet],520,62,16,Color("#9fe7ff"))
- var categories=["SKIN","ATRIBUT","EFEK","ANIMASI","GAME LAIN"]
- for i in range(5):
-  var tab=Rect2(55+i*170,83,155,38)
+ var categories=["SKIN","ATRIBUT","EFEK","ANIMASI","GAME LAIN","SMACKDOWN"]
+ for i in range(6):
+  var tab=Rect2(55+i*145,83,138,38)
   draw_rect(tab,Color("#39718b") if shop_category==i else Color("#203750"),true,7)
-  _txt(categories[i],tab.position.x+12,108,13,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
+  _txt(categories[i],tab.position.x+7,108,11,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
  _txt("PREVIEW KARAKTER",70,198,14,Color("#ffe66d"))
  _draw_shop_character(Vector2(154,285))
  _txt("Tampilan item terpasang",68,375,12,Color("#c4d8ee"))
@@ -798,7 +804,7 @@ func _shop_click(p:Vector2):
   mode=shop_return_mode
   return
  if p.y>=80 and p.y<=125:
-  shop_category=clampi(int((p.x-55.0)/170.0),0,4)
+  shop_category=clampi(int((p.x-55.0)/145.0),0,5)
   return
  if p.y<160: return
  var index=int((p.x-270.0)/160.0)
@@ -5504,7 +5510,8 @@ func _smack_update(dt):
     smack_throw_phase=0
     smack_throw_enemy_y=300.0
  else:
-  smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
+  var player_speed=287.5 if owned_items.get("smack_speed",false) else 250.0
+  smack_player.x=clampf(smack_player.x+axis*player_speed*dt,110.0,850.0)
   if absf(axis)>0.08 and smack_anim_timer<=0.0:
    smack_anim="walk"
  var dx=smack_player.x-smack_enemy.x
@@ -5554,14 +5561,14 @@ func _smack_action(action:String):
  if mode!="smackdown": return
  var close=absf(smack_player.x-smack_enemy.x)<145.0
  if action=="guard":
-  smack_guard_timer=0.9
+  smack_guard_timer=1.25 if owned_items.get("smack_guard",false) else 0.9
   smack_anim="guard"
   smack_anim_timer=0.9
   smack_message="SIAP BERTAHAN!"
  elif action=="enemy":
   var incoming=7.0*smack_enemy_power
   if smack_guard_timer>0.0:
-   incoming*=0.18
+   incoming*=0.10 if owned_items.get("smack_guard",false) else 0.18
    smack_anim="guard"
    smack_anim_timer=0.32
    smack_message="BLOKIR BERHASIL!"
@@ -5587,7 +5594,7 @@ func _smack_action(action:String):
   if smack_special_cd>0.0: return
   smack_special_cd=10.0
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-34.0)
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-34.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
    smack_anim="finisher"
    smack_anim_timer=0.8
    smack_enemy_anim="fall"
@@ -5599,7 +5606,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.9
   if close and smack_throw_phase==0 and smack_enemy_anim!="fall" and smack_enemy_anim!="getup":
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-18.0)
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-18.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
    smack_enemy.x=clampf(smack_player.x+signf(smack_enemy.x-smack_player.x)*48.0,110.0,850.0)
    smack_throw_enemy_y=smack_enemy.y
    smack_throw_phase=1
@@ -5617,7 +5624,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.48
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-10.0)
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-10.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
    smack_anim="strike"
    smack_anim_timer=0.32
    smack_enemy_anim="stagger"
