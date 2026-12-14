@@ -5391,9 +5391,8 @@ func _smack_update(dt):
  smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
- if absf(axis)>0.08:
+ if absf(axis)>0.08 and smack_anim_timer<=0.0:
   smack_anim="walk"
-  smack_anim_timer=0.12
  var dx=smack_player.x-smack_enemy.x
  if smack_enemy_hp>0.0 and smack_player_hp>0.0:
   if absf(dx)>86.0:
