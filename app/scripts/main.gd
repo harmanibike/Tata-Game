@@ -5462,6 +5462,8 @@ func _smack_action(action:String):
    smack_pin_meter=minf(100.0,smack_pin_meter+34.0)
    smack_anim="pin"
    smack_anim_timer=0.65
+   smack_enemy_anim="fall"
+   smack_enemy_anim_timer=1.25
    smack_message="PIN! TAHAN!"
   else:
    smack_message="LEMAHKAN LAWAN DULU!"
