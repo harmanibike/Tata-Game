@@ -5465,9 +5465,12 @@ func _smack_update(dt):
  smack_special_cd=maxf(0.0,smack_special_cd-dt)
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
  smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
- if smack_enemy_anim=="fall" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
+ if smack_enemy_anim=="pinned" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
+  smack_enemy_anim="fall"
+  smack_enemy_anim_timer=0.38
+ elif smack_enemy_anim=="fall" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
   smack_enemy_anim="getup"
-  smack_enemy_anim_timer=0.55
+  smack_enemy_anim_timer=0.72
  elif smack_enemy_anim=="getup" and smack_enemy_anim_timer<=0.0:
   smack_enemy_anim="idle"
  smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
@@ -5558,8 +5561,8 @@ func _smack_action(action:String):
    smack_pin_active=true
    smack_pin_meter=minf(100.0,smack_pin_meter+34.0)
    smack_anim="pin"
-   smack_anim_timer=0.65
-   smack_enemy_anim="fall"
+   smack_anim_timer=1.25
+   smack_enemy_anim="pinned"
    smack_enemy_anim_timer=1.25
    smack_message="PIN! TAHAN!"
   else:
@@ -5830,7 +5833,7 @@ func _draw_tetris():
 
 func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  var facing=1.0 if is_player else -1.0
- var enemy_down=not is_player and smack_enemy_anim=="fall"
+ var enemy_down=not is_player and (smack_enemy_anim=="fall" or smack_enemy_anim=="pinned")
  var active=smack_anim_timer>0.0
  var t=1.0-smack_anim_timer
  var pulse=sin(t*PI)
@@ -5879,9 +5882,11 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
    right_arm=Vector2(43,-27-13*pulse)
    body=Vector2(0.0,-7.0*pulse)
   elif smack_anim=="pin":
-   left_arm=Vector2(-38,40)
-   right_arm=Vector2(38,40)
-   body.y=8.0*pulse
+   left_arm=Vector2(-42,30)
+   right_arm=Vector2(42,30)
+   left_leg=Vector2(-17,43)
+   right_leg=Vector2(17,43)
+   body=Vector2(facing*13.0*pulse,11.0+4.0*pulse)
  elif not is_player and smack_enemy_anim=="getup":
   body=Vector2(0.0,-8.0*pulse)
   left_arm=Vector2(-38,30.0-12.0*pulse)
@@ -6013,6 +6018,17 @@ func _draw_smackdown():
   draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#a9b7d1"),1.5)
  draw_rect(Rect2(400,274,160,34),Color("#17233c"),true,7)
  _txt("TATA WRESTLING",410,297,15,Color("#ffe28a"))
+ if smack_throw_phase==2 or smack_throw_phase==3:
+  var impact_pos=smack_enemy+Vector2(0,78)
+  var impact_strength=1.0 if smack_throw_phase==2 else 0.55
+  var impact_radius=28.0+(1.0-smack_throw_timer/0.72)*38.0
+  draw_arc(impact_pos,impact_radius,0.0,TAU,48,Color(1.0,0.88,0.58,0.72*impact_strength),4.0)
+  draw_arc(impact_pos,impact_radius*0.62,0.0,TAU,40,Color(0.88,0.94,1.0,0.5*impact_strength),2.0)
+  for spark_i in range(8):
+   var spark_angle=TAU*float(spark_i)/8.0
+   var spark_start=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*impact_radius*0.72
+   var spark_end=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*(impact_radius+13.0)
+   draw_line(spark_start,spark_end,Color("#ffe5a1"),2.5)
  _smack_draw_fighter(smack_player,Color("#168bd0"),Color("#e6b895"),true)
  _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
  draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
