@@ -6397,6 +6397,45 @@ func _draw_smackdown():
   for gi in range(7):
    var gx=90.0+float(gi)*130.0
    draw_colored_polygon(PackedVector2Array([Vector2(gx-34,210),Vector2(gx+34,210),Vector2(gx+82,420),Vector2(gx-82,420)]),Color(0.22,0.48,0.78,0.035))
+  # Near-ring spectators behind the side barricades.
+  for side in range(2):
+   var side_x=12.0 if side==0 else 884.0
+   for fan_near in range(6):
+    var fx=side_x+float(fan_near)*12.0
+    var fy=244.0+float((fan_near*13+side*7)%28)
+    var fc=[Color("#d8dce8"),Color("#b94d66"),Color("#e2b76d"),Color("#5b9fca")][(fan_near+side*2)%4]
+    draw_circle(Vector2(fx,fy),4.0,fc.darkened(0.12))
+    draw_colored_polygon(PackedVector2Array([Vector2(fx-5,fy+4),Vector2(fx+5,fy+4),Vector2(fx+8,fy+25),Vector2(fx-8,fy+25)]),fc.darkened(0.35))
+    var cheer_near=absf(sin(smack_timer*4.8+float(fan_near)*0.9))
+    draw_line(Vector2(fx-3,fy+9),Vector2(fx-9,fy-2-cheer_near*7.0),fc,2.0)
+    draw_line(Vector2(fx+3,fy+9),Vector2(fx+9,fy-2-cheer_near*7.0),fc,2.0)
+   # Padded crowd barrier with metal uprights.
+   var rail_y=292.0
+   draw_line(Vector2(side_x-3,rail_y+3),Vector2(side_x+76,rail_y+3),Color("#050a12"),7.0)
+   draw_line(Vector2(side_x-3,rail_y),Vector2(side_x+76,rail_y),Color("#d7e0ec"),3.0)
+   draw_line(Vector2(side_x-3,rail_y+7),Vector2(side_x+76,rail_y+7),Color("#a83b55"),4.0)
+   for post_i in range(4):
+    var post_x=side_x+float(post_i)*25.0
+    draw_rect(Rect2(post_x-2,rail_y-4,4,31),Color("#8293aa"))
+    draw_circle(Vector2(post_x,rail_y-4),3.0,Color("#dce7f4"))
+  # Broadcast camera operators and compact shoulder cameras at ringside.
+  for cam_side in range(2):
+   var cam_x=27.0 if cam_side==0 else 933.0
+   var cam_y=326.0
+   var cam_dir=1.0 if cam_side==0 else -1.0
+   draw_ellipse(Vector2(cam_x,cam_y+31),Vector2(16,5),Color(0,0,0,0.35))
+   draw_colored_polygon(PackedVector2Array([Vector2(cam_x-8,cam_y+7),Vector2(cam_x+8,cam_y+7),Vector2(cam_x+12,cam_y+30),Vector2(cam_x-12,cam_y+30)]),Color("#202d43"))
+   draw_circle(Vector2(cam_x,cam_y+2),7.0,Color("#c28e72"))
+   draw_colored_polygon(PackedVector2Array([Vector2(cam_x-8,cam_y-1),Vector2(cam_x-5,cam_y-10),Vector2(cam_x+5,cam_y-10),Vector2(cam_x+8,cam_y-1)]),Color("#111a29"))
+   draw_line(Vector2(cam_x-6,cam_y+28),Vector2(cam_x-12,cam_y+48),Color("#8c9bb0"),3.0)
+   draw_line(Vector2(cam_x+6,cam_y+28),Vector2(cam_x+12,cam_y+48),Color("#8c9bb0"),3.0)
+   draw_line(Vector2(cam_x,cam_y+28),Vector2(cam_x,cam_y+49),Color("#8c9bb0"),3.0)
+   draw_rect(Rect2(cam_x-5+cam_dir*5,cam_y-5,22,13),Color("#263a55"),true,3)
+   draw_rect(Rect2(cam_x+cam_dir*15,cam_y-3,8,9),Color("#0a1422"),true,2)
+   draw_circle(Vector2(cam_x+cam_dir*22,cam_y+1),3.0,Color("#4bdcff",0.8))
+   if int(smack_timer*3.0+float(cam_side))%2==0:
+    draw_circle(Vector2(cam_x+cam_dir*5,cam_y-7),2.2,Color("#ff435f"))
+   draw_line(Vector2(cam_x+cam_dir*2,cam_y+4),Vector2(cam_x+cam_dir*30,cam_y-8),Color("#b7c8dc",0.75),2.0)
   # Deep cast shadow, steel platform and illuminated ring apron.
   draw_colored_polygon(PackedVector2Array([Vector2(92,410),Vector2(868,410),Vector2(925,452),Vector2(35,452)]),Color(0,0,0,0.5))
   draw_colored_polygon(PackedVector2Array([Vector2(105,337),Vector2(855,337),Vector2(914,432),Vector2(46,432)]),Color("#182438"))
