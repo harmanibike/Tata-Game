@@ -269,6 +269,9 @@ var smack_tournament_match=0
 var smack_enemy_power=1.0
 var smack_opponent_name="THE ROOKIE"
 var smack_champion_title=false
+var smack_throw_phase=0
+var smack_throw_timer=0.0
+var smack_throw_enemy_y=300.0
 var tetris_board=[]
 var tetris_piece=[]
 var tetris_next_piece=[]
@@ -5401,6 +5404,9 @@ func _start(which):
   smack_enemy_anim="idle"
   smack_enemy_anim_timer=0.0
   smack_enemy_attack_cd=1.0
+  smack_throw_phase=0
+  smack_throw_timer=0.0
+  smack_throw_enemy_y=300.0
   smack_pin_meter=0.0
   smack_pin_active=false
   smack_reward_paid=false
@@ -5466,11 +5472,36 @@ func _smack_update(dt):
   smack_enemy_anim="idle"
  smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
- smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
- if absf(axis)>0.08 and smack_anim_timer<=0.0:
-  smack_anim="walk"
+ if smack_throw_phase>0:
+  smack_throw_timer=maxf(0.0,smack_throw_timer-dt)
+  if smack_throw_phase==1:
+   var lift_t=1.0-smack_throw_timer/0.30
+   smack_enemy.y=lerpf(smack_throw_enemy_y,smack_throw_enemy_y-58.0,smoothstep(0.0,1.0,lift_t))
+   if smack_throw_timer<=0.0:
+    smack_throw_phase=2
+    smack_throw_timer=0.28
+    smack_enemy_anim="slam"
+    smack_enemy_anim_timer=0.28
+  elif smack_throw_phase==2:
+   var slam_t=1.0-smack_throw_timer/0.28
+   smack_enemy.y=lerpf(smack_throw_enemy_y-58.0,smack_throw_enemy_y+8.0,smoothstep(0.0,1.0,slam_t))
+   if smack_throw_timer<=0.0:
+    smack_throw_phase=3
+    smack_throw_timer=0.72
+    smack_enemy.y=smack_throw_enemy_y
+    smack_enemy_anim="fall"
+    smack_enemy_anim_timer=1.25
+  else:
+   smack_enemy.y=smack_throw_enemy_y
+   if smack_throw_timer<=0.0:
+    smack_throw_phase=0
+    smack_throw_enemy_y=300.0
+ else:
+  smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
+  if absf(axis)>0.08 and smack_anim_timer<=0.0:
+   smack_anim="walk"
  var dx=smack_player.x-smack_enemy.x
- if smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
+ if smack_throw_phase==0 and smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
   if absf(dx)>86.0:
    smack_enemy.x+=signf(dx)*105.0*dt
   elif smack_enemy_attack_cd<=0.0:
@@ -5548,14 +5579,21 @@ func _smack_action(action:String):
  elif action=="grapple":
   if smack_cd>0.0: return
   smack_cd=0.9
-  if close:
+  if close and smack_throw_phase==0 and smack_enemy_anim!="fall" and smack_enemy_anim!="getup":
    smack_enemy_hp=maxf(0.0,smack_enemy_hp-18.0)
-   smack_enemy.x=clampf(smack_enemy.x+signf(smack_enemy.x-smack_player.x)*42.0,110.0,850.0)
+   smack_enemy.x=clampf(smack_player.x+signf(smack_enemy.x-smack_player.x)*48.0,110.0,850.0)
+   smack_throw_enemy_y=smack_enemy.y
+   smack_throw_phase=1
+   smack_throw_timer=0.30
    smack_anim="slam"
-   smack_anim_timer=0.65
-   smack_enemy_anim="fall"
-   smack_enemy_anim_timer=1.05
-   smack_message="BANTINGAN KERAS!"
+   smack_anim_timer=0.90
+   smack_enemy_anim="lift"
+   smack_enemy_anim_timer=0.58
+   smack_message="ANGKATAN! BANTING!";
+  elif close:
+   smack_message="LAWAN BELUM SIAP!";
+  else:
+   smack_message="TERLALU JAUH!"
   else:
    smack_message="TERLALU JAUH!"
  else:
