@@ -4890,39 +4890,73 @@ func _draw_city():
   var bp=bullet.pos-city_camera
   draw_circle(bp,7,Color(1.0,0.78,0.28,0.25))
   draw_circle(bp,3,Color("#ffe27a"))
- # Top HUD with mission and health.
- draw_rect(Rect2(14,12,932,83),Color(0.035,0.065,0.105,0.94),true,12)
- draw_rect(Rect2(14,12,932,5),Color("#e6bd58"),true,3)
- _txt("GTA • TATA CITY",30,42,21,Color("#ffe28a"))
- _txt("HP",30,68,12,Color("#a9c9dd"))
- draw_rect(Rect2(58,57,140,12),Color("#263548"),true,5)
- draw_rect(Rect2(58,57,140*city_health/100.0,12),Color("#39d58a"),true,5)
- _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
- _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
- if city_wanted>0: _txt("KABUR: %02d dtk"%int(maxf(0.0,90.0-city_escape_timer)),500,88,11,Color("#ffcf68"))
+ # HUD bergaya game aksi top-down tropis: tombol jeda, bar nyawa, dan minimap.
+ draw_circle(Vector2(58,58),39,Color(0.05,0.10,0.10,0.72))
+ draw_circle(Vector2(58,58),32,Color("#3f9e38"))
+ draw_circle(Vector2(58,58),26,Color("#235b2b"))
+ draw_rect(Rect2(49,43,7,30),Color("#f4f0d7"),true,2)
+ draw_rect(Rect2(62,43,7,30),Color("#f4f0d7"),true,2)
+ draw_rect(Rect2(112,27,340,45),Color(0.06,0.07,0.07,0.76),true,7)
+ draw_rect(Rect2(119,34,32,31),Color("#e9e9df"),true,3)
+ draw_rect(Rect2(132,39,6,21),Color("#c93c32"),true,1)
+ draw_rect(Rect2(124,46,22,6),Color("#c93c32"),true,1)
+ draw_rect(Rect2(158,37,286,25),Color("#301e1c"),true,4)
+ draw_rect(Rect2(162,41,278.0*city_health/100.0,17),Color("#c52f27"),true,3)
+ draw_rect(Rect2(158,37,286,25),Color("#f0c7a1",0.65),false,3)
+ _txt("TATA CITY",470,43,15,Color("#fff0cf"))
+ _txt("KOIN %d  •  %d KM/J"%[coins_wallet,int(city_car_speed)],470,65,12,Color("#fff0cf"))
+ _txt("★".repeat(city_wanted),770,43,16,Color("#ffd45b"))
+ if city_wanted>0: _txt("KABUR %02d"%int(maxf(0.0,90.0-city_escape_timer)),770,65,11,Color("#fff0cf"))
  if city_disguise_timer>0.0:
-  _txt("MENYAMAR %02d dtk"%int(ceil(city_disguise_timer)),660,88,11,Color("#8fffc0"))
+  _txt("MENYAMAR %02d"%int(ceil(city_disguise_timer)),650,88,11,Color("#a8ffc4"))
  elif city_disguise_cooldown>0.0:
-  _txt("SAMAR SIAP %02d dtk"%int(ceil(city_disguise_cooldown)),660,88,11,Color("#aab4c2"))
- _txt(("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else ("PERAHU" if city_vehicle_type=="boat" else "MOBIL")))+"  %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
- _txt(city_message,500,69,12,Color("#9ce8ff"))
- _txt("IKAN: %d   •   KOIN: %d"%[city_fish_count,city_fish_count*5],800,69,12,Color("#9ce8ff"))
- # Compact touch controls, safely separated from one another.
- draw_circle(Vector2(112,425),62,Color(0.06,0.11,0.18,0.88))
- draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
- draw_circle(Vector2(608,425),39,Color("#214e72"))
- draw_circle(Vector2(608,420),34,Color("#347ca7"))
+  _txt("SAMAR SIAP %02d"%int(ceil(city_disguise_cooldown)),650,88,11,Color("#fff0cf"))
+ _txt(city_message,470,88,11,Color("#fff0cf"))
+ _city_draw_minimap()
+ # Joystick analog besar transparan, dengan arah penunjuk seperti game konsol.
+ var stick_center=Vector2(132,414)
+ draw_circle(stick_center+Vector2(3,5),103,Color(0.01,0.04,0.02,0.36))
+ draw_circle(stick_center,98,Color(0.10,0.24,0.06,0.50))
+ draw_circle(stick_center,98,Color("#b8e878",0.62),false,5.0)
+ draw_circle(stick_center,65,Color("#203d12",0.48),false,3.0)
+ for direction in range(4):
+  var a=float(direction)*PI*0.5
+  var tip=stick_center+Vector2(cos(a),sin(a))*83.0
+  var side=Vector2(-sin(a),cos(a))*13.0
+  draw_colored_polygon(PackedVector2Array([tip+Vector2(cos(a),sin(a))*12.0,tip-side,tip+side]),Color("#c4e75b",0.88))
+ draw_circle(stick_center+analog_axis*48.0,37,Color("#8ad82c",0.78))
+ draw_circle(stick_center+analog_axis*48.0,28,Color("#c4f34b",0.75),false,3.0)
+ # Tombol aksi bundar berukuran besar, terpisah agar mudah disentuh.
+ draw_circle(Vector2(608,425),43,Color("#153e32",0.78))
+ draw_circle(Vector2(608,420),36,Color("#3a9a69"))
  _txt("TOKO" if _city_near_shop()>=0 else "AKSI",578,425,13,Color.WHITE)
- draw_circle(Vector2(710,425),35,Color("#66508d"))
- draw_circle(Vector2(710,420),30,Color("#9273bd"))
+ draw_circle(Vector2(710,425),40,Color("#392d58",0.82))
+ draw_circle(Vector2(710,420),33,Color("#9570c4"))
  _txt("SAMAR",682,425,12,Color.WHITE)
- draw_circle(Vector2(835,425),35,Color("#713b3c"))
- draw_circle(Vector2(835,420),30,Color("#b6534e"))
+ draw_circle(Vector2(835,425),42,Color("#4c2022",0.86))
+ draw_circle(Vector2(835,420),35,Color("#c94b43"))
  _txt("TEMBAK",803,425,12,Color.WHITE)
- draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
- _txt("PAUSE",39,127,14,Color.WHITE)
  if city_shop_open:
   _city_draw_shop_interior()
+
+func _city_draw_minimap():
+ # Mini-map memperlihatkan jalan, garis pantai, posisi pemain, dan target misi.
+ var r=Rect2(12,126,142,106)
+ draw_rect(r,Color(0.02,0.05,0.06,0.84),true,8)
+ draw_rect(Rect2(17,131,132,96),Color("#4b7551"),true,5)
+ for road in range(3):
+  var rx=34.0+float(road)*42.0
+  draw_rect(Rect2(rx,132,8,94),Color("#687078"),true,2)
+ for road_y in [158.0,190.0]:
+  draw_rect(Rect2(18,road_y,130,7),Color("#687078"),true,2)
+ draw_rect(Rect2(125,132,22,94),Color("#d9c18b"))
+ draw_rect(Rect2(139,132,8,94),Color("#3198b5"))
+ var player_dot=Vector2(20.0+clampf((city_player.x/2125.0)*124.0,0.0,124.0),136.0+clampf((city_player.y/540.0)*86.0,0.0,86.0))
+ draw_circle(player_dot,4.5,Color("#f4e75b"))
+ var target_dot=Vector2(20.0+clampf((city_target.x/2125.0)*124.0,0.0,124.0),136.0+clampf((city_target.y/540.0)*86.0,0.0,86.0))
+ draw_circle(target_dot,3.5,Color("#ff655c"))
+ draw_rect(r,Color("#d4e0d2",0.8),false,2.0)
+ _txt("MAP",20,124,10,Color("#fff2c9"))
 
 func _commando_jump():
  if commando_grounded:
