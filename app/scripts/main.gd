@@ -6322,24 +6322,30 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  draw_arc(p+Vector2(10,-3),11.0,0.38,2.98,18,shirt.darkened(0.12),2.0)
  draw_line(p+Vector2(-15,8),p+Vector2(-9,24),shirt.darkened(0.2),2.0)
  draw_line(p+Vector2(15,8),p+Vector2(9,24),shirt.darkened(0.28),2.0)
- # Shoulder caps, bent arms and wrist tape.
- draw_circle(p+Vector2(-18,-5),8,shirt.lightened(0.1))
- draw_circle(p+Vector2(18*build_width,-5),8*build_width,shirt.darkened(0.12))
- _smack_draw_tapered_limb(p+Vector2(-16*build_width,-5),p+left_arm,15.0*arm_weight,shirt,shirt.lightened(0.22))
- _smack_draw_tapered_limb(p+Vector2(16*build_width,-5),p+right_arm,15.0*arm_weight,shirt,shirt.lightened(0.18))
- # Elbows, forearms and wrist transitions are drawn as connected human limbs.
- var left_elbow=p+left_arm+Vector2(-3,7)
- var right_elbow=p+right_arm+Vector2(3,7)
- draw_circle(left_elbow,5.8*arm_weight,skin.darkened(0.05))
- draw_circle(right_elbow,5.8*arm_weight,skin.darkened(0.05))
- _smack_draw_tapered_limb(left_elbow,left_elbow+Vector2(-2,8),10.0*arm_weight,skin,skin.lightened(0.2))
- _smack_draw_tapered_limb(right_elbow,right_elbow+Vector2(2,8),10.0*arm_weight,skin,skin.lightened(0.16))
- draw_line(left_elbow+Vector2(-2,3),left_elbow+Vector2(-4,10),skin.lightened(0.18),2.0)
- draw_line(right_elbow+Vector2(2,3),right_elbow+Vector2(4,10),skin.lightened(0.12),2.0)
- draw_line(p+left_arm+Vector2(-2,3),p+left_arm+Vector2(1,8),Color("#e7e9ec"),4.0)
- draw_line(p+right_arm+Vector2(-1,3),p+right_arm+Vector2(2,8),Color("#e7e9ec"),4.0)
- draw_circle(p+left_arm+Vector2(-3,8),5.0,skin)
- draw_circle(p+right_arm+Vector2(3,8),5.0,skin)
+ # Connected shoulder-to-wrist anatomy: elbow position follows each attack pose.
+ var left_shoulder=p+Vector2(-17*build_width,-5)
+ var right_shoulder=p+Vector2(17*build_width,-5)
+ var left_wrist=p+left_arm+Vector2(-2,7)
+ var right_wrist=p+right_arm+Vector2(2,7)
+ var left_elbow=left_shoulder.lerp(left_wrist,0.57)+Vector2(-2,1)
+ var right_elbow=right_shoulder.lerp(right_wrist,0.57)+Vector2(2,1)
+ # Deltoid caps overlap the upper-arm joints to avoid visible gaps.
+ draw_circle(left_shoulder,9.0*arm_weight,shirt.lightened(0.12))
+ draw_circle(right_shoulder,9.0*arm_weight,shirt.darkened(0.1))
+ _smack_draw_tapered_limb(left_shoulder,left_elbow,14.0*arm_weight,shirt,shirt.lightened(0.2))
+ _smack_draw_tapered_limb(right_shoulder,right_elbow,14.0*arm_weight,shirt,shirt.lightened(0.16))
+ # Forearms now span the actual elbow-to-wrist distance in every animation pose.
+ draw_circle(left_elbow,6.2*arm_weight,skin.darkened(0.04))
+ draw_circle(right_elbow,6.2*arm_weight,skin.darkened(0.04))
+ _smack_draw_tapered_limb(left_elbow,left_wrist,10.5*arm_weight,skin,skin.lightened(0.18))
+ _smack_draw_tapered_limb(right_elbow,right_wrist,10.5*arm_weight,skin,skin.lightened(0.14))
+ draw_line(left_elbow+Vector2(-2,-2),left_wrist+Vector2(-2,-3),skin.lightened(0.2),2.0)
+ draw_line(right_elbow+Vector2(2,-2),right_wrist+Vector2(2,-3),skin.lightened(0.12),2.0)
+ # Wrist tape and compact fists finish each arm silhouette.
+ draw_line(left_wrist+Vector2(-3,-3),left_wrist+Vector2(3,2),Color("#e7e9ec"),4.0)
+ draw_line(right_wrist+Vector2(-3,-3),right_wrist+Vector2(3,2),Color("#e7e9ec"),4.0)
+ draw_circle(left_wrist,5.8,skin)
+ draw_circle(right_wrist,5.8,skin)
  # Neck, jaw, ears and hair; face is angled toward the opponent.
  # Neck blends into the trapezius and jaw instead of looking like a separate block.
  draw_colored_polygon(PackedVector2Array([
