@@ -257,6 +257,8 @@ var smack_special_cd=0.0
 var smack_guard_timer=0.0
 var smack_dodge_timer=0.0
 var smack_dodge_cd=0.0
+var smack_combo_count=0
+var smack_combo_timer=0.0
 var smack_message="DEKATI LAWAN!"
 var smack_anim="idle"
 var smack_anim_timer=0.0
@@ -5489,6 +5491,8 @@ func _start(which):
   smack_timer=180.0
   smack_cd=0.0
   smack_special_cd=0.0
+  smack_combo_count=0
+  smack_combo_timer=0.0
   smack_message="DEKATI LAWAN!"
   smack_anim="idle"
   smack_anim_timer=0.0
@@ -5557,6 +5561,8 @@ func _smack_update(dt):
  smack_guard_timer=maxf(0.0,smack_guard_timer-dt)
  smack_dodge_timer=maxf(0.0,smack_dodge_timer-dt)
  smack_dodge_cd=maxf(0.0,smack_dodge_cd-dt)
+ smack_combo_timer=maxf(0.0,smack_combo_timer-dt)
+ if smack_combo_timer<=0.0: smack_combo_count=0
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
  smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
  if smack_enemy_anim=="pinned" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
@@ -5645,6 +5651,14 @@ func _advance_smack_tournament():
  smack_tournament_match+=1
  _start("smackdown")
 
+func _smack_combo_damage(base_damage:float)->float:
+ smack_combo_count=mini(smack_combo_count+1,5)
+ smack_combo_timer=1.65
+ var multiplier=1.0+float(smack_combo_count-1)*0.12
+ if smack_combo_count>=5:
+  smack_message="KOMBO MAKSIMUM! x%.2f"%multiplier
+ return base_damage*multiplier
+
 func _smack_action(action:String):
  if mode!="smackdown": return
  var close=absf(smack_player.x-smack_enemy.x)<145.0
@@ -5696,7 +5710,7 @@ func _smack_action(action:String):
   if smack_special_cd>0.0: return
   smack_special_cd=10.0
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-34.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(34.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="finisher"
    smack_anim_timer=0.8
    smack_enemy_anim="fall"
@@ -5708,7 +5722,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.9
   if close and smack_throw_phase==0 and smack_enemy_anim!="fall" and smack_enemy_anim!="getup":
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-18.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(18.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_enemy.x=clampf(smack_player.x+signf(smack_enemy.x-smack_player.x)*48.0,110.0,850.0)
    smack_throw_enemy_y=smack_enemy.y
    smack_throw_phase=1
@@ -5726,7 +5740,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.48
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-10.0*(1.2 if owned_items.get("smack_power",false) else 1.0))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(10.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="strike"
    smack_anim_timer=0.32
    smack_enemy_anim="stagger"
@@ -6190,6 +6204,11 @@ func _draw_smackdown():
   _txt("TURNAMEN %d/3"%smack_tournament_match,410,104,13,Color("#8be9ff"))
  elif smack_champion_title:
   _txt("PEMEGANG SABUK JUARA",375,104,13,Color("#ffe28a"))
+ if smack_combo_count>0 and smack_combo_timer>0.0:
+  var combo_x=clampf(smack_combo_timer/1.65,0.0,1.0)
+  draw_rect(Rect2(390,112,180,24),Color("#111a2b",0.9),true,7)
+  draw_rect(Rect2(394,116,172*combo_x,16),Color("#ffb84d"),true,5)
+  _txt("KOMBO x%.2f"% (1.0+float(smack_combo_count-1)*0.12),414,130,12,Color("#fff0bd"))
  draw_rect(Rect2(300,456,360,34),Color(0.04,0.07,0.13,0.82),true,9)
  _txt(smack_message,320,479,15,Color("#ffe28a"))
  draw_circle(Vector2(112,425),62,Color(0.12,0.19,0.31,0.82))
