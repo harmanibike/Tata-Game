@@ -261,6 +261,10 @@ var smack_combo_count=0
 var smack_combo_timer=0.0
 var smack_enemy_guard_timer=0.0
 var smack_enemy_guard_cd=3.2
+var smack_selected_character=0
+var smack_unlocked_characters={"0":true,"1":false,"2":false,"3":false,"4":false,"5":false}
+var smack_character_message="PILIH PEGULAT ANDALANMU"
+var smack_character_roster=[{"name":"TITAN BLUE","role":"POWERHOUSE","price":0,"currency":"KOIN","power":1.0,"speed":1.0,"defense":1.0,"shirt":Color("#168bd0"),"skin":Color("#d6a27f")},{"name":"CRIMSON FURY","role":"STRIKER","price":250,"currency":"KOIN","power":1.12,"speed":1.08,"defense":0.92,"shirt":Color("#b8324e"),"skin":Color("#c98d6d")},{"name":"IRON MAUL","role":"HEAVYWEIGHT","price":450,"currency":"KOIN","power":1.25,"speed":0.88,"defense":1.18,"shirt":Color("#555d69"),"skin":Color("#a9785c")},{"name":"SHADOW ACE","role":"TECHNICAL","price":650,"currency":"KOIN","power":0.98,"speed":1.22,"defense":1.0,"shirt":Color("#352d58"),"skin":Color("#d5a17e")},{"name":"GOLDEN VIPER","role":"LEGEND","price":8,"currency":"DIAMOND","power":1.18,"speed":1.12,"defense":1.12,"shirt":Color("#b58a2c"),"skin":Color("#c58c69")},{"name":"NIGHT REAPER","role":"ELITE","price":12,"currency":"DIAMOND","power":1.3,"speed":1.0,"defense":1.25,"shirt":Color("#202633"),"skin":Color("#986d59")}]
 var smack_message="DEKATI LAWAN!"
 var smack_anim="idle"
 var smack_anim_timer=0.0
@@ -551,6 +555,8 @@ func _load_save():
   best_scores=cfg.get_value("progress","best_scores",best_scores)
   resume_snapshot=cfg.get_value("progress","resume_snapshot",{})
   smack_champion_title=bool(cfg.get_value("progress","smack_champion_title",false))
+  smack_selected_character=clampi(int(cfg.get_value("smackdown","selected_character",0)),0,smack_character_roster.size()-1)
+  smack_unlocked_characters=cfg.get_value("smackdown","unlocked_characters",smack_unlocked_characters)
   pet_hatched=bool(cfg.get_value("pet","hatched",pet_hatched))
   pet_name=str(cfg.get_value("pet","name",pet_name))
   pet_hunger=float(cfg.get_value("pet","hunger",pet_hunger))
@@ -609,6 +615,8 @@ func _save_game():
  cfg.set_value("progress","adventure_unlocked_level",adventure_unlocked_level)
  cfg.set_value("progress","best_scores",best_scores)
  cfg.set_value("progress","smack_champion_title",smack_champion_title)
+ cfg.set_value("smackdown","selected_character",smack_selected_character)
+ cfg.set_value("smackdown","unlocked_characters",smack_unlocked_characters)
  cfg.set_value("pet","hatched",pet_hatched)
  cfg.set_value("pet","name",pet_name)
  cfg.set_value("pet","hunger",pet_hunger)
@@ -1010,6 +1018,7 @@ func _draw():
  elif mode=="breaker": _draw_breaker()
  elif mode=="football": _draw_football()
  elif mode=="smackdown": _draw_smackdown()
+ elif mode=="smack_character_select": _draw_smack_character_select()
  elif mode=="smack_finish": _draw_smack_finish()
  elif mode=="tetris_setup": _draw_tetris_setup()
  elif mode=="tetris": _draw_tetris()
@@ -3857,6 +3866,8 @@ func _input(e):
     else:
      snake_touch_index=e.index
      snake_touch_start=p
+   elif mode=="smack_character_select":
+    _smack_character_select_click(p)
    elif mode=="smackdown":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true
     elif p.x<280 and p.y>330:
@@ -5469,9 +5480,14 @@ func _draw_commando_controls():
   _txt(item.t,item.p.x-35,item.p.y+6,15,Color.WHITE)
 
 func _start(which):
+ if which=="smackdown":
+  mode="smack_character_select"
+  smack_character_message="PILIH PEGULAT ANDALANMU"
+  queue_redraw()
+  return
  resume_snapshot={}
  last_played_mode=which
- mode=which
+ mode="smackdown" if which=="smackdown_battle" else which
  game_paused=false
  analog_axis=Vector2.ZERO
  debris.clear()
@@ -5485,7 +5501,7 @@ func _start(which):
  race_gas_touch=-1
  race_brake_touch=-1
  if which=="metal_slug": _commando_start()
- if which=="smackdown":
+ if which=="smackdown_battle":
   smack_player=Vector2(310,300)
   smack_enemy=Vector2(650,300)
   smack_player_hp=100.0
@@ -6208,7 +6224,8 @@ func _draw_smackdown():
    var spark_start=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*impact_radius*0.72
    var spark_end=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*(impact_radius+13.0)
    draw_line(spark_start,spark_end,Color("#ffe5a1"),2.5)
- _smack_draw_fighter(smack_player,Color("#168bd0"),Color("#e6b895"),true)
+ var player_style=smack_character_roster[smack_selected_character]
+ _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true)
  _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
  draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
  draw_rect(Rect2(586,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
