@@ -6095,7 +6095,7 @@ func _draw_tetris():
  _txt("JEDA",48,75,14,Color.WHITE)
  _txt("ROTASI: ↑ / X    JATUHKAN: SPASI    MODEL: C",330,510,12,ink)
 
-func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
+func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, variant:int=0):
  var facing=1.0 if is_player else -1.0
  var enemy_down=not is_player and (smack_enemy_anim=="fall" or smack_enemy_anim=="pinned")
  var active=smack_anim_timer>0.0
@@ -6232,7 +6232,7 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  draw_line(p+right_leg+Vector2(8,18),p+right_leg+Vector2(13,27),Color("#596879"),2.0)
  # Shorts, waist band and torso silhouette.
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-19,17),p+Vector2(18,17),p+Vector2(21,38),
+  p+Vector2(-19*build_width,17),p+Vector2(18*build_width,17),p+Vector2(21*build_width,38),
   p+Vector2(8,43),p+Vector2(-17,39)
  ]),shirt.darkened(0.38))
  draw_line(p+Vector2(-17,17),p+Vector2(18,17),Color("#151d2a"),6.0)
@@ -6316,7 +6316,7 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  draw_line(p+Vector2(11*facing,-21),p+Vector2(14*facing,-18),skin.darkened(0.28),1.5)
  draw_line(p+Vector2(6*facing,-14),p+Vector2(12*facing,-15),Color("#713f42"),1.8)
  # Distinct anime hair silhouette with swept spikes; same identity persists in every pose.
- var hair=Color("#111a2a") if is_player else Color("#30202a")
+ var hair=Color("#111a2a") if is_player else [Color("#30202a"),Color("#171b25"),Color("#5a3020"),Color("#252b3a"),Color("#d1a23c"),Color("#17131f")][posmod(variant,6)]
  draw_colored_polygon(PackedVector2Array([
   p+Vector2(-17,-27),p+Vector2(-20,-42),p+Vector2(-8,-37),
   p+Vector2(-5,-51),p+Vector2(3,-40),p+Vector2(12,-48),
@@ -6529,8 +6529,12 @@ func _draw_smackdown():
     var spark_end=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*(impact_radius+13.0)
     draw_line(spark_start,spark_end,Color("#ffe5a1"),2.5)
   var player_style=smack_character_roster[smack_selected_character]
-  _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true)
-  _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
+  var opponent_variant=posmod(abs(smack_opponent_name.hash()),smack_character_roster.size())
+  if opponent_variant==smack_selected_character:
+   opponent_variant=posmod(opponent_variant+1,smack_character_roster.size())
+  var opponent_style=smack_character_roster[opponent_variant]
+  _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true,smack_selected_character)
+  _smack_draw_fighter(smack_enemy,opponent_style.shirt.darkened(0.08),opponent_style.skin,false,opponent_variant)
   # Broadcast framing marks and synchronized camera flashes on big impacts.
   var broadcast_impact=(smack_anim=="strike" and smack_anim_timer>0.14) or smack_throw_phase==2
   var frame_alpha=0.42 if broadcast_impact else 0.16
