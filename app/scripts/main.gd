@@ -4336,12 +4336,12 @@ func _city_update(dt):
   city_target=Vector2(1320,350)
   city_message="POLISI LENGAH! ANTARKAN MOBIL KE GARASI HIJAU"
  var nearest_cop_distance=99999.0
-  for cop in city_police:
-   nearest_cop_distance=minf(nearest_cop_distance,cop.pos.distance_to(city_player))
-   var delta=(city_player-cop.pos)
-   if delta.length()>1.0:
-    var chase_speed=35.0 if city_disguise_timer>0.0 else 95.0
-    cop.pos+=delta.normalized()*chase_speed*dt
+ for cop in city_police:
+  nearest_cop_distance=minf(nearest_cop_distance,cop.pos.distance_to(city_player))
+  var delta=(city_player-cop.pos)
+  if delta.length()>1.0:
+   var chase_speed=35.0 if city_disguise_timer>0.0 else 95.0
+   cop.pos+=delta.normalized()*chase_speed*dt
   if cop.pos.distance_to(city_player)<28.0 and not city_in_car:
    city_health=maxf(0.0,city_health-18.0*dt)
   if cop.pos.distance_to(city_player)<34.0 and city_in_car:
