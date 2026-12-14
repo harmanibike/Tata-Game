@@ -4625,9 +4625,11 @@ func _draw_city():
   var ty=float((texture*97)%520)-city_camera.y
   if tx>-12.0 and tx<W+12.0 and ty>-8.0 and ty<H+8.0:
    draw_line(Vector2(tx,ty),Vector2(tx+7.0,ty-1.5),Color("#687078",0.20),1.0)
- for joint in range(24):
-  var jy=float(joint)*24.0-fmod(city_camera.y,24.0)
-  draw_line(Vector2(101.0-city_camera.x*0.0,jy),Vector2(101.0-city_camera.x*0.0,jy+12.0),Color("#eee9d9",0.35),1.0)
+ for street_joint in range(-2,9):
+  var sidewalk_x=float(street_joint)*220.0-city_camera.x-4.0
+  for joint in range(24):
+   var jy=float(joint)*24.0-fmod(city_camera.y,24.0)
+   draw_line(Vector2(sidewalk_x,jy),Vector2(sidewalk_x,jy+12.0),Color("#eee9d9",0.35),1.0)
  # Seven named commercial landmarks along the main shopping street.
  var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
  var shop_colors=[Color("#278c79"),Color("#3d78a8"),Color("#bd6c36"),Color("#596d9e"),Color("#c85e48"),Color("#4c9b59"),Color("#277d9b")]
