@@ -6254,42 +6254,94 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   draw_circle(pos+Vector2(-facing*25,-8),6.0,Color(1.0,0.45,0.32,0.35))
 
 func _draw_smackdown():
- draw_rect(Rect2(0,0,W,H),Color("#090e1b"))
- draw_rect(Rect2(0,0,W,112),Color("#171d32"))
- for i in range(62):
-  var cx=12.0+float(i)*15.0
-  var cy=65.0+float(i%4)*9.0
-  draw_circle(Vector2(cx,cy),3.2,[Color("#ffdc83"),Color("#68dfff"),Color("#fa6c91"),Color("#d9e5ff")][i%4])
- for lx in [205.0,480.0,755.0]:
-  draw_colored_polygon(PackedVector2Array([Vector2(lx-22,0),Vector2(lx+22,0),Vector2(lx+145,145),Vector2(lx-145,145)]),Color(0.55,0.72,1.0,0.045))
-  draw_circle(Vector2(lx,8),13,Color("#fff0b8"))
- draw_colored_polygon(PackedVector2Array([Vector2(105,155),Vector2(855,155),Vector2(920,440),Vector2(40,440)]),Color("#101725"))
- draw_colored_polygon(PackedVector2Array([Vector2(118,160),Vector2(842,160),Vector2(895,420),Vector2(65,420)]),Color("#252d42"))
- draw_colored_polygon(PackedVector2Array([Vector2(150,190),Vector2(810,190),Vector2(850,380),Vector2(110,380)]),Color("#d7dce7"))
- draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color("#6f7890"))
- # Arena mat: padded canvas seams, subtle scuffs and overhead light pools.
- for mat_row in range(5):
-  var mat_y=207.0+float(mat_row)*39.0
-  draw_line(Vector2(145,mat_y),Vector2(815,mat_y+float(mat_row)*1.8),Color("#aeb8ca",0.12),1.0)
- for mat_mark in range(34):
-  var mark_x=165.0+float((mat_mark*83)%630)
-  var mark_y=207.0+float((mat_mark*47)%145)
-  draw_line(Vector2(mark_x,mark_y),Vector2(mark_x+5.0,mark_y-2.0),Color("#e2e6ed",0.16),1.0)
- draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0.035))
- for i in range(1,6):
-  var xx=158.0+float(i)*107.0
-  draw_line(Vector2(xx,198),Vector2(122.0+(xx-158.0)*1.11,370),Color(0.88,0.92,1.0,0.12),1.0)
- draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0))
- draw_polyline(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370),Vector2(158,197)]),Color("#dfe8f7"),3.0,true)
- for corner in [Vector2(118,160),Vector2(842,160),Vector2(65,420),Vector2(895,420)]:
-  draw_rect(Rect2(corner.x-8,corner.y-18,16,64),Color("#c9d3e5"),true,4)
-  draw_rect(Rect2(corner.x-12,corner.y-21,24,12),Color("#e94d69"),true,4)
- for i in range(3):
-  var yy=215.0+float(i)*66.0
-  draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#f4f5fb"),5.0-float(i)*0.5)
-  draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#a9b7d1"),1.5)
- draw_rect(Rect2(400,274,160,34),Color("#17233c"),true,7)
- _txt("TATA WRESTLING",410,297,15,Color("#ffe28a"))
+  # Stadium bowl and roof trusses.
+  draw_rect(Rect2(0,0,W,H),Color("#050914"))
+  draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(960,0),Vector2(875,82),Vector2(85,82)]),Color("#080e1a"))
+  draw_line(Vector2(28,22),Vector2(932,22),Color("#526781"),5.0)
+  for tx in [90.0,300.0,510.0,720.0,900.0]:
+   draw_line(Vector2(tx,22),Vector2(tx-32,112),Color("#34465f"),3.0)
+  # Three audience tiers with individually lit spectators.
+  for tier in range(3):
+   var ty=73.0+float(tier)*29.0
+   draw_rect(Rect2(0,ty,960,29),[Color("#18243a"),Color("#202b40"),Color("#111d30")][tier])
+   for fan in range(76):
+    var fx=7.0+float(fan)*12.6+float((fan+tier)%3)*2.0
+    var fy=ty+7.0+float((fan*7+tier*11)%13)
+    var fc=[Color("#d7dce8"),Color("#8ba2c4"),Color("#b84c64"),Color("#e2b76d"),Color("#3e91b7")][(fan*3+tier*2)%5]
+    draw_circle(Vector2(fx,fy),2.4,fc)
+    draw_line(Vector2(fx,fy+2),Vector2(fx,fy+8),fc.darkened(0.35),2.0)
+    if fan%9==0: draw_circle(Vector2(fx+2,fy-5),2.0,Color("#b9efff",0.85))
+  # Lighting beams and overhead spotlights.
+  for lx in [145.0,335.0,625.0,815.0]:
+   draw_colored_polygon(PackedVector2Array([Vector2(lx-12,32),Vector2(lx+12,32),Vector2(lx+125,208),Vector2(lx-125,208)]),Color(0.48,0.72,1.0,0.055))
+   draw_circle(Vector2(lx,34),10.0,Color("#fff0c2"))
+   draw_circle(Vector2(lx,34),17.0,Color(0.45,0.72,1.0,0.12))
+  # Main entrance LED screen and side displays.
+  draw_rect(Rect2(350,60,260,68),Color("#080d18"),true,9)
+  draw_rect(Rect2(357,66,246,56),Color("#102d50"),true,6)
+  draw_rect(Rect2(364,72,232,44),Color("#07528a"),true,4)
+  _txt("TATA  SMACKDOWN",385,101,21,Color("#e8f6ff"))
+  draw_line(Vector2(372,110),Vector2(588,110),Color("#4ad7ff",0.8),2.0)
+  for sx in [42.0,875.0]:
+   draw_rect(Rect2(sx,84,42,74),Color("#080e1b"),true,5)
+   draw_rect(Rect2(sx+4,89,34,64),Color("#173d63"),true,3)
+   draw_line(Vector2(sx+8,98),Vector2(sx+34,98),Color("#4bdcff"),3.0)
+   draw_line(Vector2(sx+8,108),Vector2(sx+34,108),Color("#e64d72"),3.0)
+  # Dark ringside floor, barricades and reflected light.
+  draw_rect(Rect2(0,160,960,320),Color("#090f1b"))
+  draw_rect(Rect2(0,178,960,30),Color("#18263a"))
+  for bx in range(0,960,48):
+   draw_line(Vector2(float(bx),180),Vector2(float(bx+12),207),Color("#50617a",0.48),2.0)
+  for gi in range(7):
+   var gx=90.0+float(gi)*130.0
+   draw_colored_polygon(PackedVector2Array([Vector2(gx-34,210),Vector2(gx+34,210),Vector2(gx+82,420),Vector2(gx-82,420)]),Color(0.22,0.48,0.78,0.035))
+  # Deep cast shadow, steel platform and illuminated ring apron.
+  draw_colored_polygon(PackedVector2Array([Vector2(92,410),Vector2(868,410),Vector2(925,452),Vector2(35,452)]),Color(0,0,0,0.5))
+  draw_colored_polygon(PackedVector2Array([Vector2(105,337),Vector2(855,337),Vector2(914,432),Vector2(46,432)]),Color("#182438"))
+  draw_colored_polygon(PackedVector2Array([Vector2(105,337),Vector2(855,337),Vector2(914,420),Vector2(46,420)]),Color("#12385d"))
+  for pi in range(8):
+   var px=125.0+float(pi)*91.0
+   draw_rect(Rect2(px,365,72,39),Color("#07101d"),true,4)
+   draw_rect(Rect2(px+3,368,66,33),Color("#123f68"),true,3)
+   draw_line(Vector2(px+8,374),Vector2(px+64,374),Color("#50cfff",0.8),2.0)
+   draw_line(Vector2(px+8,395),Vector2(px+64,395),Color("#d84968",0.7),2.0)
+  draw_rect(Rect2(350,376,260,28),Color("#07101d"),true,5)
+  _txt("TATA WRESTLING",390,396,17,Color("#ffe28a"))
+  # Raised ring canvas with visible beveled edge and fabric detail.
+  draw_colored_polygon(PackedVector2Array([Vector2(105,154),Vector2(855,154),Vector2(914,337),Vector2(46,337)]),Color("#b7c4d8"))
+  draw_colored_polygon(PackedVector2Array([Vector2(115,160),Vector2(845,160),Vector2(897,326),Vector2(63,326)]),Color("#26344b"))
+  draw_colored_polygon(PackedVector2Array([Vector2(132,174),Vector2(828,174),Vector2(873,313),Vector2(87,313)]),Color("#d7dce6"))
+  draw_colored_polygon(PackedVector2Array([Vector2(139,180),Vector2(821,180),Vector2(861,306),Vector2(99,306)]),Color("#78869b"))
+  draw_colored_polygon(PackedVector2Array([Vector2(147,186),Vector2(813,186),Vector2(850,300),Vector2(110,300)]),Color("#59677e"))
+  for mr in range(5):
+   var my=194.0+float(mr)*24.0
+   draw_line(Vector2(137,my),Vector2(823,my+float(mr)*1.2),Color("#dce5f3",0.16),1.0)
+  for mm in range(46):
+   var mx=155.0+float((mm*83)%650)
+   var my2=192.0+float((mm*47)%108)
+   draw_line(Vector2(mx,my2),Vector2(mx+7.0,my2-2.0),Color("#f4f6fa",0.17),1.0)
+  draw_colored_polygon(PackedVector2Array([Vector2(147,186),Vector2(813,186),Vector2(850,300),Vector2(110,300)]),Color(0.58,0.78,1.0,0.08))
+  # Four metallic corner posts and padded turnbuckles.
+  var posts=[Vector2(105,154),Vector2(855,154),Vector2(46,337),Vector2(914,337)]
+  for idx in range(posts.size()):
+   var pp=posts[idx]
+   var ph=190.0 if idx<2 else 96.0
+   draw_rect(Rect2(pp.x-9,pp.y-22,18,ph),Color("#27364d"),true,4)
+   draw_rect(Rect2(pp.x-5,pp.y-20,5,ph-5),Color("#a9b8ca"),true,2)
+   draw_rect(Rect2(pp.x-15,pp.y-22,30,16),Color("#d43f5c"),true,5)
+   draw_rect(Rect2(pp.x-15,pp.y+5,30,15),Color("#101a2a"),true,4)
+   draw_rect(Rect2(pp.x-15,pp.y+32,30,15),Color("#d43f5c"),true,4)
+  # Three taut ropes with dark undersides and perspective side ropes.
+  for ri in range(3):
+   var ry=190.0+float(ri)*43.0
+   draw_line(Vector2(105,ry+2),Vector2(855,ry+2),Color("#080d16"),7.0)
+   draw_line(Vector2(105,ry),Vector2(855,ry),[Color("#f0f3f8"),Color("#e33d5a"),Color("#f0f3f8")][ri],4.0)
+   draw_line(Vector2(46,337.0-float(ri)*42.0),Vector2(105,ry),Color("#dce6f4"),3.0)
+   draw_line(Vector2(855,ry),Vector2(914,337.0-float(ri)*42.0),Color("#dce6f4"),3.0)
+  for corner in posts:
+   draw_circle(corner+Vector2(0,20),10,Color("#d9435d"))
+   draw_circle(corner+Vector2(0,20),6,Color("#f47a8d"))
+  draw_polyline(PackedVector2Array([Vector2(132,174),Vector2(828,174),Vector2(873,313),Vector2(87,313),Vector2(132,174)]),Color("#f4f6fb"),2.5,true)
  if smack_anim=="strike" and smack_anim_timer>0.0:
   var hit_t=1.0-smack_anim_timer/0.32
   var hit_pos=smack_enemy+Vector2(-signf(smack_enemy.x-smack_player.x)*30.0,-3.0)
