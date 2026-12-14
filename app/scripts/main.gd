@@ -4669,6 +4669,24 @@ func _draw_city():
   var wy=float(wave)*31.0-fmod(city_time*22.0,31.0)
   draw_line(Vector2(coast_x+137+float(wave%3)*19.0,wy),Vector2(coast_x+157+float(wave%3)*19.0,wy-5),Color("#b7edf0",0.65),2.0)
   draw_line(Vector2(coast_x+178+float(wave%2)*17.0,wy+13),Vector2(coast_x+194+float(wave%2)*17.0,wy+9),Color("#a6e1e8",0.5),1.5)
+ # Natural riverbank details: reeds, rounded stones and soft foam at the edge.
+ for reed in range(13):
+  var ry=float(reed)*39.0+12.0
+  var rx=coast_x+105.0+sin(float(reed)*1.7)*7.0
+  draw_circle(Vector2(rx,ry),3.5,Color("#c8b887"))
+  for blade in range(3):
+   var bx=rx+float(blade-1)*3.0
+   draw_line(Vector2(bx,ry),Vector2(bx+sin(float(reed+blade))*4.0,ry-12.0-float(blade%2)*4.0),Color("#477e55"),2.2)
+ for stone in range(10):
+  var sy=float((stone*53)%500)+8.0
+  var sx=coast_x+118.0+float(stone%3)*3.0
+  draw_ellipse(Vector2(sx,sy),Vector2(3.5,2.2),Color("#b5c9b5",0.72))
+  draw_arc(Vector2(sx,sy),4.0,PI,TAU,10,Color("#e2f3e7",0.7),1.0)
+ # Reflections break up the water surface into natural flowing highlights.
+ for reflection in range(9):
+  var ry=float(reflection)*61.0+18.0-fmod(city_time*13.0,22.0)
+  var rx=coast_x+139.0+float((reflection*17)%65)
+  draw_arc(Vector2(rx,ry),8.0+float(reflection%3)*3.0,0.15,PI-0.15,14,Color("#b8e9e9",0.34),1.4)
  for grain in range(34):
   var gx=coast_x+12.0+float((grain*37)%96)
   var gy=float((grain*67)%520)
