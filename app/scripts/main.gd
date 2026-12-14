@@ -4619,6 +4619,15 @@ func _draw_city():
    var sx=365.0+float(stripe)*12.0-city_camera.x
    draw_rect(Rect2(sx,y+15,7,18),Color("#d9ddd9",0.78))
    draw_rect(Rect2(sx,y+43,7,18),Color("#d9ddd9",0.78))
+ # Subtle road wear and sidewalk joints give the streets a less synthetic finish.
+ for texture in range(44):
+  var tx=float((texture*173)%1800)-city_camera.x
+  var ty=float((texture*97)%520)-city_camera.y
+  if tx>-12.0 and tx<W+12.0 and ty>-8.0 and ty<H+8.0:
+   draw_line(Vector2(tx,ty),Vector2(tx+7.0,ty-1.5),Color("#687078",0.20),1.0)
+ for joint in range(24):
+  var jy=float(joint)*24.0-fmod(city_camera.y,24.0)
+  draw_line(Vector2(101.0-city_camera.x*0.0,jy),Vector2(101.0-city_camera.x*0.0,jy+12.0),Color("#eee9d9",0.35),1.0)
  # Seven named commercial landmarks along the main shopping street.
  var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
  var shop_colors=[Color("#278c79"),Color("#3d78a8"),Color("#bd6c36"),Color("#596d9e"),Color("#c85e48"),Color("#4c9b59"),Color("#277d9b")]
@@ -4639,6 +4648,14 @@ func _draw_city():
       draw_rect(Rect2(tree_pos.x-2,tree_pos.y+1,4,12),Color("#70533a"),true,2)
       draw_circle(tree_pos,12,Color("#28583d"))
       draw_circle(tree_pos+Vector2(-4,-4),7,Color("#4d9560"))
+     # Low shrubs, flower specks and irregular grass patches soften the park edges.
+     for shrub in range(5):
+      var shrub_pos=Vector2(x+8.0+float((shrub*29)%88),y+18.0+float((shrub*37)%66))
+      draw_circle(shrub_pos,5.5,Color("#315b3d"))
+      draw_circle(shrub_pos+Vector2(-2,-2),3.0,Color("#63945b"))
+     for flower in range(7):
+      var flower_pos=Vector2(x+12.0+float((flower*17)%82),y+18.0+float((flower*23)%66))
+      draw_circle(flower_pos,1.5,Color("#e4d69a",0.8))
    elif x>-180 and x<W+30 and y>-130 and y<H+20:
     var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
     var wall=palette[posmod(bx*3+by,4)]
