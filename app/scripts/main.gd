@@ -6350,25 +6350,45 @@ func _draw_smackdown():
     var fx=7.0+float(fan)*12.6+float((fan+tier)%3)*2.0
     var fy=ty+7.0+float((fan*7+tier*11)%13)
     var fc=[Color("#d7dce8"),Color("#8ba2c4"),Color("#b84c64"),Color("#e2b76d"),Color("#3e91b7")][(fan*3+tier*2)%5]
+    draw_rect(Rect2(fx-4.0,ty+22.0,8.0,3.0),Color("#080f1d",0.72),true,1)
     draw_circle(Vector2(fx,fy),2.4,fc)
     draw_line(Vector2(fx,fy+2),Vector2(fx,fy+8),fc.darkened(0.35),2.0)
-    if fan%9==0: draw_circle(Vector2(fx+2,fy-5),2.0,Color("#b9efff",0.85))
+    var cheer=sin(smack_timer*5.0+float(fan)*0.71+float(tier))
+    if fan%5==0:
+     draw_line(Vector2(fx-2,fy+4),Vector2(fx-5,fy-2.0-absf(cheer)*5.0),fc,1.7)
+     draw_line(Vector2(fx+2,fy+4),Vector2(fx+5,fy-2.0-absf(cheer)*5.0),fc,1.7)
+    if fan%9==0:
+     draw_circle(Vector2(fx+2,fy-5),2.0,Color("#b9efff",0.85))
+     draw_line(Vector2(fx+2,fy-8),Vector2(fx+2,fy-15-absf(cheer)*4.0),Color("#ffe28a",0.8),1.5)
   # Lighting beams and overhead spotlights.
-  for lx in [145.0,335.0,625.0,815.0]:
-   draw_colored_polygon(PackedVector2Array([Vector2(lx-12,32),Vector2(lx+12,32),Vector2(lx+125,208),Vector2(lx-125,208)]),Color(0.48,0.72,1.0,0.055))
+  for light_i in range(4):
+   var lx=[145.0,335.0,625.0,815.0][light_i]
+   var sweep=sin(smack_timer*0.72+float(light_i)*1.7)*24.0
+   var beam_alpha=0.035+0.025*(0.5+0.5*sin(smack_timer*2.0+float(light_i)))
+   draw_colored_polygon(PackedVector2Array([Vector2(lx-12,32),Vector2(lx+12,32),Vector2(lx+125+sweep,208),Vector2(lx-125+sweep,208)]),Color(0.48,0.72,1.0,beam_alpha))
    draw_circle(Vector2(lx,34),10.0,Color("#fff0c2"))
    draw_circle(Vector2(lx,34),17.0,Color(0.45,0.72,1.0,0.12))
+   for bulb in range(4):
+    draw_circle(Vector2(lx-8.0+float(bulb)*5.0,34),2.0,Color("#fff6d9",0.75))
   # Main entrance LED screen and side displays.
   draw_rect(Rect2(350,60,260,68),Color("#080d18"),true,9)
   draw_rect(Rect2(357,66,246,56),Color("#102d50"),true,6)
   draw_rect(Rect2(364,72,232,44),Color("#07528a"),true,4)
+  var screen_glow=0.5+0.5*sin(smack_timer*3.8)
+  draw_rect(Rect2(350,60,260,68),Color("#080d18"),true,9)
+  draw_rect(Rect2(357,66,246,56),Color("#102d50"),true,6)
+  draw_rect(Rect2(364,72,232,44),Color("#07528a"),true,4)
+  draw_rect(Rect2(369,77,222,34),Color(0.12,0.42,0.68,0.18+screen_glow*0.12),true,3)
   _txt("TATA  SMACKDOWN",385,101,21,Color("#e8f6ff"))
-  draw_line(Vector2(372,110),Vector2(588,110),Color("#4ad7ff",0.8),2.0)
+  _txt("LIVE  •  MAIN EVENT",405,117,9,Color("#ffe28a"))
+  draw_line(Vector2(372,110),Vector2(588,110),Color(0.29,0.84,1.0,0.55+screen_glow*0.4),2.0)
   for sx in [42.0,875.0]:
    draw_rect(Rect2(sx,84,42,74),Color("#080e1b"),true,5)
    draw_rect(Rect2(sx+4,89,34,64),Color("#173d63"),true,3)
+   draw_rect(Rect2(sx+7,93,28,54),Color(0.07,0.28,0.48,0.2+screen_glow*0.18),true,2)
    draw_line(Vector2(sx+8,98),Vector2(sx+34,98),Color("#4bdcff"),3.0)
    draw_line(Vector2(sx+8,108),Vector2(sx+34,108),Color("#e64d72"),3.0)
+   _txt("LIVE",sx+8,135,9,Color("#f5d78d"))
   # Dark ringside floor, barricades and reflected light.
   draw_rect(Rect2(0,160,960,320),Color("#090f1b"))
   draw_rect(Rect2(0,178,960,30),Color("#18263a"))
