@@ -259,6 +259,8 @@ var smack_dodge_timer=0.0
 var smack_dodge_cd=0.0
 var smack_combo_count=0
 var smack_combo_timer=0.0
+var smack_enemy_guard_timer=0.0
+var smack_enemy_guard_cd=3.2
 var smack_message="DEKATI LAWAN!"
 var smack_anim="idle"
 var smack_anim_timer=0.0
@@ -5493,6 +5495,8 @@ func _start(which):
   smack_special_cd=0.0
   smack_combo_count=0
   smack_combo_timer=0.0
+  smack_enemy_guard_timer=0.0
+  smack_enemy_guard_cd=3.2
   smack_message="DEKATI LAWAN!"
   smack_anim="idle"
   smack_anim_timer=0.0
@@ -5562,9 +5566,13 @@ func _smack_update(dt):
  smack_dodge_timer=maxf(0.0,smack_dodge_timer-dt)
  smack_dodge_cd=maxf(0.0,smack_dodge_cd-dt)
  smack_combo_timer=maxf(0.0,smack_combo_timer-dt)
+ smack_enemy_guard_timer=maxf(0.0,smack_enemy_guard_timer-dt)
+ smack_enemy_guard_cd=maxf(0.0,smack_enemy_guard_cd-dt)
  if smack_combo_timer<=0.0: smack_combo_count=0
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
  smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
+ if smack_enemy_anim=="guard" and smack_enemy_anim_timer<=0.0:
+  smack_enemy_anim="idle"
  if smack_enemy_anim=="pinned" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
   smack_enemy_anim="fall"
   smack_enemy_anim_timer=0.38
@@ -5609,6 +5617,11 @@ func _smack_update(dt):
   if absf(axis)>0.08 and smack_anim_timer<=0.0:
    smack_anim="walk"
  var dx=smack_player.x-smack_enemy.x
+ if smack_throw_phase==0 and absf(dx)<145.0 and smack_combo_count>=2 and smack_enemy_guard_cd<=0.0 and smack_enemy_anim=="idle":
+  smack_enemy_guard_timer=0.62
+  smack_enemy_guard_cd=3.2
+  smack_enemy_anim="guard"
+  smack_enemy_anim_timer=0.62
  if smack_throw_phase==0 and smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
   if absf(dx)>86.0:
    smack_enemy.x+=signf(dx)*105.0*dt
@@ -5657,6 +5670,9 @@ func _smack_combo_damage(base_damage:float)->float:
  var multiplier=1.0+float(smack_combo_count-1)*0.12
  if smack_combo_count>=5:
   smack_message="KOMBO MAKSIMUM! x%.2f"%multiplier
+ if smack_enemy_guard_timer>0.0:
+  smack_message="LAWAN MENAHAN KOMBO!"
+  return base_damage*multiplier*0.42
  return base_damage*multiplier
 
 func _smack_action(action:String):
@@ -6032,6 +6048,12 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
    left_leg=Vector2(-17,43)
    right_leg=Vector2(17,43)
    body=Vector2(facing*13.0*pulse,11.0+4.0*pulse)
+ elif not is_player and smack_enemy_anim=="guard":
+  body=Vector2(-facing*3.0,-2.0)
+  left_arm=Vector2(-38.0,-8.0)
+  right_arm=Vector2(38.0,-8.0)
+  left_leg=Vector2(-15.0,39.0)
+  right_leg=Vector2(15.0,39.0)
  elif not is_player and smack_enemy_anim=="getup":
   body=Vector2(0.0,-8.0*pulse)
   left_arm=Vector2(-38,30.0-12.0*pulse)
