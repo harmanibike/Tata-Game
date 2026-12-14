@@ -4278,6 +4278,8 @@ func _city_fire():
  city_message="BIDIKAN KE POLISI" if not city_police.is_empty() and not city_in_car else "TEMBAKAN"
 
 func _city_blocked(world_pos:Vector2)->bool:
+ # The expanded beach and river approach are open terrain, not building collision.
+ if world_pos.x>=1840.0: return false
  # Buildings are solid; keep a small body margin so the player cannot clip through walls.
  for bx in range(-1,9):
   for by in range(3):
@@ -4625,7 +4627,7 @@ func _draw_city():
   var ty=float((texture*97)%520)-city_camera.y
   if tx>-12.0 and tx<W+12.0 and ty>-8.0 and ty<H+8.0:
    draw_line(Vector2(tx,ty),Vector2(tx+7.0,ty-1.5),Color("#687078",0.20),1.0)
- for street_joint in range(-2,9):
+ for street_joint in range(-2,11):
   var sidewalk_x=float(street_joint)*220.0-city_camera.x-4.0
   for joint in range(24):
    var jy=float(joint)*24.0-fmod(city_camera.y,24.0)
