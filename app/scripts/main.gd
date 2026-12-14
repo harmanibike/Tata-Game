@@ -4592,7 +4592,7 @@ func _draw_city():
  draw_rect(Rect2(market.x-27,market.y-23,56,7),Color("#f3d28b"),true,2)
  draw_rect(Rect2(market.x-19,market.y+2,39,17),Color("#b8d5d5"),true,3)
  draw_line(market+Vector2(-14,7),market+Vector2(12,7),Color("#416b76"),2.0)
- draw_ellipse(market+Vector2(-5,10),Vector2(7,3),Color("#6ba8b8"))
+ draw_circle(market+Vector2(-5,10),4.5,Color("#6ba8b8"))
  draw_circle(market+Vector2(1,9),1.2,Color("#f4f1d9"))
  _txt("PASAR IKAN",market.x-32,market.y-34,10,Color("#fff3d5"))
  _txt("JUAL HASIL",market.x-27,market.y+31,9,Color("#fff3d5"))
