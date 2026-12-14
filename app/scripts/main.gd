@@ -255,6 +255,8 @@ var smack_timer=180.0
 var smack_cd=0.0
 var smack_special_cd=0.0
 var smack_guard_timer=0.0
+var smack_dodge_timer=0.0
+var smack_dodge_cd=0.0
 var smack_message="DEKATI LAWAN!"
 var smack_anim="idle"
 var smack_anim_timer=0.0
@@ -3675,6 +3677,7 @@ func _input(e):
   elif mode=="smackdown" and e.keycode==KEY_C: _smack_action("finisher")
   elif mode=="smackdown" and e.keycode==KEY_V: _smack_action("pin")
   elif mode=="smackdown" and e.keycode==KEY_B: _smack_action("guard")
+  elif mode=="smackdown" and e.keycode==KEY_N: _smack_action("dodge")
   elif mode=="metal_slug" and e.keycode==KEY_Z: _commando_fire()
   elif mode=="tata_city" and city_shop_open and e.keycode==KEY_1: _city_shop_purchase(0)
   elif mode=="tata_city" and city_shop_open and e.keycode==KEY_2: _city_shop_purchase(1)
@@ -3856,10 +3859,11 @@ func _input(e):
      joystick_touch=e.index
      _move_analog(p)
     elif p.x>810 and p.y>350: _smack_action("finisher")
-    elif p.x>680 and p.y>350: _smack_action("pin")
-    elif p.x>550 and p.y>350: _smack_action("grapple")
-    elif p.x>420 and p.y>350: _smack_action("strike")
-    elif p.x>300 and p.y>350: _smack_action("guard")
+    elif p.x>700 and p.y>350: _smack_action("pin")
+    elif p.x>585 and p.y>350: _smack_action("grapple")
+    elif p.x>470 and p.y>350: _smack_action("strike")
+    elif p.x>350 and p.y>350: _smack_action("dodge")
+    elif p.x>270 and p.y>350: _smack_action("guard")
    elif mode=="adventure" or mode=="breaker" or mode=="football" or mode=="moto":
     if p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86:
      game_paused=true
@@ -5551,6 +5555,8 @@ func _smack_update(dt):
  smack_cd=maxf(0.0,smack_cd-dt)
  smack_special_cd=maxf(0.0,smack_special_cd-dt)
  smack_guard_timer=maxf(0.0,smack_guard_timer-dt)
+ smack_dodge_timer=maxf(0.0,smack_dodge_timer-dt)
+ smack_dodge_cd=maxf(0.0,smack_dodge_cd-dt)
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
  smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
  if smack_enemy_anim=="pinned" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
@@ -5589,7 +5595,11 @@ func _smack_update(dt):
     smack_throw_enemy_y=300.0
  else:
   var player_speed=287.5 if owned_items.get("smack_speed",false) else 250.0
-  smack_player.x=clampf(smack_player.x+axis*player_speed*dt,110.0,850.0)
+  var move_axis=axis
+  if smack_dodge_timer>0.0 and absf(move_axis)<0.12:
+   move_axis=-signf(smack_enemy.x-smack_player.x)
+  var move_speed=player_speed*(2.45 if smack_dodge_timer>0.0 else 1.0)
+  smack_player.x=clampf(smack_player.x+move_axis*move_speed*dt,110.0,850.0)
   if absf(axis)>0.08 and smack_anim_timer<=0.0:
    smack_anim="walk"
  var dx=smack_player.x-smack_enemy.x
@@ -5643,7 +5653,21 @@ func _smack_action(action:String):
   smack_anim="guard"
   smack_anim_timer=0.9
   smack_message="SIAP BERTAHAN!"
+ elif action=="dodge":
+  if smack_dodge_cd>0.0:
+   smack_message="HINDAR SIAP %.1f DETIK"%smack_dodge_cd
+   return
+  smack_dodge_cd=2.4
+  smack_dodge_timer=0.42
+  smack_anim="dodge"
+  smack_anim_timer=0.42
+  smack_message="MENGELAK! SERANG BALIK!"
  elif action=="enemy":
+  if smack_dodge_timer>0.0:
+   smack_message="SERANGAN LAWAN MELENCENG!"
+   smack_enemy_anim="stagger"
+   smack_enemy_anim_timer=0.24
+   return
   var incoming=7.0*smack_enemy_power
   if smack_guard_timer>0.0:
    incoming*=0.10 if owned_items.get("smack_guard",false) else 0.18
@@ -5968,7 +5992,13 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   left_leg+=Vector2(gait*8.0,absf(gait)*-5.0)
   right_leg+=Vector2(-gait*8.0,absf(gait)*5.0)
  if is_player and active:
-  if smack_anim=="strike":
+  if smack_anim=="dodge":
+   body=Vector2(-facing*12.0,-10.0-8.0*pulse)
+   left_arm=Vector2(-38.0,27.0)
+   right_arm=Vector2(34.0,24.0)
+   left_leg=Vector2(-24.0,38.0)
+   right_leg=Vector2(25.0,34.0)
+  elif smack_anim=="strike":
    right_arm=Vector2(31.0+facing*(30.0+18.0*pulse),-7.0-12.0*pulse)
    left_arm=Vector2(-34,12)
    body=Vector2(facing*5.0*pulse,-2.0*pulse)
@@ -6164,10 +6194,12 @@ func _draw_smackdown():
  _txt(smack_message,320,479,15,Color("#ffe28a"))
  draw_circle(Vector2(112,425),62,Color(0.12,0.19,0.31,0.82))
  draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
- for item in [{"x":350.0,"name":"JAGA","color":Color("#318c75")},{"x":475.0,"name":"PUKUL","color":Color("#2477bd")},{"x":600.0,"name":"BANTING","color":Color("#b75a3f")},{"x":725.0,"name":"PIN","color":Color("#9b65bd")},{"x":850.0,"name":"FINISH","color":Color("#a52d59")}]:
-  draw_circle(Vector2(item.x,425),33,item.color.darkened(0.3))
-  draw_circle(Vector2(item.x,420),29,item.color)
-  _txt(item.name,item.x-28,425,10,Color.WHITE)
+ for item in [{"x":295.0,"name":"JAGA","color":Color("#318c75")},{"x":410.0,"name":"HINDAR","color":Color("#5c8fc7")},{"x":525.0,"name":"PUKUL","color":Color("#2477bd")},{"x":640.0,"name":"BANTING","color":Color("#b75a3f")},{"x":755.0,"name":"PIN","color":Color("#9b65bd")},{"x":870.0,"name":"FINISH","color":Color("#a52d59")}]:
+  draw_circle(Vector2(item.x,425),31,item.color.darkened(0.3))
+  draw_circle(Vector2(item.x,420),27,item.color)
+  _txt(item.name,item.x-29,425,9,Color.WHITE)
+ var dodge_label="SIAP" if smack_dodge_cd<=0.0 else "%.1fs"%smack_dodge_cd
+ _txt(dodge_label,386,463,10,Color("#a8e5ff") if smack_dodge_cd<=0.0 else Color("#ffca8a"))
  draw_rect(Rect2(20,110,88,30),Color("#263f5d"),true,7)
  _txt("JEDA",43,131,13,Color.WHITE)
 
