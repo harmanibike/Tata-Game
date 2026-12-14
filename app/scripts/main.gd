@@ -68,6 +68,8 @@ var city_traffic=[]
 var city_pedestrians=[]
 var city_bullets=[]
 var city_fire_cooldown=0.0
+var city_walk_phase=0.0
+var city_shot_flash=0.0
 var city_message="CARI KENDARAAN DAN MULAI MISI"
 var city_time=0.0
 var city_target=Vector2(760,115)
@@ -4255,15 +4257,38 @@ func _city_disguise():
 func _city_fire():
  if city_fire_cooldown>0.0: return
  city_fire_cooldown=0.24
- var aim=city_player_facing
- if city_in_car and absf(city_car_heading.x)>0.2:
-  aim=signf(city_car_heading.x)
- city_bullets.append({"pos":city_player+Vector2(aim*18.0,-10),"vel":Vector2(aim*600.0,0),"life":0.9})
- city_message="TEMBAKAN"
+ city_shot_flash=0.10
+ var aim=Vector2(city_player_facing,0.0)
+ if city_in_car:
+  aim=city_car_heading.normalized()
+ elif not city_police.is_empty():
+  var nearest=city_police[0]
+  var nearest_distance=city_player.distance_to(nearest.pos)
+  for cop in city_police:
+   var d=city_player.distance_to(cop.pos)
+   if d<nearest_distance:
+    nearest= cop
+    nearest_distance=d
+  if nearest_distance<620.0:
+   aim=(nearest.pos+Vector2(0,-10)-city_player-Vector2(0,-8)).normalized()
+ if aim.length()<0.1: aim=Vector2(city_player_facing,0.0)
+ if absf(aim.x)>0.15: city_player_facing=signf(aim.x)
+ city_bullets.append({"pos":city_player+Vector2(0,-8)+aim*17.0,"vel":aim*760.0,"life":1.15})
+ city_message="BIDIKAN KE POLISI" if not city_police.is_empty() and not city_in_car else "TEMBAKAN"
+
+func _city_blocked(world_pos:Vector2)->bool:
+ # Buildings are solid; keep a small body margin so the player cannot clip through walls.
+ for bx in range(-1,9):
+  for by in range(3):
+   var wall=Rect2(float(bx)*220.0+105.0-9.0,float(by)*190.0+80.0-9.0,122.0,118.0)
+   if wall.has_point(world_pos):
+    return true
+ return false
 
 func _city_update(dt):
  city_time+=dt
  city_fire_cooldown=maxf(0.0,city_fire_cooldown-dt)
+ city_shot_flash=maxf(0.0,city_shot_flash-dt)
  city_disguise_timer=maxf(0.0,city_disguise_timer-dt)
  city_disguise_cooldown=maxf(0.0,city_disguise_cooldown-dt)
  city_fishing_cooldown=maxf(0.0,city_fishing_cooldown-dt)
@@ -4298,11 +4323,23 @@ func _city_update(dt):
    walking_speed=105.0
    if city_player.x<1640.0 and axis.length()>0.12: city_message="MENDEKATI TEPI SUNGAI"
    elif city_player.x>=1640.0 and axis.length()>0.12: city_message="KAMU SEDANG MENYUSURI AIR SUNGAI"
-  city_player+=axis.normalized()*walking_speed*dt
-  city_player=Vector2(clampf(city_player.x,60,1740),clampf(city_player.y,70,470))
+  var movement=axis.normalized()*walking_speed*dt
+  var candidate_x=Vector2(clampf(city_player.x+movement.x,60,1740),city_player.y)
+  if not _city_blocked(candidate_x):
+   city_player.x=candidate_x.x
+  var candidate_y=Vector2(city_player.x,clampf(city_player.y+movement.y,70,470))
+  if not _city_blocked(candidate_y):
+   city_player.y=candidate_y.y
+  if axis.length()>0.12:
+   city_walk_phase+=dt*10.5*clampf(axis.length(),0.0,1.0)
  city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
  for traffic in city_traffic:
-  traffic.pos.x+=traffic.dir*traffic.speed*dt
+  var traffic_speed=traffic.speed
+  if not city_in_car:
+   var player_ahead=(city_player.x-traffic.pos.x)*traffic.dir
+   if absf(city_player.y-traffic.pos.y)<46.0 and player_ahead>8.0 and player_ahead<112.0:
+    traffic_speed=0.0
+  traffic.pos.x+=traffic.dir*traffic_speed*dt
   if traffic.pos.x>1780.0: traffic.pos.x=-40.0
   elif traffic.pos.x< -50.0: traffic.pos.x=1770.0
   if city_in_car and city_car.distance_to(traffic.pos)<40.0:
@@ -4321,13 +4358,15 @@ func _city_update(dt):
   bullet.life-=dt
   var hit=false
   for j in range(city_police.size()-1,-1,-1):
-   if bullet.pos.distance_to(city_police[j].pos+Vector2(0,-8))<24.0:
+   if bullet.pos.distance_to(city_police[j].pos+Vector2(0,-10))<31.0:
     city_police[j].hp-=1
     hit=true
+    city_message="POLISI TERKENA TEMBAKAN!"
     if city_police[j].hp<=0:
      city_police.remove_at(j)
      score+=150
      coins_wallet+=10
+     points_wallet+=15
     break
   if hit or bullet.life<=0.0: city_bullets.remove_at(i)
  if city_mission==1 and city_police.is_empty():
@@ -4446,16 +4485,32 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
   draw_colored_polygon(PackedVector2Array([Vector2(23,-13),Vector2(105,-42),Vector2(105,42),Vector2(23,13)]),Color(1.0,0.91,0.53,0.10))
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
-func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float):
- draw_circle(pos+Vector2(0,15),9,Color(0,0,0,0.25))
- draw_line(pos+Vector2(-5,5),pos+Vector2(-8,18),Color("#202b39"),6.0)
- draw_line(pos+Vector2(5,5),pos+Vector2(8,18),Color("#202b39"),6.0)
- draw_rect(Rect2(pos.x-8,pos.y-8,16,19),uniform,true,5)
- draw_line(pos+Vector2(-7,-2),pos+Vector2(-13,8),uniform.lightened(0.15),5.0)
- draw_line(pos+Vector2(7,-2),pos+Vector2(13,8),uniform,5.0)
- draw_circle(pos+Vector2(0,-16),8,Color("#d9a782"))
- draw_arc(pos+Vector2(0,-17),8,PI,TAU,12,Color("#342a29"),3.0)
- draw_circle(pos+Vector2(3.0*facing,-16),1.3,Color("#25212a"))
+func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float, anim_phase:float=0.0, moving:bool=false, armed:bool=false):
+ # Layered limbs, torso and head with a subtle gait cycle instead of a rigid icon.
+ var stride=sin(anim_phase)*4.5 if moving else 0.0
+ var arm_swing=sin(anim_phase+PI)*3.0 if moving else 0.0
+ draw_ellipse(pos+Vector2(0,16),Vector2(10,4),Color(0,0,0,0.24))
+ draw_line(pos+Vector2(-4,5),pos+Vector2(-6-stride,18),Color("#202b39"),5.5)
+ draw_line(pos+Vector2(4,5),pos+Vector2(6+stride,18),Color("#202b39"),5.5)
+ draw_line(pos+Vector2(-6-stride,18),pos+Vector2(-9-stride,19),Color("#18212b"),4.0)
+ draw_line(pos+Vector2(6+stride,18),pos+Vector2(9+stride,19),Color("#18212b"),4.0)
+ draw_rect(Rect2(pos.x-7.5,pos.y-9,15,17),uniform,true,5)
+ draw_line(pos+Vector2(-7,-4),pos+Vector2(-11-arm_swing,5),uniform.lightened(0.18),4.5)
+ if armed:
+  var hand=pos+Vector2(10.0*facing,-5.0)
+  draw_line(pos+Vector2(6,-4),hand,uniform.lightened(0.18),4.5)
+  draw_circle(hand,2.4,Color("#d9a782"))
+  draw_line(hand,hand+Vector2(10.0*facing,-1.0),Color("#252d36"),3.2)
+  draw_rect(Rect2(hand.x+3.0*facing-1.5,hand.y-3,5,4),Color("#485563"),true,1)
+  if city_shot_flash>0.0:
+   draw_circle(hand+Vector2(13.0*facing,-1),4.0,Color("#ffd36a",0.9))
+ else:
+  draw_line(pos+Vector2(7,-4),pos+Vector2(11+arm_swing,5),uniform,4.5)
+  draw_circle(pos+Vector2(11+arm_swing,5),2.1,Color("#d9a782"))
+ draw_line(pos+Vector2(0,-9),pos+Vector2(0,-12),Color("#c28d70"),3.0)
+ draw_circle(pos+Vector2(0,-17),7.5,Color("#d9a782"))
+ draw_arc(pos+Vector2(0,-18),7.8,PI,TAU,14,Color("#302a2b"),3.2)
+ draw_circle(pos+Vector2(3.0*facing,-17),1.2,Color("#25212a"))
  if is_police:
   draw_rect(Rect2(pos.x-9,pos.y-29,18,5),Color("#202a42"),true,2)
   var flash=Color("#ff5267") if int(city_time*8.0)%2==0 else Color("#55aaff")
@@ -4621,7 +4676,7 @@ func _draw_city():
  # Citizens walking along sidewalks and park edges.
  for pedestrian in city_pedestrians:
   var citizen_pos=pedestrian.pos-city_camera+Vector2(0,sin(pedestrian.phase)*2.0)
-  _city_draw_person(citizen_pos,Color("#4f8b79") if int(pedestrian.phase)%2==0 else Color("#bd8658"),false,pedestrian.dir)
+  _city_draw_person(citizen_pos,Color("#4f8b79") if int(pedestrian.phase)%2==0 else Color("#bd8658"),false,pedestrian.dir,pedestrian.phase,true,false)
  # Traffic vehicles.
  for traffic in city_traffic:
   _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
@@ -4641,9 +4696,9 @@ func _draw_city():
  if not city_in_car and city_motor_owned:
   _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
  if not city_in_car:
-  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing)
+  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing,city_walk_phase,axis.length()>0.12,true)
  for cop in city_police:
-  _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0)
+  _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0,city_time*4.0,true,false)
  for bullet in city_bullets:
   var bp=bullet.pos-city_camera
   draw_circle(bp,7,Color(1.0,0.78,0.28,0.25))
