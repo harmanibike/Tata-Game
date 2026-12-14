@@ -4746,10 +4746,7 @@ func _draw_city():
      draw_arc(Vector2(x+43,y+51),34.0,PI*1.08,PI*1.92,18,Color("#c5b98a",0.75),3.0)
      for tree_index in range(4):
       var tree_pos=Vector2(x+18.0+float(tree_index%2)*55.0,y+24.0+float(tree_index/2)*43.0)
-      draw_circle(tree_pos+Vector2(2,5),13,Color(0,0,0,0.16))
-      draw_rect(Rect2(tree_pos.x-2,tree_pos.y+1,4,12),Color("#70533a"),true,2)
-      draw_circle(tree_pos,12,Color("#28583d"))
-      draw_circle(tree_pos+Vector2(-4,-4),7,Color("#4d9560"))
+      _city_draw_3d_tree(tree_pos,0.72)
      # Low shrubs, flower specks and irregular grass patches soften the park edges.
      for shrub in range(5):
       var shrub_pos=Vector2(x+8.0+float((shrub*29)%88),y+18.0+float((shrub*37)%66))
@@ -4761,21 +4758,31 @@ func _draw_city():
    elif x>-180 and x<W+30 and y>-130 and y<H+20:
     var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
     var wall=palette[posmod(bx*3+by,4)]
-    draw_rect(Rect2(x+7,y+9,108,106),Color(0,0,0,0.28),true,8)
-    draw_rect(Rect2(x,y,104,100),wall,true,7)
-    draw_rect(Rect2(x+5,y+5,94,90),wall.lightened(0.12),true,5)
+    # 2.5D block: cast shadow, visible right wall and front plinth create height.
+    draw_colored_polygon(PackedVector2Array([Vector2(x+7,y+13),Vector2(x+112,y+13),Vector2(x+126,y+27),Vector2(x+126,y+119),Vector2(x+112,y+105),Vector2(x+7,y+105)]),Color(0,0,0,0.25))
+    draw_colored_polygon(PackedVector2Array([Vector2(x+104,y+5),Vector2(x+119,y+18),Vector2(x+119,y+108),Vector2(x+104,y+100)]),wall.darkened(0.43))
+    draw_colored_polygon(PackedVector2Array([Vector2(x,y+91),Vector2(x+104,y+91),Vector2(x+119,y+108),Vector2(x+14,y+108)]),wall.darkened(0.32))
+    # Main facade with bevel highlights and a raised roof cap.
+    draw_rect(Rect2(x,y,104,94),wall,true,5)
+    draw_rect(Rect2(x+5,y+5,94,84),wall.lightened(0.12),true,4)
+    draw_colored_polygon(PackedVector2Array([Vector2(x-3,y+7),Vector2(x+10,y-5),Vector2(x+96,y-5),Vector2(x+107,y+7)]),wall.lightened(0.30))
     draw_rect(Rect2(x+13,y+13,78,66),Color("#596d75"),true,4)
     for wx in range(3):
      for wy in range(2):
       var win=Rect2(x+19+wx*24,y+19+wy*30,13,17)
-      draw_rect(win,Color("#d5e6d8"),true,2)
-      draw_line(win.position+Vector2(1,2),win.position+Vector2(11,2),Color("#fff3c6"),2.0)
+      draw_rect(win,Color("#344c57"),true,3)
+      draw_rect(Rect2(win.position+Vector2(1,1),win.size-Vector2(2,2)),Color("#b9d9d9"),true,2)
+      draw_line(win.position+Vector2(2,3),win.position+Vector2(10,3),Color("#fff3c6"),2.0)
+      draw_line(win.position+Vector2(6,2),win.position+Vector2(6,15),Color("#718d8b"),1.0)
     draw_rect(Rect2(x+17,y+72,70,14),wall.darkened(0.25),true,3)
     draw_rect(Rect2(x+43,y+78,18,22),Color("#3c4c51"),true,2)
     draw_rect(Rect2(x+10,y+3,84,5),wall.darkened(0.25),true,2)
-    # rooftop ventilation unit
+    # Rooftop HVAC unit, vent slats and sunlight highlights.
     draw_rect(Rect2(x+67,y+48,22,13),Color("#53636a"),true,3)
-    draw_line(Vector2(x+70,y+51),Vector2(x+86,y+51),Color("#aab7b4"),1.0)
+    draw_rect(Rect2(x+69,y+45,18,4),Color("#9baeb0"),true,2)
+    for vent in range(3):
+     draw_line(Vector2(x+71+float(vent)*5,y+51),Vector2(x+71+float(vent)*5,y+59),Color("#aab7b4"),1.0)
+    draw_line(Vector2(x+7,y+8),Vector2(x+95,y+8),Color("#f1e2c3",0.42),2.0)
     if by==0 and bx>=0 and bx<7:
      _city_draw_business(x,y,shop_names[bx],shop_colors[bx],bx)
  # Coastal district: pale sand, blue river, foam, beach umbrellas and a wooden pier.
@@ -4818,12 +4825,8 @@ func _draw_city():
   draw_arc(Vector2(ux,uy),12,PI,TAU,16,Color("#df765c"),5.0)
   draw_arc(Vector2(ux,uy),12,0,PI,16,Color("#4f9fa5"),5.0)
  for palm in range(5):
-  var px=coast_x+18.0+float(palm%2)*78.0
-  var py=38.0+float(palm)*105.0
-  draw_line(Vector2(px,py+18),Vector2(px+3,py-13),Color("#79563b"),7.0)
-  for frond in range(5):
-   var a=float(frond)*TAU/5.0
-   draw_line(Vector2(px+3,py-13),Vector2(px+3+cos(a)*22.0,py-13+sin(a)*13.0),Color("#367d4d"),4.0)
+  var palm_pos=Vector2(coast_x+18.0+float(palm%2)*78.0,38.0+float(palm)*105.0)
+  _city_draw_3d_palm(palm_pos,1.0)
  draw_rect(Rect2(coast_x+94,245,74,18),Color("#76563c"),true,3)
  for plank in range(6):
   draw_line(Vector2(coast_x+98+float(plank)*12,246),Vector2(coast_x+98+float(plank)*12,261),Color("#c49a67"),1.5)
@@ -4845,10 +4848,7 @@ func _draw_city():
   var tx=float(n)*116.0-city_camera.x*0.72
   var ty=145.0+float(n%2)*185.0-city_camera.y
   if tx>-30 and tx<W+30:
-   draw_rect(Rect2(tx-3,ty+5,6,12),Color("#604d38"),true,2)
-   draw_circle(Vector2(tx,ty),14,Color("#1f4739"))
-   draw_circle(Vector2(tx-5,ty-5),9,Color("#3c8056"))
-   draw_circle(Vector2(tx+5,ty+2),8,Color("#4d9560"))
+   _city_draw_3d_tree(Vector2(tx,ty),0.9)
  # Mission destination beacon.
  var marker=city_target-city_camera
  var marker_color=Color("#53df91") if city_mission==2 else Color("#f1c94c")
@@ -4938,6 +4938,54 @@ func _draw_city():
  _txt("TEMBAK",803,425,12,Color.WHITE)
  if city_shop_open:
   _city_draw_shop_interior()
+
+
+func _city_draw_3d_tree(pos:Vector2, scale_factor:float=1.0):
+ # Elliptical contact shadow and layered canopy imitate a small 3D tree.
+ var shadow=PackedVector2Array()
+ for i in range(20):
+  var a=float(i)*TAU/20.0
+  shadow.append(pos+Vector2(cos(a)*15.0,sin(a)*6.0)*scale_factor+Vector2(5,8)*scale_factor)
+ draw_colored_polygon(shadow,Color(0.01,0.04,0.02,0.30))
+ draw_colored_polygon(PackedVector2Array([
+  pos+Vector2(-3,2)*scale_factor,pos+Vector2(-2,-13)*scale_factor,
+  pos+Vector2(2,-13)*scale_factor,pos+Vector2(4,3)*scale_factor
+ ]),Color("#69472f"))
+ draw_line(pos+Vector2(-1,-3)*scale_factor,pos+Vector2(0,-12)*scale_factor,Color("#b18a58"),1.8*scale_factor)
+ draw_circle(pos+Vector2(0,-17)*scale_factor,15.0*scale_factor,Color("#173f30"))
+ draw_circle(pos+Vector2(-8,-20)*scale_factor,10.0*scale_factor,Color("#2c6941"))
+ draw_circle(pos+Vector2(7,-23)*scale_factor,11.0*scale_factor,Color("#3c8050"))
+ draw_circle(pos+Vector2(1,-29)*scale_factor,8.0*scale_factor,Color("#62a45b"))
+ draw_circle(pos+Vector2(-7,-25)*scale_factor,3.0*scale_factor,Color("#8bbd68",0.72))
+
+func _city_draw_3d_palm(pos:Vector2, scale_factor:float=1.0):
+ # Tapered, slightly curved trunk, crown hub and broad overlapping fronds.
+ var base=pos+Vector2(0,22)*scale_factor
+ var crown=pos+Vector2(3,-18)*scale_factor
+ var shadow=PackedVector2Array()
+ for i in range(20):
+  var a=float(i)*TAU/20.0
+  shadow.append(base+Vector2(cos(a)*18.0,sin(a)*6.0)*scale_factor)
+ draw_colored_polygon(shadow,Color(0.01,0.04,0.02,0.30))
+ draw_colored_polygon(PackedVector2Array([
+  base+Vector2(-5,0)*scale_factor,base+Vector2(-2,-24)*scale_factor,
+  crown+Vector2(3,0)*scale_factor,base+Vector2(5,0)*scale_factor
+ ]),Color("#755039"))
+ for ring in range(4):
+  var yy=float(ring)*6.0
+  draw_line(base+Vector2(-3,-5-yy)*scale_factor,base+Vector2(3,-7-yy)*scale_factor,Color("#b58a58",0.75),1.2*scale_factor)
+ for frond in range(7):
+  var a=float(frond)*TAU/7.0
+  var tip=crown+Vector2(cos(a)*34.0,sin(a)*19.0-5.0)*scale_factor
+  var mid=crown+Vector2(cos(a)*18.0,sin(a)*10.0-3.0)*scale_factor
+  draw_line(crown,mid,Color("#286b43"),3.5*scale_factor)
+  draw_line(mid,tip,Color("#4d9a51"),2.7*scale_factor)
+  for leaf in range(1,5):
+   var t=float(leaf)/5.0
+   var center=crown.lerp(tip,t)
+   var spread=Vector2(-sin(a),cos(a))*((1.0-t)*5.0+1.0)*scale_factor
+   draw_line(center,center+spread,Color("#70b85a"),1.5*scale_factor)
+ draw_circle(crown,4.5*scale_factor,Color("#a8c85d"))
 
 func _city_draw_minimap():
  # Mini-map memperlihatkan jalan, garis pantai, posisi pemain, dan target misi.
