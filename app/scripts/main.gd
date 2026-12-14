@@ -4641,7 +4641,7 @@ func _draw_city():
  if not city_in_car and city_motor_owned:
   _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
  if not city_in_car:
-  _city_draw_person(city_player-city_camera,Color("#287fbd"),false,city_player_facing)
+  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing)
  for cop in city_police:
   _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0)
  for bullet in city_bullets:
