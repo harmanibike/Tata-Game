@@ -5904,9 +5904,12 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   left_leg=Vector2(-20,43)
   right_leg=Vector2(20,43)
  elif not is_player and smack_enemy_anim=="stagger":
-  body=Vector2(-facing*7.0,2.0)
-  left_arm=Vector2(-39,8.0)
-  right_arm=Vector2(39,8.0)
+  var recoil=sin((1.0-clampf(smack_enemy_anim_timer/0.3,0.0,1.0))*PI)
+  body=Vector2(-facing*(7.0+13.0*recoil),2.0-5.0*recoil)
+  left_arm=Vector2(-39.0-7.0*recoil,8.0-8.0*recoil)
+  right_arm=Vector2(39.0+7.0*recoil,8.0-8.0*recoil)
+  left_leg+=Vector2(-4.0*recoil,0.0)
+  right_leg+=Vector2(4.0*recoil,0.0)
  elif not is_player and active and smack_anim in ["strike","slam","grapple","finisher"]:
   body=Vector2(-facing*10.0*pulse,3.0*pulse)
   left_arm=Vector2(-39,8.0-13.0*pulse)
@@ -6018,6 +6021,15 @@ func _draw_smackdown():
   draw_line(Vector2(110,yy-20),Vector2(850,yy-20),Color("#a9b7d1"),1.5)
  draw_rect(Rect2(400,274,160,34),Color("#17233c"),true,7)
  _txt("TATA WRESTLING",410,297,15,Color("#ffe28a"))
+ if smack_anim=="strike" and smack_anim_timer>0.0:
+  var hit_t=1.0-smack_anim_timer/0.32
+  var hit_pos=smack_enemy+Vector2(-signf(smack_enemy.x-smack_player.x)*30.0,-3.0)
+  var hit_alpha=clampf(1.0-hit_t,0.0,1.0)
+  draw_arc(hit_pos,18.0+hit_t*24.0,-0.9,1.8,28,Color(1.0,0.88,0.56,0.78*hit_alpha),3.5)
+  for hit_i in range(6):
+   var hit_angle=TAU*float(hit_i)/6.0+hit_t*0.8
+   var hit_dir=Vector2(cos(hit_angle),sin(hit_angle))
+   draw_line(hit_pos+hit_dir*12.0,hit_pos+hit_dir*(25.0+hit_t*12.0),Color(1.0,0.96,0.78,0.85*hit_alpha),2.2)
  if smack_throw_phase==2 or smack_throw_phase==3:
   var impact_pos=smack_enemy+Vector2(0,78)
   var impact_strength=1.0 if smack_throw_phase==2 else 0.55
