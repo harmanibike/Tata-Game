@@ -4917,15 +4917,15 @@ func _draw_city():
  var stick_center=Vector2(132,414)
  draw_circle(stick_center+Vector2(3,5),103,Color(0.01,0.04,0.02,0.36))
  draw_circle(stick_center,98,Color(0.10,0.24,0.06,0.50))
- draw_circle(stick_center,98,Color("#b8e878",0.62),false,5.0)
- draw_circle(stick_center,65,Color("#203d12",0.48),false,3.0)
+ draw_arc(stick_center,98.0,0.0,TAU,64,Color("#b8e878",0.62),5.0)
+ draw_arc(stick_center,65.0,0.0,TAU,48,Color("#203d12",0.48),3.0)
  for direction in range(4):
   var a=float(direction)*PI*0.5
   var tip=stick_center+Vector2(cos(a),sin(a))*83.0
   var side=Vector2(-sin(a),cos(a))*13.0
   draw_colored_polygon(PackedVector2Array([tip+Vector2(cos(a),sin(a))*12.0,tip-side,tip+side]),Color("#c4e75b",0.88))
  draw_circle(stick_center+analog_axis*48.0,37,Color("#8ad82c",0.78))
- draw_circle(stick_center+analog_axis*48.0,28,Color("#c4f34b",0.75),false,3.0)
+ draw_arc(stick_center+analog_axis*48.0,28.0,0.0,TAU,32,Color("#c4f34b",0.75),3.0)
  # Tombol aksi bundar berukuran besar, terpisah agar mudah disentuh.
  draw_circle(Vector2(608,425),43,Color("#153e32",0.78))
  draw_circle(Vector2(608,420),36,Color("#3a9a69"))
