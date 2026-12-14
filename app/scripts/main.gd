@@ -6280,11 +6280,22 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  draw_line(p+left_leg+Vector2(-7,18),p+left_leg+Vector2(-12,27),Color("#8391a0"),2.0)
  draw_line(p+right_leg+Vector2(8,18),p+right_leg+Vector2(13,27),Color("#596879"),2.0)
  # Shorts, waist band and torso silhouette.
+ # Hip shelf and shorts follow the pelvis curve; upper thighs tuck beneath the waist.
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-19*build_width,17),p+Vector2(18*build_width,17),p+Vector2(21*build_width,38),
-  p+Vector2(8,43),p+Vector2(-17,39)
+  p+Vector2(-23*build_width,15),p+Vector2(-17*build_width,19),
+  p+Vector2(-13,31),p+Vector2(-7,39),p+Vector2(0,42),
+  p+Vector2(8,39),p+Vector2(14,31),p+Vector2(20*build_width,19),
+  p+Vector2(24*build_width,15),p+Vector2(19*build_width,39),
+  p+Vector2(9,46),p+Vector2(-9,46),p+Vector2(-19*build_width,39)
  ]),shirt.darkened(0.38))
- draw_line(p+Vector2(-17,17),p+Vector2(18,17),Color("#151d2a"),6.0)
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-17*build_width,19),p+Vector2(-8,25),p+Vector2(0,27),
+  p+Vector2(9,25),p+Vector2(18*build_width,19),
+  p+Vector2(14,35),p+Vector2(5,40),p+Vector2(-6,40),p+Vector2(-14,35)
+ ]),shirt.darkened(0.22))
+ draw_line(p+Vector2(-18,18),p+Vector2(18,18),Color("#151d2a"),5.0)
+ draw_arc(p+Vector2(-13,24),9.0,0.25,1.5,12,shirt.lightened(0.12),1.6)
+ draw_arc(p+Vector2(13,24),9.0,1.65,2.9,12,shirt.darkened(0.08),1.6)
  # Continuous athletic torso: broad rib cage, tapered waist and connected hips.
  draw_colored_polygon(PackedVector2Array([
   p+Vector2(-25*build_width,-7),p+Vector2(-19*build_width,-13),
@@ -6330,8 +6341,19 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  draw_circle(p+left_arm+Vector2(-3,8),5.0,skin)
  draw_circle(p+right_arm+Vector2(3,8),5.0,skin)
  # Neck, jaw, ears and hair; face is angled toward the opponent.
- draw_rect(Rect2(p.x-6,p.y-15,12,13),skin,true,3)
- draw_circle(p+Vector2(0,-23),16,skin)
+ # Neck blends into the trapezius and jaw instead of looking like a separate block.
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-13,-12),p+Vector2(-10,-20),p+Vector2(-6,-25),
+  p+Vector2(6,-25),p+Vector2(10,-20),p+Vector2(13,-12),
+  p+Vector2(8,-5),p+Vector2(-8,-5)
+ ]),skin.darkened(0.12))
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-9,-16),p+Vector2(-5,-23),p+Vector2(4,-23),
+  p+Vector2(8,-15),p+Vector2(5,-8),p+Vector2(-6,-8)
+ ]),skin.lightened(0.08))
+ draw_line(p+Vector2(-18,-8),p+Vector2(-6,-13),skin.darkened(0.18),2.2)
+ draw_line(p+Vector2(18,-8),p+Vector2(6,-13),skin.darkened(0.18),2.2)
+ draw_circle(p+Vector2(0,-23),15,skin)
  draw_colored_polygon(PackedVector2Array([
   p+Vector2(-15,-27),p+Vector2(-11,-38),p+Vector2(-2,-41),
   p+Vector2(9,-37),p+Vector2(15,-28),p+Vector2(10,-25),
