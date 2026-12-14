@@ -4516,33 +4516,49 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float, anim_phase:float=0.0, moving:bool=false, armed:bool=false):
- # Layered limbs, torso and head with a subtle gait cycle instead of a rigid icon.
+ # Volumetric 2.5D person sprite with a soft ground shadow and shaded body planes.
  var stride=sin(anim_phase)*4.5 if moving else 0.0
  var arm_swing=sin(anim_phase+PI)*3.0 if moving else 0.0
- draw_circle(pos+Vector2(0,16),8.5,Color(0,0,0,0.24))
- draw_line(pos+Vector2(-4,5),pos+Vector2(-6-stride,18),Color("#202b39"),5.5)
- draw_line(pos+Vector2(4,5),pos+Vector2(6+stride,18),Color("#202b39"),5.5)
- draw_line(pos+Vector2(-6-stride,18),pos+Vector2(-9-stride,19),Color("#18212b"),4.0)
- draw_line(pos+Vector2(6+stride,18),pos+Vector2(9+stride,19),Color("#18212b"),4.0)
- draw_rect(Rect2(pos.x-7.5,pos.y-9,15,17),uniform,true,5)
- draw_line(pos+Vector2(-7,-4),pos+Vector2(-11-arm_swing,5),uniform.lightened(0.18),4.5)
+ var shadow=PackedVector2Array()
+ for i in range(20):
+  var angle=float(i)*TAU/20.0
+  shadow.append(pos+Vector2(cos(angle)*10.5,sin(angle)*4.5)+Vector2(2,17))
+ draw_colored_polygon(shadow,Color(0.01,0.03,0.02,0.34))
+ # Legs are offset and shaded to make the walking pose readable at an angle.
+ draw_line(pos+Vector2(-4,4),pos+Vector2(-6-stride,17),Color("#202a32"),6.0)
+ draw_line(pos+Vector2(4,4),pos+Vector2(6+stride,17),Color("#111c25"),6.0)
+ draw_line(pos+Vector2(-6-stride,17),pos+Vector2(-9-stride,19),Color("#101820"),4.0)
+ draw_line(pos+Vector2(6+stride,17),pos+Vector2(9+stride,19),Color("#101820"),4.0)
+ # Torso has a darker side plane and a lit front plane.
+ draw_colored_polygon(PackedVector2Array([
+  pos+Vector2(-8,-9),pos+Vector2(2,-12),pos+Vector2(8,-7),
+  pos+Vector2(8,6),pos+Vector2(-7,7)
+ ]),uniform.darkened(0.38))
+ draw_colored_polygon(PackedVector2Array([
+  pos+Vector2(-8,-9),pos+Vector2(2,-12),pos+Vector2(3,4),pos+Vector2(-7,7)
+ ]),uniform)
+ draw_line(pos+Vector2(-5,-8),pos+Vector2(1,-10),uniform.lightened(0.42),2.0)
+ draw_line(pos+Vector2(-7,-4),pos+Vector2(-11-arm_swing,5),uniform.lightened(0.15),4.8)
  if armed:
   var hand=pos+Vector2(10.0*facing,-5.0)
-  draw_line(pos+Vector2(6,-4),hand,uniform.lightened(0.18),4.5)
+  draw_line(pos+Vector2(6,-4),hand,uniform.lightened(0.18),4.8)
   draw_circle(hand,2.4,Color("#d9a782"))
   draw_line(hand,hand+Vector2(10.0*facing,-1.0),Color("#252d36"),3.2)
   draw_rect(Rect2(hand.x+3.0*facing-1.5,hand.y-3,5,4),Color("#485563"),true,1)
   if city_shot_flash>0.0:
    draw_circle(hand+Vector2(13.0*facing,-1),4.0,Color("#ffd36a",0.9))
  else:
-  draw_line(pos+Vector2(7,-4),pos+Vector2(11+arm_swing,5),uniform,4.5)
+  draw_line(pos+Vector2(7,-4),pos+Vector2(11+arm_swing,5),uniform.darkened(0.08),4.8)
   draw_circle(pos+Vector2(11+arm_swing,5),2.1,Color("#d9a782"))
- draw_line(pos+Vector2(0,-9),pos+Vector2(0,-12),Color("#c28d70"),3.0)
- draw_circle(pos+Vector2(0,-17),7.5,Color("#d9a782"))
- draw_arc(pos+Vector2(0,-18),7.8,PI,TAU,14,Color("#302a2b"),3.2)
- draw_circle(pos+Vector2(3.0*facing,-17),1.2,Color("#25212a"))
+ draw_line(pos+Vector2(0,-9),pos+Vector2(0,-13),Color("#9b6d57"),3.2)
+ draw_circle(pos+Vector2(0,-18),7.5,Color("#d9a782"))
+ draw_arc(pos+Vector2(0,-19),7.8,PI,TAU,14,Color("#302a2b"),3.2)
+ draw_circle(pos+Vector2(3.0*facing,-18),1.2,Color("#25212a"))
+ draw_circle(pos+Vector2(-2,-21),2.0,Color("#f1c5a4",0.58))
  if is_police:
-  draw_rect(Rect2(pos.x-9,pos.y-29,18,5),Color("#202a42"),true,2)
+  draw_colored_polygon(PackedVector2Array([
+   pos+Vector2(-9,-27),pos+Vector2(0,-31),pos+Vector2(9,-27),pos+Vector2(8,-23),pos+Vector2(-8,-23)
+  ]),Color("#202a42"))
   var flash=Color("#ff5267") if int(city_time*8.0)%2==0 else Color("#55aaff")
   draw_rect(Rect2(pos.x-8,pos.y-31,7,4),flash,true,1)
   draw_rect(Rect2(pos.x+1,pos.y-31,7,4),Color("#55aaff") if flash.r>0.8 else Color("#ff5267"),true,1)
@@ -4762,8 +4778,16 @@ func _draw_city():
     draw_colored_polygon(PackedVector2Array([Vector2(x+7,y+13),Vector2(x+112,y+13),Vector2(x+126,y+27),Vector2(x+126,y+119),Vector2(x+112,y+105),Vector2(x+7,y+105)]),Color(0,0,0,0.25))
     draw_colored_polygon(PackedVector2Array([Vector2(x+104,y+5),Vector2(x+119,y+18),Vector2(x+119,y+108),Vector2(x+104,y+100)]),wall.darkened(0.43))
     draw_colored_polygon(PackedVector2Array([Vector2(x,y+91),Vector2(x+104,y+91),Vector2(x+119,y+108),Vector2(x+14,y+108)]),wall.darkened(0.32))
+    # Isometric roof plane: a diamond top with two shaded bevels.
+    draw_colored_polygon(PackedVector2Array([
+     Vector2(x-9,y+8),Vector2(x+51,y-19),Vector2(x+116,y+8),Vector2(x+52,y+35)
+    ]),wall.lightened(0.34))
+    draw_colored_polygon(PackedVector2Array([
+     Vector2(x+51,y-19),Vector2(x+116,y+8),Vector2(x+52,y+35),Vector2(x+52,y+18)
+    ]),wall.darkened(0.08))
+    draw_line(Vector2(x-5,y+8),Vector2(x+51,y-15),Color("#fff0cf",0.42),2.0)
     # Main facade with bevel highlights and a raised roof cap.
-    draw_rect(Rect2(x,y,104,94),wall,true,5)
+    draw_rect(Rect2(x,y+13,104,81),wall,true,5)
     draw_rect(Rect2(x+5,y+5,94,84),wall.lightened(0.12),true,4)
     draw_colored_polygon(PackedVector2Array([Vector2(x-3,y+7),Vector2(x+10,y-5),Vector2(x+96,y-5),Vector2(x+107,y+7)]),wall.lightened(0.30))
     draw_rect(Rect2(x+13,y+13,78,66),Color("#596d75"),true,4)
