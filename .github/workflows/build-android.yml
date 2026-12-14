@@ -89,8 +89,13 @@ jobs:
           chmod 600 "$RUNNER_TEMP/tata-signing/tata-game-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/tata-signing/tata-game-release.jks" -storepass "$TATA_KEYSTORE_PASSWORD" -alias "$TATA_KEY_ALIAS" >/dev/null
       - name: Configure Android export preset
+        shell: bash
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+          TATA_KEY_ALIAS: ${{ secrets.TATA_KEY_ALIAS }}
+          TATA_KEY_PASSWORD: ${{ secrets.TATA_KEY_PASSWORD }}
         run: |
-          cat > app/export_presets.cfg <<'EOF'
+          cat > app/export_presets.cfg <<EOF
           [preset.0]
           name="Android"
           platform="Android"
@@ -126,7 +131,6 @@ jobs:
           screen/immersive_mode=true
           screen/orientation=0
           EOF
-          sed -i "s|\$HOME|$HOME|g" app/export_presets.cfg
       - name: Configure Godot Android SDK paths
         shell: bash
         run: |
