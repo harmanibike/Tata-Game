@@ -4938,11 +4938,34 @@ func _draw_city():
   depth_items.append({"kind":"player","y":city_player.y,"data":null})
  for cop in city_police:
   depth_items.append({"kind":"police","y":cop.pos.y,"data":cop})
+ # Dinding depan bangunan ikut antrean kedalaman, supaya objek di belakangnya tertutup.
+ for bx in range(-1,9):
+  for by in range(3):
+   if by>0 and posmod(bx*2+by,4)==0:
+    continue
+   var world_x=float(bx)*220.0+105.0
+   var world_y=float(by)*190.0+80.0
+   var screen_x=world_x-city_camera.x
+   var screen_y=world_y-city_camera.y
+   if screen_x>-180.0 and screen_x<W+30.0 and screen_y>-130.0 and screen_y<H+20.0:
+    var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
+    var wall:Color=palette[posmod(bx*3+by,4)]
+    depth_items.append({"kind":"building_front","y":world_y+108.0,"data":{"x":world_x,"y":world_y,"wall":wall}})
  depth_items.sort_custom(func(a:Dictionary,b:Dictionary)->bool:
   return float(a["y"]) < float(b["y"])
  )
  for item in depth_items:
   match item["kind"]:
+   "building_front":
+    var building:Dictionary=item["data"]
+    var bx:float=float(building["x"])-city_camera.x
+    var by:float=float(building["y"])-city_camera.y
+    var wall:Color=building["wall"]
+    # Plint depan digambar pada kedalaman bangunan; karakter/kendaraan di belakang tertutup.
+    draw_colored_polygon(PackedVector2Array([
+     Vector2(bx,by+91.0),Vector2(bx+104.0,by+91.0),
+     Vector2(bx+119.0,by+108.0),Vector2(bx+14.0,by+108.0)
+    ]),wall.darkened(0.32))
    "pedestrian":
     var pedestrian:Dictionary=item["data"]
     var citizen_pos:Vector2=pedestrian.pos-city_camera+Vector2(0,sin(pedestrian.phase)*2.0)
