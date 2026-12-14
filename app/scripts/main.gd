@@ -3588,7 +3588,7 @@ func _input(e):
   elif mode=="tata_city" and city_shop_open and (e.keycode==KEY_ESCAPE or e.keycode==KEY_Z): city_shop_open=false
   elif mode=="tata_city" and e.keycode==KEY_Z: _city_action()
   elif mode=="tata_city" and e.keycode==KEY_X: _city_fire()
-   elif mode=="tata_city" and e.keycode==KEY_C: _city_disguise()
+  elif mode=="tata_city" and e.keycode==KEY_C: _city_disguise()
   elif mode=="metal_slug" and e.keycode==KEY_X: _commando_grenade()
   elif mode=="metal_slug" and (e.keycode==KEY_SPACE or e.keycode==KEY_UP): _commando_jump()
   elif mode=="tetris":
@@ -3715,7 +3715,7 @@ func _input(e):
      elif p.y>351 and p.y<=415: _city_shop_purchase(2)
     elif p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
     elif p.x>760 and p.y>350: _city_fire()
-     elif p.x>660 and p.y>350: _city_disguise()
+    elif p.x>660 and p.y>350: _city_disguise()
     elif p.x>510 and p.y>350: _city_action()
     elif p.x<280 and p.y>330: joystick_touch=e.index; _move_analog(p)
    elif mode=="metal_slug":
@@ -4669,11 +4669,11 @@ func _draw_city():
  draw_circle(Vector2(608,420),34,Color("#347ca7"))
  _txt("TOKO" if _city_near_shop()>=0 else "AKSI",578,425,13,Color.WHITE)
  draw_circle(Vector2(710,425),35,Color("#66508d"))
-  draw_circle(Vector2(710,420),30,Color("#9273bd"))
-  _txt("SAMAR",682,425,12,Color.WHITE)
-  draw_circle(Vector2(835,425),35,Color("#713b3c"))
-  draw_circle(Vector2(835,420),30,Color("#b6534e"))
-  _txt("TEMBAK",803,425,12,Color.WHITE)
+ draw_circle(Vector2(710,420),30,Color("#9273bd"))
+ _txt("SAMAR",682,425,12,Color.WHITE)
+ draw_circle(Vector2(835,425),35,Color("#713b3c"))
+ draw_circle(Vector2(835,420),30,Color("#b6534e"))
+ _txt("TEMBAK",803,425,12,Color.WHITE)
  draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
  _txt("PAUSE",39,127,14,Color.WHITE)
  if city_shop_open:
