@@ -5691,6 +5691,92 @@ func _smack_combo_damage(base_damage:float)->float:
   return base_damage*multiplier*0.42
  return base_damage*multiplier
 
+
+func _smack_character_select_click(p:Vector2):
+ if p.x<150 and p.y<100:
+  mode="menu"
+  return
+ if p.y>=150 and p.y<=390:
+  var col=clampi(int((p.x-270.0)/220.0),0,2)
+  var row=clampi(int((p.y-150.0)/120.0),0,1)
+  var idx=row*3+col
+  if idx<smack_character_roster.size():
+   var fighter=smack_character_roster[idx]
+   if bool(smack_unlocked_characters.get(str(idx),false)):
+    smack_selected_character=idx
+    smack_character_message=fighter.name+" DIPILIH"
+   else:
+    var cost=int(fighter.price)
+    var currency=str(fighter.currency)
+    if currency=="KOIN" and coins_wallet>=cost:
+     coins_wallet-=cost
+     smack_unlocked_characters[str(idx)]=true
+     smack_selected_character=idx
+     smack_character_message=fighter.name+" TERBUKA!"
+     _save_game()
+    elif currency=="DIAMOND" and diamonds_wallet>=cost:
+     diamonds_wallet-=cost
+     smack_unlocked_characters[str(idx)]=true
+     smack_selected_character=idx
+     smack_character_message=fighter.name+" TERBUKA!"
+     _save_game()
+    else:
+     smack_character_message="SALDO BELUM CUKUP"
+ if p.x>=690 and p.y>=420:
+  _start("smackdown_battle")
+ elif p.x<240 and p.y>=420:
+  mode="menu"
+ queue_redraw()
+
+func _draw_smack_character_select():
+ draw_rect(Rect2(0,0,W,H),Color("#070e1c"))
+ for i in range(26):
+  var x=float((i*137)%960)
+  draw_circle(Vector2(x,30.0+float(i%4)*17.0),2.5,Color(0.25,0.65,1.0,0.35))
+ draw_rect(Rect2(18,16,924,508),Color("#101e35"),true,18)
+ draw_rect(Rect2(25,23,910,494),Color("#2479b7"),false,3,true)
+ _txt("TATA SMACKDOWN / CHARACTER LOCK",48,58,26,Color("#8fe6ff"))
+ _txt("KOIN: %d     DIAMOND: %d"%[coins_wallet,diamonds_wallet],650,58,17,Color("#ffe28a"))
+ var selected=smack_character_roster[smack_selected_character]
+ draw_rect(Rect2(45,92,205,310),Color("#172b46"),true,12)
+ draw_circle(Vector2(147,174),57,selected.shirt.darkened(0.25))
+ draw_circle(Vector2(147,157),34,selected.skin)
+ draw_arc(Vector2(147,157),35,PI,TAU,24,Color("#171b27"),10.0)
+ draw_rect(Rect2(92,208,110,125),selected.shirt,true,18)
+ draw_line(Vector2(102,235),Vector2(75,292),Color("#171d2b"),18)
+ draw_line(Vector2(192,235),Vector2(218,292),Color("#171d2b"),18)
+ draw_line(Vector2(119,324),Vector2(112,376),Color("#202838"),22)
+ draw_line(Vector2(174,324),Vector2(182,376),Color("#202838"),22)
+ _txt(selected.name,61,365,17,Color("#ffffff"))
+ _txt(selected.role,76,390,12,Color("#8fe6ff"))
+ _txt("POWER %.0f  SPEED %.0f  DEF %.0f"%[selected.power*100.0,selected.speed*100.0,selected.defense*100.0],285,425,15,Color("#d8e8fa"))
+ _txt("PILIH PEGULAT",330,90,22,Color("#ffe28a"))
+ for idx in range(smack_character_roster.size()):
+  var fighter=smack_character_roster[idx]
+  var x=275.0+float(idx%3)*220.0
+  var y=110.0+float(int(idx/3))*142.0
+  var unlocked=bool(smack_unlocked_characters.get(str(idx),false))
+  var chosen=idx==smack_selected_character
+  draw_rect(Rect2(x,y,205,128),Color("#164a70") if chosen else Color("#1a2b42"),true,10)
+  draw_rect(Rect2(x,y,205,128),Color("#5bd8ff") if chosen else Color("#52677e"),false,2,true)
+  draw_circle(Vector2(x+48,y+48),30,fighter.shirt.darkened(0.25))
+  draw_circle(Vector2(x+48,y+38),18,fighter.skin)
+  draw_arc(Vector2(x+48,y+38),19,PI,TAU,18,Color("#171b27"),6.0)
+  draw_rect(Rect2(x+22,y+67,52,36),fighter.shirt,true,8)
+  _txt(fighter.name,x+86,y+34,14,Color.WHITE)
+  _txt(fighter.role,x+86,y+55,10,Color("#8fe6ff"))
+  if unlocked:
+   _txt("DIPILIH" if chosen else "TERBUKA",x+86,y+91,13,Color("#9cffb0"))
+  else:
+   _txt("%d %s"%[fighter.price,fighter.currency],x+86,y+91,12,Color("#ffd36e"))
+   draw_circle(Vector2(x+184,y+101),12,Color("#101827"))
+   _txt("L",x+180,y+106,13,Color("#ffd36e"))
+ _txt(smack_character_message,310,468,17,Color("#ffe28a"))
+ draw_rect(Rect2(45,438,180,55),Color("#294b70"),true,9)
+ _txt("KEMBALI",91,473,18,Color.WHITE)
+ draw_rect(Rect2(700,438,215,55),Color("#087fb8"),true,9)
+ _txt("MULAI BERTARUNG",719,473,17,Color.WHITE)
+
 func _smack_action(action:String):
  if mode!="smackdown": return
  var close=absf(smack_player.x-smack_enemy.x)<145.0
