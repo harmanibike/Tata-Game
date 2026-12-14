@@ -5391,6 +5391,9 @@ func _smack_update(dt):
  smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
+ if absf(axis)>0.08:
+  smack_anim="walk"
+  smack_anim_timer=0.12
  var dx=smack_player.x-smack_enemy.x
  if smack_enemy_hp>0.0 and smack_player_hp>0.0:
   if absf(dx)>86.0:
@@ -5705,47 +5708,72 @@ func _draw_tetris():
  _txt("ROTASI: ↑ / X    JATUHKAN: SPASI    MODEL: C",330,510,12,ink)
 
 func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
- draw_circle(pos+Vector2(0,76),28,Color(0,0,0,0.18))
  var facing=1.0 if is_player else -1.0
- var leg_a=pos+Vector2(-12,38)
- var leg_b=pos+Vector2(12,38)
- draw_line(leg_a,leg_a+Vector2(-7,32),Color("#20283a"),15.0)
- draw_line(leg_b,leg_b+Vector2(8,32),Color("#20283a"),15.0)
- draw_circle(leg_a+Vector2(-7,21),7,Color("#59647a"))
- draw_circle(leg_b+Vector2(8,21),7,Color("#59647a"))
- draw_line(leg_a+Vector2(-7,32),leg_a+Vector2(-14,36),Color("#171c2b"),11.0)
- draw_line(leg_b+Vector2(8,32),leg_b+Vector2(14,36),Color("#171c2b"),11.0)
- var torso=PackedVector2Array([pos+Vector2(-20,-2),pos+Vector2(18,-2),pos+Vector2(23,34),pos+Vector2(-16,38)])
- draw_colored_polygon(torso,shirt)
- draw_line(pos+Vector2(-13,2),pos+Vector2(-8,30),shirt.lightened(0.28),5.0)
- draw_line(pos+Vector2(18,2),pos+Vector2(23,31),shirt.darkened(0.35),5.0)
- draw_line(pos+Vector2(-15,35),pos+Vector2(19,35),Color("#111827"),7.0)
- var left_arm=Vector2(-31,21)
- var right_arm=Vector2(31,21)
- if is_player and smack_anim_timer>0.0:
-  if smack_anim=="strike": right_arm=Vector2(48,-5)
-  elif smack_anim=="grapple" or smack_anim=="slam":
-   left_arm=Vector2(-43,-12)
-   right_arm=Vector2(45,-12)
+ var active=smack_anim_timer>0.0
+ var t=1.0-smack_anim_timer
+ var pulse=sin(t*PI)
+ var moving=(absf(analog_axis.x)>0.08 and is_player) or (not is_player and absf(smack_player.x-smack_enemy.x)>88.0)
+ var gait=sin(t*18.0) if active else (sin(smack_timer*13.0) if moving else 0.0)
+ var body=Vector2(0.0,absf(gait)*-2.5)
+ var left_arm=Vector2(-31,19)
+ var right_arm=Vector2(31,19)
+ var left_leg=Vector2(-12,38)
+ var right_leg=Vector2(12,38)
+ if moving:
+  left_leg+=Vector2(gait*8.0,absf(gait)*-5.0)
+  right_leg+=Vector2(-gait*8.0,absf(gait)*5.0)
+ if is_player and active:
+  if smack_anim=="strike":
+   right_arm=Vector2(31.0+facing*(30.0+18.0*pulse),-7.0-12.0*pulse)
+   left_arm=Vector2(-34,12)
+   body.x=facing*5.0*pulse
+  elif smack_anim=="slam" or smack_anim=="grapple":
+   left_arm=Vector2(-43,-12-10*pulse)
+   right_arm=Vector2(45, -12-10*pulse)
+   body=Vector2(facing*8.0*pulse,-4.0*pulse)
   elif smack_anim=="finisher":
-   left_arm=Vector2(-43,-27)
-   right_arm=Vector2(43,-27)
+   left_arm=Vector2(-43,-27-13*pulse)
+   right_arm=Vector2(43,-27-13*pulse)
+   body=Vector2(0.0,-7.0*pulse)
   elif smack_anim=="pin":
    left_arm=Vector2(-38,40)
    right_arm=Vector2(38,40)
- draw_line(pos+Vector2(-15,7),pos+left_arm,shirt.darkened(0.18),13.0)
- draw_line(pos+Vector2(15,7),pos+right_arm,shirt,13.0)
- draw_circle(pos+left_arm,8,skin)
- draw_circle(pos+right_arm,8,skin)
- draw_rect(Rect2(pos.x-6,pos.y-12,12,13),skin)
- draw_circle(pos+Vector2(0,-22),18,skin)
- draw_arc(pos+Vector2(0,-22),18,PI,TAU,18,Color("#5b352f"),3.0)
- draw_arc(pos+Vector2(0,-26),18,PI+0.15,TAU-0.15,16,Color("#171b29"),6.0)
- draw_circle(pos+Vector2(7*facing,-22),2.2,Color("#171b29"))
- draw_line(pos+Vector2(4*facing,-14),pos+Vector2(12*facing,-13),Color("#70443b"),2.0)
- draw_circle(pos+Vector2(-7,-29),3.5,Color("#171b29"))
- draw_line(pos+Vector2(-11,-37),pos+Vector2(-4,-42),Color("#171b29"),5.0)
- draw_line(pos+Vector2(-2,-39),pos+Vector2(6,-42),Color("#171b29"),5.0)
+   body.y=8.0*pulse
+ elif not is_player and active and smack_anim in ["strike","slam","grapple","finisher"]:
+  body=Vector2(-facing*10.0*pulse,3.0*pulse)
+  left_arm=Vector2(-39,8.0-13.0*pulse)
+  right_arm=Vector2(39,8.0-13.0*pulse)
+  left_leg+=Vector2(-5.0*pulse,0)
+  right_leg+=Vector2(5.0*pulse,0)
+ var p=pos+body
+ draw_circle(pos+Vector2(0,76),30,Color(0,0,0,0.2))
+ draw_line(p+left_leg,p+left_leg+Vector2(-7,32),Color("#20283a"),16.0)
+ draw_line(p+right_leg,p+right_leg+Vector2(8,32),Color("#20283a"),16.0)
+ draw_circle(p+left_leg+Vector2(-7,21),7,Color("#59647a"))
+ draw_circle(p+right_leg+Vector2(8,21),7,Color("#59647a"))
+ draw_line(p+left_leg+Vector2(-7,32),p+left_leg+Vector2(-14,36),Color("#171c2b"),12.0)
+ draw_line(p+right_leg+Vector2(8,32),p+right_leg+Vector2(14,36),Color("#171c2b"),12.0)
+ draw_colored_polygon(PackedVector2Array([p+Vector2(-20,-2),p+Vector2(18,-2),p+Vector2(23,34),p+Vector2(-16,38)]),shirt)
+ draw_line(p+Vector2(-13,2),p+Vector2(-8,30),shirt.lightened(0.28),5.0)
+ draw_line(p+Vector2(18,2),p+Vector2(23,31),shirt.darkened(0.35),5.0)
+ draw_line(p+Vector2(-15,35),p+Vector2(19,35),Color("#111827"),7.0)
+ draw_line(p+Vector2(-15,7),p+left_arm,shirt.darkened(0.18),14.0)
+ draw_line(p+Vector2(15,7),p+right_arm,shirt,14.0)
+ draw_circle(p+left_arm,8,skin)
+ draw_circle(p+right_arm,8,skin)
+ draw_rect(Rect2(p.x-6,p.y-12,12,13),skin)
+ draw_circle(p+Vector2(0,-22),18,skin)
+ draw_arc(p+Vector2(0,-22),18,PI,TAU,18,Color("#5b352f"),3.0)
+ draw_arc(p+Vector2(0,-26),18,PI+0.15,TAU-0.15,16,Color("#171b29"),6.0)
+ draw_circle(p+Vector2(7*facing,-22),2.2,Color("#171b29"))
+ draw_line(p+Vector2(4*facing,-14),p+Vector2(12*facing,-13),Color("#70443b"),2.0)
+ draw_circle(p+Vector2(-7,-29),3.5,Color("#171b29"))
+ draw_line(p+Vector2(-11,-37),p+Vector2(-4,-42),Color("#171b29"),5.0)
+ draw_line(p+Vector2(-2,-39),p+Vector2(6,-42),Color("#171b29"),5.0)
+ if active and is_player and smack_anim in ["strike","slam","grapple","finisher"]:
+  draw_arc(pos+Vector2(facing*34,-3),22,-0.9,0.9,16,Color(1.0,0.86,0.42,0.75*(1.0-pulse*0.35)),3.0)
+ if active and not is_player and smack_anim in ["strike","slam","grapple","finisher"]:
+  draw_circle(pos+Vector2(-facing*23,-8),5.0,Color(1.0,0.45,0.32,0.35))
 
 func _draw_smackdown():
  draw_rect(Rect2(0,0,W,H),Color("#090e1b"))
