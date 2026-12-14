@@ -6208,6 +6208,7 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   left_leg+=Vector2(-5.0*pulse,0)
   right_leg+=Vector2(5.0*pulse,0)
  var p=pos+body
+ var build_width=[1.0,1.12,1.28,0.9,1.05,1.18][posmod(variant,6)]
  # Ground contact and cast shadow; airborne opponent shadow tightens under the body.
  var airborne_shadow=not is_player and (smack_enemy_anim=="lift" or smack_enemy_anim=="slam")
  draw_circle(pos+Vector2(0,77),25 if airborne_shadow else 34,Color(0,0,0,0.20 if airborne_shadow else 0.24))
