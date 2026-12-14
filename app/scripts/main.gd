@@ -6508,62 +6508,62 @@ func _draw_smackdown():
   draw_line(Vector2(32,386),Vector2(32,414),Color("#879bb5"),3.0)
   draw_line(Vector2(102,386),Vector2(102,414),Color("#879bb5"),3.0)
   draw_polyline(PackedVector2Array([Vector2(132,174),Vector2(828,174),Vector2(873,313),Vector2(87,313),Vector2(132,174)]),Color("#f4f6fb"),2.5,true)
- if smack_anim=="strike" and smack_anim_timer>0.0:
-  var hit_t=1.0-smack_anim_timer/0.32
-  var hit_pos=smack_enemy+Vector2(-signf(smack_enemy.x-smack_player.x)*30.0,-3.0)
-  var hit_alpha=clampf(1.0-hit_t,0.0,1.0)
-  draw_arc(hit_pos,18.0+hit_t*24.0,-0.9,1.8,28,Color(1.0,0.88,0.56,0.78*hit_alpha),3.5)
-  for hit_i in range(6):
-   var hit_angle=TAU*float(hit_i)/6.0+hit_t*0.8
-   var hit_dir=Vector2(cos(hit_angle),sin(hit_angle))
-   draw_line(hit_pos+hit_dir*12.0,hit_pos+hit_dir*(25.0+hit_t*12.0),Color(1.0,0.96,0.78,0.85*hit_alpha),2.2)
- if smack_throw_phase==2 or smack_throw_phase==3:
-  var impact_pos=smack_enemy+Vector2(0,78)
-  var impact_strength=1.0 if smack_throw_phase==2 else 0.55
-  var impact_radius=28.0+(1.0-smack_throw_timer/0.72)*38.0
-  draw_arc(impact_pos,impact_radius,0.0,TAU,48,Color(1.0,0.88,0.58,0.72*impact_strength),4.0)
-  draw_arc(impact_pos,impact_radius*0.62,0.0,TAU,40,Color(0.88,0.94,1.0,0.5*impact_strength),2.0)
-  for spark_i in range(8):
-   var spark_angle=TAU*float(spark_i)/8.0
-   var spark_start=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*impact_radius*0.72
-   var spark_end=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*(impact_radius+13.0)
-   draw_line(spark_start,spark_end,Color("#ffe5a1"),2.5)
- var player_style=smack_character_roster[smack_selected_character]
- _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true)
- _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
- draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
- draw_rect(Rect2(586,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
- _txt("TATA SMACKDOWN",48,45,20,Color("#ffe28a"))
- _txt("KAMU",48,70,12,Color("#a8e5ff"))
- _txt(smack_opponent_name,770,45,17,Color.WHITE)
- _txt("CPU",870,70,12,Color("#ffb0bd"))
- draw_rect(Rect2(48,76,300,11),Color("#293247"),true,5)
- draw_rect(Rect2(48,76,300*smack_player_hp/100.0,11),Color("#39d58a"),true,5)
- draw_rect(Rect2(602,76,300,11),Color("#293247"),true,5)
- draw_rect(Rect2(602,76,300*smack_enemy_hp/100.0,11),Color("#ef5368"),true,5)
- draw_rect(Rect2(414,20,132,62),Color("#111a2b"),true,12)
- _txt("%02d:%02d"%[int(smack_timer)/60,int(smack_timer)%60],440,60,24,Color.WHITE)
- if smack_tournament:
-  _txt("TURNAMEN %d/3"%smack_tournament_match,410,104,13,Color("#8be9ff"))
- elif smack_champion_title:
-  _txt("PEMEGANG SABUK JUARA",375,104,13,Color("#ffe28a"))
- if smack_combo_count>0 and smack_combo_timer>0.0:
-  var combo_x=clampf(smack_combo_timer/1.65,0.0,1.0)
-  draw_rect(Rect2(390,112,180,24),Color("#111a2b",0.9),true,7)
-  draw_rect(Rect2(394,116,172*combo_x,16),Color("#ffb84d"),true,5)
-  _txt("KOMBO x%.2f"% (1.0+float(smack_combo_count-1)*0.12),414,130,12,Color("#fff0bd"))
- draw_rect(Rect2(300,456,360,34),Color(0.04,0.07,0.13,0.82),true,9)
- _txt(smack_message,320,479,15,Color("#ffe28a"))
- draw_circle(Vector2(112,425),62,Color(0.12,0.19,0.31,0.82))
- draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
- for item in [{"x":295.0,"name":"JAGA","color":Color("#318c75")},{"x":410.0,"name":"HINDAR","color":Color("#5c8fc7")},{"x":525.0,"name":"PUKUL","color":Color("#2477bd")},{"x":640.0,"name":"BANTING","color":Color("#b75a3f")},{"x":755.0,"name":"PIN","color":Color("#9b65bd")},{"x":870.0,"name":"FINISH","color":Color("#a52d59")}]:
-  draw_circle(Vector2(item.x,425),31,item.color.darkened(0.3))
-  draw_circle(Vector2(item.x,420),27,item.color)
-  _txt(item.name,item.x-29,425,9,Color.WHITE)
- var dodge_label="SIAP" if smack_dodge_cd<=0.0 else "%.1fs"%smack_dodge_cd
- _txt(dodge_label,386,463,10,Color("#a8e5ff") if smack_dodge_cd<=0.0 else Color("#ffca8a"))
- draw_rect(Rect2(20,110,88,30),Color("#263f5d"),true,7)
- _txt("JEDA",43,131,13,Color.WHITE)
+  if smack_anim=="strike" and smack_anim_timer>0.0:
+   var hit_t=1.0-smack_anim_timer/0.32
+   var hit_pos=smack_enemy+Vector2(-signf(smack_enemy.x-smack_player.x)*30.0,-3.0)
+   var hit_alpha=clampf(1.0-hit_t,0.0,1.0)
+   draw_arc(hit_pos,18.0+hit_t*24.0,-0.9,1.8,28,Color(1.0,0.88,0.56,0.78*hit_alpha),3.5)
+   for hit_i in range(6):
+    var hit_angle=TAU*float(hit_i)/6.0+hit_t*0.8
+    var hit_dir=Vector2(cos(hit_angle),sin(hit_angle))
+    draw_line(hit_pos+hit_dir*12.0,hit_pos+hit_dir*(25.0+hit_t*12.0),Color(1.0,0.96,0.78,0.85*hit_alpha),2.2)
+  if smack_throw_phase==2 or smack_throw_phase==3:
+   var impact_pos=smack_enemy+Vector2(0,78)
+   var impact_strength=1.0 if smack_throw_phase==2 else 0.55
+   var impact_radius=28.0+(1.0-smack_throw_timer/0.72)*38.0
+   draw_arc(impact_pos,impact_radius,0.0,TAU,48,Color(1.0,0.88,0.58,0.72*impact_strength),4.0)
+   draw_arc(impact_pos,impact_radius*0.62,0.0,TAU,40,Color(0.88,0.94,1.0,0.5*impact_strength),2.0)
+   for spark_i in range(8):
+    var spark_angle=TAU*float(spark_i)/8.0
+    var spark_start=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*impact_radius*0.72
+    var spark_end=impact_pos+Vector2(cos(spark_angle),sin(spark_angle))*(impact_radius+13.0)
+    draw_line(spark_start,spark_end,Color("#ffe5a1"),2.5)
+  var player_style=smack_character_roster[smack_selected_character]
+  _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true)
+  _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
+  draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
+  draw_rect(Rect2(586,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
+  _txt("TATA SMACKDOWN",48,45,20,Color("#ffe28a"))
+  _txt("KAMU",48,70,12,Color("#a8e5ff"))
+  _txt(smack_opponent_name,770,45,17,Color.WHITE)
+  _txt("CPU",870,70,12,Color("#ffb0bd"))
+  draw_rect(Rect2(48,76,300,11),Color("#293247"),true,5)
+  draw_rect(Rect2(48,76,300*smack_player_hp/100.0,11),Color("#39d58a"),true,5)
+  draw_rect(Rect2(602,76,300,11),Color("#293247"),true,5)
+  draw_rect(Rect2(602,76,300*smack_enemy_hp/100.0,11),Color("#ef5368"),true,5)
+  draw_rect(Rect2(414,20,132,62),Color("#111a2b"),true,12)
+  _txt("%02d:%02d"%[int(smack_timer)/60,int(smack_timer)%60],440,60,24,Color.WHITE)
+  if smack_tournament:
+   _txt("TURNAMEN %d/3"%smack_tournament_match,410,104,13,Color("#8be9ff"))
+  elif smack_champion_title:
+   _txt("PEMEGANG SABUK JUARA",375,104,13,Color("#ffe28a"))
+  if smack_combo_count>0 and smack_combo_timer>0.0:
+   var combo_x=clampf(smack_combo_timer/1.65,0.0,1.0)
+   draw_rect(Rect2(390,112,180,24),Color("#111a2b",0.9),true,7)
+   draw_rect(Rect2(394,116,172*combo_x,16),Color("#ffb84d"),true,5)
+   _txt("KOMBO x%.2f"% (1.0+float(smack_combo_count-1)*0.12),414,130,12,Color("#fff0bd"))
+  draw_rect(Rect2(300,456,360,34),Color(0.04,0.07,0.13,0.82),true,9)
+  _txt(smack_message,320,479,15,Color("#ffe28a"))
+  draw_circle(Vector2(112,425),62,Color(0.12,0.19,0.31,0.82))
+  draw_circle(Vector2(112,425)+analog_axis*34,23,Color("#a8dfff"))
+  for item in [{"x":295.0,"name":"JAGA","color":Color("#318c75")},{"x":410.0,"name":"HINDAR","color":Color("#5c8fc7")},{"x":525.0,"name":"PUKUL","color":Color("#2477bd")},{"x":640.0,"name":"BANTING","color":Color("#b75a3f")},{"x":755.0,"name":"PIN","color":Color("#9b65bd")},{"x":870.0,"name":"FINISH","color":Color("#a52d59")}]:
+   draw_circle(Vector2(item.x,425),31,item.color.darkened(0.3))
+   draw_circle(Vector2(item.x,420),27,item.color)
+   _txt(item.name,item.x-29,425,9,Color.WHITE)
+  var dodge_label="SIAP" if smack_dodge_cd<=0.0 else "%.1fs"%smack_dodge_cd
+  _txt(dodge_label,386,463,10,Color("#a8e5ff") if smack_dodge_cd<=0.0 else Color("#ffca8a"))
+  draw_rect(Rect2(20,110,88,30),Color("#263f5d"),true,7)
+  _txt("JEDA",43,131,13,Color.WHITE)
 
 func _draw_smack_finish():
  _draw_smackdown()
