@@ -83,7 +83,7 @@ var city_car_heading=Vector2(1,0)
 var city_vehicle_type="car"
 var city_bike_pos=Vector2(520,330)
 var city_motor_pos=Vector2(700,330)
-var city_boat_pos=Vector2(1680,270)
+var city_boat_pos=Vector2(2050,270)
 var city_fish_count=0
 var city_fishing_cooldown=0.0
 var city_shop_open=false
@@ -4076,7 +4076,7 @@ func _city_start():
  city_car=Vector2(590,285)
  city_bike_pos=Vector2(520,330)
  city_motor_pos=Vector2(700,330)
- city_boat_pos=Vector2(1680,270)
+ city_boat_pos=Vector2(2050,270)
  city_vehicle_type="car"
  city_fishing_cooldown=0.0
  city_camera=Vector2.ZERO
@@ -4193,7 +4193,7 @@ func _city_action():
   city_car_heading=Vector2.RIGHT
   city_in_car=true
   city_message="NAIK PERAHU! JELAJAHI SUNGAI TATA"
- elif not city_in_car and city_player.distance_to(Vector2(1540.0,350.0))<72.0:
+ elif not city_in_car and city_player.distance_to(Vector2(1885.0,350.0))<72.0:
   if city_fish_count>0:
    var sold=city_fish_count
    var earnings=sold*18
@@ -4313,23 +4313,23 @@ func _city_update(dt):
    city_car+=city_car_heading*city_car_speed*2.15*dt
   else:
    city_car_speed=move_toward(city_car_speed,0.0,115.0*dt)
-  var vehicle_limit=1610.0
+  var vehicle_limit=1840.0
   var vehicle_min_x=60.0
   if city_vehicle_type=="boat":
-   vehicle_min_x=1638.0
-   vehicle_limit=1740.0
+   vehicle_min_x=1983.0
+   vehicle_limit=2125.0
   city_car=Vector2(clampf(city_car.x,vehicle_min_x,vehicle_limit),clampf(city_car.y,70,470))
   city_player=city_car
  else:
   city_car_speed=move_toward(city_car_speed,0.0,180.0*dt)
   if axis.length()>0.12 and absf(axis.x)>0.2: city_player_facing=signf(axis.x)
   var walking_speed=190.0
-  if city_player.x>=1623.0:
+  if city_player.x>=1968.0:
    walking_speed=105.0
-   if city_player.x<1640.0 and axis.length()>0.12: city_message="MENDEKATI TEPI SUNGAI"
-   elif city_player.x>=1640.0 and axis.length()>0.12: city_message="KAMU SEDANG MENYUSURI AIR SUNGAI"
+   if city_player.x<1983.0 and axis.length()>0.12: city_message="MENDEKATI TEPI SUNGAI"
+   elif city_player.x>=1983.0 and axis.length()>0.12: city_message="KAMU SEDANG MENYUSURI AIR SUNGAI"
   var movement=axis.normalized()*walking_speed*dt
-  var candidate_x=Vector2(clampf(city_player.x+movement.x,60,1740),city_player.y)
+  var candidate_x=Vector2(clampf(city_player.x+movement.x,60,2125),city_player.y)
   if not _city_blocked(candidate_x):
    city_player.x=candidate_x.x
   var candidate_y=Vector2(city_player.x,clampf(city_player.y+movement.y,70,470))
@@ -4337,7 +4337,7 @@ func _city_update(dt):
    city_player.y=candidate_y.y
   if axis.length()>0.12:
    city_walk_phase+=dt*10.5*clampf(axis.length(),0.0,1.0)
- city_camera=Vector2(clampf(city_player.x-480,0,790),clampf(city_player.y-270,-20,40))
+ city_camera=Vector2(clampf(city_player.x-480,0,1165),clampf(city_player.y-270,-20,40))
  for traffic in city_traffic:
   var traffic_speed=traffic.speed
   if not city_in_car:
@@ -4345,8 +4345,8 @@ func _city_update(dt):
    if absf(city_player.y-traffic.pos.y)<46.0 and player_ahead>8.0 and player_ahead<112.0:
     traffic_speed=0.0
   traffic.pos.x+=traffic.dir*traffic_speed*dt
-  if traffic.pos.x>1780.0: traffic.pos.x=-40.0
-  elif traffic.pos.x< -50.0: traffic.pos.x=1770.0
+  if traffic.pos.x>2160.0: traffic.pos.x=-40.0
+  elif traffic.pos.x< -50.0: traffic.pos.x=2150.0
   if city_in_car and city_car.distance_to(traffic.pos)<40.0:
    city_car-=city_car_heading*(90.0+city_car_speed)*dt
    city_car_speed=move_toward(city_car_speed,0.0,260.0*dt)
@@ -4585,7 +4585,7 @@ func _draw_city():
  ])
  draw_colored_polygon(near_ridge,Color("#66866c"))
  # Organic park mounds and scattered shrubs fill open spaces between city blocks.
- for mound in range(9):
+ for mound in range(11):
   var mx=float(mound)*218.0+42.0-city_camera.x*0.72
   var my=278.0+float(mound%3)*48.0-city_camera.y*0.72
   if mx>-100.0 and mx<W+100.0:
@@ -4594,7 +4594,7 @@ func _draw_city():
     Vector2(mx+4,my-23),Vector2(mx+42,my-8),Vector2(mx+72,my+20)
    ]),Color("#456f4c"))
    draw_arc(Vector2(mx,my+18),54.0,PI,TAU,20,Color("#7eaa70",0.55),2.0)
- for gx in range(-2,9):
+ for gx in range(-2,11):
   var wx=float(gx)*220.0-city_camera.x
   # Sidewalk and road vertical strip.
   draw_rect(Rect2(wx-8,0,110,H),Color("#b7b3a0"))
@@ -4679,7 +4679,7 @@ func _draw_city():
     if by==0 and bx>=0 and bx<7:
      _city_draw_business(x,y,shop_names[bx],shop_colors[bx],bx)
  # Coastal district: pale sand, blue river, foam, beach umbrellas and a wooden pier.
- var coast_x=1505.0-city_camera.x
+ var coast_x=1850.0-city_camera.x
  draw_rect(Rect2(coast_x,0,275,H),Color("#d8c18b"))
  draw_rect(Rect2(coast_x+118,0,157,H),Color("#247e9e"))
  draw_rect(Rect2(coast_x+124,0,151,H),Color("#3198b5"))
@@ -4728,7 +4728,7 @@ func _draw_city():
  for plank in range(6):
   draw_line(Vector2(coast_x+98+float(plank)*12,246),Vector2(coast_x+98+float(plank)*12,261),Color("#c49a67"),1.5)
  # Small fish market kiosk beside the beach promenade.
- var market=Vector2(1540.0,350.0)-city_camera
+ var market=Vector2(1885.0,350.0)-city_camera
  draw_rect(Rect2(market.x-28,market.y-15,58,35),Color("#704b35"),true,5)
  draw_rect(Rect2(market.x-34,market.y-27,70,15),Color("#d58b45"),true,4)
  draw_rect(Rect2(market.x-27,market.y-23,56,7),Color("#f3d28b"),true,2)
@@ -4741,7 +4741,7 @@ func _draw_city():
  _txt("PANTAI TATA",coast_x+18,25,13,Color("#fff5d8"))
  _txt("SUNGAI",coast_x+166,25,13,Color("#e0f8ff"))
  # Street trees and small planted islands.
- for n in range(10):
+ for n in range(12):
   var tx=float(n)*116.0-city_camera.x*0.72
   var ty=145.0+float(n%2)*185.0-city_camera.y
   if tx>-30 and tx<W+30:
