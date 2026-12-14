@@ -6325,14 +6325,28 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   p+Vector2(-5,-11),p+Vector2(-13,-20)
  ]),skin.lightened(0.06))
  var eye_x=7.0*facing
+ var strain=0.0
+ var mouth_open=0.0
+ if is_player and active and smack_anim in ["strike","slam","grapple","finisher"]:
+  strain=0.75+0.25*pulse
+  mouth_open=0.45+0.55*pulse
+ elif not is_player and smack_enemy_anim in ["stagger","slam","lift"]:
+  strain=0.9
+  mouth_open=0.8
+ elif is_player and active and smack_anim=="dodge":
+  strain=0.55
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(eye_x-5,-27),p+Vector2(eye_x,-30),
-  p+Vector2(eye_x+5,-27),p+Vector2(eye_x,-23)
+  p+Vector2(eye_x-5,-27+strain*2.0),p+Vector2(eye_x,-30+strain*3.0),
+  p+Vector2(eye_x+5,-27+strain*2.0),p+Vector2(eye_x,-23)
  ]),Color("#f5f5f2"))
- draw_circle(p+Vector2(eye_x,-26),2.0,Color("#182538"))
- draw_line(p+Vector2(eye_x-5,-31),p+Vector2(eye_x+5,-32),Color("#24202a"),2.4)
+ draw_circle(p+Vector2(eye_x,-26+strain),2.0,Color("#182538"))
+ draw_line(p+Vector2(eye_x-5,-31+strain*3.0),p+Vector2(eye_x+5,-32+strain*3.0),Color("#24202a"),2.4)
  draw_line(p+Vector2(11*facing,-21),p+Vector2(14*facing,-18),skin.darkened(0.28),1.5)
- draw_line(p+Vector2(6*facing,-14),p+Vector2(12*facing,-15),Color("#713f42"),1.8)
+ if mouth_open>0.2:
+  draw_circle(p+Vector2(9*facing,-14),2.0+mouth_open*1.5,Color("#48252b"))
+  draw_arc(p+Vector2(9*facing,-14),2.0+mouth_open*1.5,0.0,TAU,12,Color("#d58b82"),1.0)
+ else:
+  draw_line(p+Vector2(6*facing,-14),p+Vector2(12*facing,-15),Color("#713f42"),1.8)
  # Six distinct anime hair silhouettes, tied to each wrestler's identity.
  var identity=posmod(variant,6)
  var hair_colors=[Color("#111a2a"),Color("#30202a"),Color("#171b25"),Color("#5a3020"),Color("#d1a23c"),Color("#17131f")]
@@ -6382,6 +6396,13 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   draw_arc(pos+Vector2(facing*39,-3),25,-0.9,0.9,18,Color(1.0,0.86,0.42,0.72*(1.0-pulse*0.35)),3.0)
  if active and not is_player and smack_anim in ["strike","slam","grapple","finisher"]:
   draw_circle(pos+Vector2(-facing*25,-8),6.0,Color(1.0,0.45,0.32,0.35))
+ # Short-lived sweat and impact flecks reinforce stagger and heavy contact.
+ if not is_player and smack_enemy_anim in ["stagger","slam","lift"]:
+  var hit_flash=clampf(1.0-smack_enemy_anim_timer/0.32,0.0,1.0)
+  draw_line(p+Vector2(-facing*18,-39),p+Vector2(-facing*27,-47),Color(1.0,0.88,0.62,0.8-hit_flash*0.25),2.0)
+  draw_line(p+Vector2(-facing*23,-34),p+Vector2(-facing*33,-37),Color(1.0,0.88,0.62,0.7),1.8)
+ if active and is_player and smack_anim=="finisher":
+  draw_arc(p+Vector2(facing*32,-4),31.0+10.0*pulse,-1.1,1.1,20,Color(0.55,0.82,1.0,0.55),2.5)
 
 func _draw_smackdown():
   # Stadium bowl and roof trusses.
