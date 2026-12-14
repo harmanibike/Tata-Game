@@ -3712,11 +3712,12 @@ func _input(e):
     elif p.x>790 and p.y<110: tetris_skin=(tetris_skin+1)%4
    elif mode=="tata_city":
     if city_shop_open:
-     if p.x>=690 and p.y>=105 and p.y<=165: city_shop_open=false
-     elif p.y>=220 and p.y<=285: _city_shop_purchase(0)
-     elif p.y>286 and p.y<=350: _city_shop_purchase(1)
-     elif p.y>351 and p.y<=415: _city_shop_purchase(2)
+     _city_shop_click(p)
     elif p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
+    elif _city_shop_from_tap(p)>=0:
+     city_shop_index=_city_shop_from_tap(p)
+     city_shop_open=true
+     city_message="SELAMAT DATANG DI "+["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"][city_shop_index]
     elif p.x>760 and p.y>350: _city_fire()
     elif p.x>660 and p.y>350: _city_disguise()
     elif p.x>510 and p.y>350: _city_action()
@@ -4110,6 +4111,28 @@ func _city_near_shop()->int:
   if city_player.distance_to(shop_fronts[i])<88.0:
    return i
  return -1
+
+func _city_shop_from_tap(p:Vector2)->int:
+ if city_in_car: return -1
+ var world_point=p+city_camera
+ var shop_fronts=[Vector2(157,195),Vector2(377,195),Vector2(597,195),Vector2(817,195),Vector2(1037,195),Vector2(1257,195),Vector2(1477,195)]
+ for i in range(shop_fronts.size()):
+  # Tap the visible storefront/sign area; no need to stand beside the action button.
+  var storefront=Rect2(shop_fronts[i].x-55.0,125.0,110.0,65.0)
+  if storefront.has_point(world_point):
+   return i
+ return -1
+
+func _city_shop_click(p:Vector2):
+ if p.x>=865.0 and p.y<=90.0:
+  city_shop_open=false
+  city_message="KELUAR DARI TOKO"
+ elif p.x>=700.0 and p.y>=225.0 and p.y<=295.0:
+  _city_shop_purchase(0)
+ elif p.x>=700.0 and p.y>295.0 and p.y<=365.0:
+  _city_shop_purchase(1)
+ elif p.x>=700.0 and p.y>365.0 and p.y<=435.0:
+  _city_shop_purchase(2)
 
 func _city_shop_purchase(option:int):
  if city_shop_index<0: return
@@ -4560,6 +4583,80 @@ func _city_draw_business(x:float, y:float, shop_name:String, accent:Color, kind:
  draw_line(Vector2(x+52,y+87),Vector2(x+52,y+99),Color("#344c5b"),1.0)
  draw_rect(Rect2(x+72,y+88,24,11),Color("#273b49"),true,2)
 
+func _city_draw_shop_interior():
+ var shop_names=["TOKO SEPEDA","BENGKEL SEPEDA","TOKO MOTOR","BENGKEL MOTOR","RESTORAN","MINIMARKET","SUPERMARKET"]
+ var offers=[]
+ if city_shop_index==0: offers=["BELI SEPEDA BARU  •  180 KOIN","LIHAT SEPEDA DISPLAY","KELUAR TOKO"]
+ elif city_shop_index==1 or city_shop_index==3: offers=["SERVIS RINGAN +35 HP  •  45 KOIN","SERVIS LENGKAP +35 HP  •  70 KOIN","KELUAR BENGKEL"]
+ elif city_shop_index==2: offers=["BELI MOTOR BARU  •  320 KOIN","LIHAT MOTOR DISPLAY","KELUAR TOKO"]
+ elif city_shop_index==4: offers=["BELI MAKANAN +12 HP  •  20 KOIN","TAMBAH 2 PORSI MAKANAN","KELUAR RESTORAN"]
+ elif city_shop_index==5: offers=["BELI KEBUTUHAN +3  •  25 KOIN","PAKET KEBUTUHAN HARIAN","KELUAR MINIMARKET"]
+ else: offers=["BELI STOK +8  •  60 KOIN","TAMBAH PERSEDIAAN RUMAH","KELUAR SUPERMARKET"]
+ # Interior replaces the outdoor view while the shop is open.
+ draw_rect(Rect2(0,0,960,540),Color("#182b35"))
+ draw_rect(Rect2(0,0,700,540),Color("#b7a58a"))
+ draw_rect(Rect2(0,0,700,185),Color("#536c73"))
+ draw_rect(Rect2(0,178,700,12),Color("#e1c99e"))
+ # Front windows and daylight from the street.
+ for window in range(4):
+  var wx=28.0+float(window)*157.0
+  draw_rect(Rect2(wx,30,132,125),Color("#8db8bd"),true,5)
+  draw_rect(Rect2(wx+7,37,118,111),Color("#c4e0d9"),true,3)
+  draw_line(Vector2(wx+66,38),Vector2(wx+66,147),Color("#718d8b"),4.0)
+  draw_line(Vector2(wx+8,92),Vector2(wx+124,92),Color("#718d8b"),3.0)
+ # Warm tiled floor with perspective joints.
+ draw_rect(Rect2(0,190,700,350),Color("#c7b69a"))
+ for tile_y in range(7):
+  var yy=205.0+float(tile_y)*52.0
+  draw_line(Vector2(0,yy),Vector2(700,yy),Color("#a9977d",0.55),1.5)
+ for tile_x in range(10):
+  var xx=float(tile_x)*78.0
+  draw_line(Vector2(xx,190),Vector2(xx-35,540),Color("#a9977d",0.45),1.2)
+ # Wall shelves with visible merchandise.
+ for shelf in range(3):
+  var sx=24.0+float(shelf)*210.0
+  draw_rect(Rect2(sx,205,178,76),Color("#76543b"),true,5)
+  draw_rect(Rect2(sx+4,211,170,8),Color("#d0a46c"),true,2)
+  draw_rect(Rect2(sx+4,248,170,7),Color("#d0a46c"),true,2)
+  for item in range(6):
+   var ix=sx+12.0+float(item)*26.0
+   var item_col=[Color("#d96c52"),Color("#e0bb57"),Color("#5e9b83"),Color("#6e8fc0")][posmod(item+shelf,4)]
+   draw_rect(Rect2(ix,220,16,24),item_col,true,3)
+   draw_rect(Rect2(ix+3,224,10,4),Color("#f5e9c9"),true,1)
+   draw_rect(Rect2(ix,258,16,15),item_col.darkened(0.12),true,2)
+ # Checkout counter and register.
+ draw_rect(Rect2(500,330,164,72),Color("#76513b"),true,8)
+ draw_rect(Rect2(507,325,150,18),Color("#d7b17c"),true,5)
+ draw_rect(Rect2(585,303,42,25),Color("#344b55"),true,4)
+ draw_rect(Rect2(590,308,32,14),Color("#8bd4c5"),true,2)
+ # Storekeeper behind the counter and visitors browsing the aisles.
+ _city_draw_person(Vector2(575,294),Color("#bd7650"),false,1.0,city_time*1.8,false,false)
+ _city_draw_person(Vector2(130+sin(city_time*0.55)*13.0,355+sin(city_time*1.2)*3.0),Color("#4d789b"),false,1.0,city_time*2.2,true,false)
+ _city_draw_person(Vector2(315+sin(city_time*0.42+1.0)*18.0,390+sin(city_time*1.5)*2.0),Color("#9b654e"),false,-1.0,city_time*2.0,true,false)
+ _city_draw_person(Vector2(425+sin(city_time*0.48+2.0)*12.0,315+sin(city_time*1.1)*2.0),Color("#718b55"),false,1.0,city_time*2.4,true,false)
+ # A shopping basket and a small waiting customer near the counter.
+ draw_rect(Rect2(450,425,34,22),Color("#8b5b36"),true,4)
+ draw_arc(Vector2(467,426),13.0,PI,TAU,16,Color("#60452f"),2.0)
+ _city_draw_person(Vector2(520,430),Color("#b17b9b"),false,-1.0,city_time*1.6,false,false)
+ # Right-side shopping panel.
+ draw_rect(Rect2(700,0,260,540),Color("#172b3a"))
+ draw_rect(Rect2(700,0,260,7),Color("#e6bd58"))
+ _txt(shop_names[city_shop_index],720,48,17,Color("#ffe28a"))
+ _txt("SELAMAT DATANG!",720,78,12,Color("#a9d8e8"))
+ _txt("PENGUNJUNG: 4 + KAMU",720,111,11,Color("#8fffc0"))
+ _txt("KOIN: %d"%coins_wallet,720,145,14,Color.WHITE)
+ _txt("PILIH LAYANAN / BARANG",720,190,11,Color("#c1d6e4"))
+ for oi in range(3):
+  var row_y=225.0+float(oi)*70.0
+  draw_rect(Rect2(714,row_y,232,58),Color("#29465a"),true,8)
+  draw_rect(Rect2(714,row_y,5,58),Color("#54c8a0") if oi==0 else Color("#648db2"),true,2)
+  _txt("%d."%(oi+1),728,row_y+23,12,Color("#ffe28a"))
+  _txt(offers[oi],750,row_y+23,10,Color.WHITE)
+  _txt("KETUK UNTUK PILIH",750,row_y+43,8,Color("#a9c7d8"))
+ _txt("TOKO AKTIF • PELAYAN SIAP",720,466,10,Color("#8fffc0"))
+ draw_rect(Rect2(865,18,75,42),Color("#8c4249"),true,8)
+ _txt("KELUAR  X",875,44,11,Color.WHITE)
+
 func _draw_city():
  # Grass park blocks under a layered, readable top-down city.
  draw_rect(Rect2(0,0,W,H),Color("#38584b"))
@@ -4824,25 +4921,7 @@ func _draw_city():
  draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
  _txt("PAUSE",39,127,14,Color.WHITE)
  if city_shop_open:
-  draw_rect(Rect2(210,105,540,340),Color(0.025,0.045,0.075,0.97),true,18)
-  draw_rect(Rect2(210,105,540,6),Color("#e6bd58"),true,3)
-  _txt(shop_names[city_shop_index],245,151,22,Color("#ffe28a"))
-  _txt("KOIN: %d   MAKANAN: %d   SUKU CADANG: %d"%[coins_wallet,city_food,city_parts],245,184,13,Color("#b9d9ed"))
-  var offers=[]
-  if city_shop_index==0: offers=["BELI SEPEDA BARU  •  180 KOIN","SEPEDA UNTUK JELAJAH KOTA","KELUAR TOKO"]
-  elif city_shop_index==1 or city_shop_index==3: offers=["SERVIS RINGAN +35 HP  •  45 KOIN","SERVIS LENGKAP +35 HP  •  70 KOIN","KELUAR BENGKEL"]
-  elif city_shop_index==2: offers=["BELI MOTOR BARU  •  320 KOIN","MOTOR UNTUK JELAJAH KOTA","KELUAR TOKO"]
-  elif city_shop_index==4: offers=["BELI MAKANAN +12 HP  •  20 KOIN","TAMBAH 2 PORSI MAKANAN","KELUAR RESTORAN"]
-  elif city_shop_index==5: offers=["BELI KEBUTUHAN +3  •  25 KOIN","PAKET KEBUTUHAN HARIAN","KELUAR MINIMARKET"]
-  else: offers=["BELI STOK +8  •  60 KOIN","TAMBAH PERSEDIAAN RUMAH","KELUAR SUPERMARKET"]
-  for oi in range(3):
-   var row_y=220+float(oi)*66
-   draw_rect(Rect2(240,row_y,480,52),Color("#263b50"),true,9)
-   draw_rect(Rect2(240,row_y,5,52),Color("#54c8a0") if oi==0 else Color("#648db2"),true,2)
-   _txt("%d. %s"%[oi+1,offers[oi]],260,row_y+32,14,Color.WHITE)
-  draw_rect(Rect2(690,115,42,34),Color("#9a4148"),true,7)
-  _txt("X",705,139,16,Color.WHITE)
-  _txt("PILIH BARIS UNTUK TRANSAKSI",245,430,11,Color("#9ce8ff"))
+  _city_draw_shop_interior()
 
 func _commando_jump():
  if commando_grounded:
