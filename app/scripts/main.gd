@@ -6095,6 +6095,32 @@ func _draw_tetris():
  _txt("JEDA",48,75,14,Color.WHITE)
  _txt("ROTASI: ↑ / X    JATUHKAN: SPASI    MODEL: C",330,510,12,ink)
 
+func _smack_draw_tapered_limb(start:Vector2, finish:Vector2, width:float, base:Color, highlight:Color):
+ var delta=finish-start
+ if delta.length_squared()<0.01:
+  return
+ var normal=Vector2(-delta.y,delta.x).normalized()
+ var start_w=width*0.56
+ var end_w=width*0.38
+ var points=PackedVector2Array([
+  start+normal*start_w,
+  start-normal*start_w,
+  finish-normal*end_w,
+  finish+normal*end_w
+ ])
+ draw_colored_polygon(points,base.darkened(0.16))
+ var inner=PackedVector2Array([
+  start+normal*(start_w*0.72),
+  start-normal*(start_w*0.72),
+  finish-normal*(end_w*0.72),
+  finish+normal*(end_w*0.72)
+ ])
+ draw_colored_polygon(inner,base)
+ draw_line(start+normal*(start_w*0.28),finish+normal*(end_w*0.22),highlight, maxf(1.2,width*0.09))
+ draw_circle(start,start_w*0.78,base)
+ draw_circle(finish,end_w*0.82,base.darkened(0.04))
+
+
 func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, variant:int=0):
  var facing=1.0 if is_player else -1.0
  var enemy_down=not is_player and (smack_enemy_anim=="fall" or smack_enemy_anim=="pinned")
@@ -6234,10 +6260,10 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  ]),skin)
  draw_line(p+left_leg+Vector2(-3,1),left_knee+Vector2(-3,-3),skin.lightened(0.18),2.0)
  draw_line(p+right_leg+Vector2(4,1),right_knee+Vector2(4,-3),skin.lightened(0.12),2.0)
- draw_line(p+left_leg,left_knee,skin.darkened(0.08),7.0*thigh_weight)
- draw_line(p+right_leg,right_knee,skin,7.0*thigh_weight)
- draw_line(left_knee,left_knee+Vector2(-6,12),Color("#111923"),9.0)
- draw_line(right_knee,right_knee+Vector2(6,12),Color("#111923"),9.0)
+ _smack_draw_tapered_limb(p+left_leg,left_knee,11.0*thigh_weight,skin,skin.lightened(0.18))
+ _smack_draw_tapered_limb(p+right_leg,right_knee,11.0*thigh_weight,skin,skin.lightened(0.14))
+ _smack_draw_tapered_limb(left_knee+Vector2(-2,3),left_knee+Vector2(-6,16),10.0,skin.darkened(0.08),skin.lightened(0.12))
+ _smack_draw_tapered_limb(right_knee+Vector2(2,3),right_knee+Vector2(6,16),10.0,skin.darkened(0.12),skin.lightened(0.08))
  draw_circle(left_knee,5.5*thigh_weight,skin.lightened(0.04))
  draw_circle(right_knee,5.5*thigh_weight,skin.darkened(0.04))
  draw_line(p+left_leg+Vector2(-3,5),left_knee+Vector2(-2,-2),skin.lightened(0.2),2.0)
@@ -6288,15 +6314,15 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  # Shoulder caps, bent arms and wrist tape.
  draw_circle(p+Vector2(-18,-5),8,shirt.lightened(0.1))
  draw_circle(p+Vector2(18*build_width,-5),8*build_width,shirt.darkened(0.12))
- draw_line(p+Vector2(-16*build_width,-5),p+left_arm,shirt.darkened(0.12),13.0)
- draw_line(p+Vector2(16*build_width,-5),p+right_arm,shirt.lightened(0.04),13.0)
+ _smack_draw_tapered_limb(p+Vector2(-16*build_width,-5),p+left_arm,15.0*arm_weight,shirt,shirt.lightened(0.22))
+ _smack_draw_tapered_limb(p+Vector2(16*build_width,-5),p+right_arm,15.0*arm_weight,shirt,shirt.lightened(0.18))
  # Elbows, forearms and wrist transitions are drawn as connected human limbs.
  var left_elbow=p+left_arm+Vector2(-3,7)
  var right_elbow=p+right_arm+Vector2(3,7)
  draw_circle(left_elbow,5.8*arm_weight,skin.darkened(0.05))
  draw_circle(right_elbow,5.8*arm_weight,skin.darkened(0.05))
- draw_line(left_elbow,left_elbow+Vector2(-2,8),skin,8.0*arm_weight)
- draw_line(right_elbow,right_elbow+Vector2(2,8),skin,8.0*arm_weight)
+ _smack_draw_tapered_limb(left_elbow,left_elbow+Vector2(-2,8),10.0*arm_weight,skin,skin.lightened(0.2))
+ _smack_draw_tapered_limb(right_elbow,right_elbow+Vector2(2,8),10.0*arm_weight,skin,skin.lightened(0.16))
  draw_line(left_elbow+Vector2(-2,3),left_elbow+Vector2(-4,10),skin.lightened(0.18),2.0)
  draw_line(right_elbow+Vector2(2,3),right_elbow+Vector2(4,10),skin.lightened(0.12),2.0)
  draw_line(p+left_arm+Vector2(-2,3),p+left_arm+Vector2(1,8),Color("#e7e9ec"),4.0)
