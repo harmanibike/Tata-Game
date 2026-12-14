@@ -4443,14 +4443,27 @@ func _city_update(dt):
 func _city_draw_boat(pos:Vector2, heading:Vector2, is_player:bool):
  var angle=heading.angle() if heading.length()>0.1 else 0.0
  draw_set_transform(pos,angle,Vector2.ONE)
+ # Soft, offset contact shadow makes the hull sit above the water surface.
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-29,-7),Vector2(20,-7),Vector2(39,2),Vector2(21,13),
+  Vector2(-30,12),Vector2(-39,3)
+ ]),Color(0.01,0.04,0.06,0.30))
+ # Layered wake trails remain visible behind the boat as it moves.
+ if is_player:
+  draw_colored_polygon(PackedVector2Array([
+   Vector2(-29,-7),Vector2(-51,-15),Vector2(-67,-12),Vector2(-53,-3),
+   Vector2(-67,8),Vector2(-49,14),Vector2(-28,7)
+  ]),Color("#b7edf0",0.26))
+  draw_line(Vector2(-38,-8),Vector2(-61,-12),Color("#d6f5ed",0.58),2.0)
+  draw_line(Vector2(-38,8),Vector2(-61,12),Color("#d6f5ed",0.58),2.0)
  draw_colored_polygon(PackedVector2Array([Vector2(-31,-11),Vector2(22,-11),Vector2(34,0),Vector2(22,11),Vector2(-31,11),Vector2(-24,0)]),Color("#6b4934"))
  draw_colored_polygon(PackedVector2Array([Vector2(-23,-8),Vector2(19,-8),Vector2(27,0),Vector2(19,8),Vector2(-23,8)]),Color("#c18b52"))
+ draw_colored_polygon(PackedVector2Array([Vector2(-20,-7),Vector2(14,-7),Vector2(20,-2),Vector2(-20,-2)]),Color("#e0b777",0.72))
  draw_rect(Rect2(-8,-6,17,12),Color("#31566a"),true,3)
  draw_line(Vector2(-27,0),Vector2(30,0),Color("#e5c18a"),1.5)
  draw_circle(Vector2(0,0),3,Color("#f1d6a4"))
  if is_player:
   draw_arc(Vector2.ZERO,42,0,TAU,32,Color("#ffe28a"),2.0)
-  draw_line(Vector2(-37,17),Vector2(-55,23),Color("#b7edf0",0.8),3.0)
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_bike(pos:Vector2, body:Color, heading:Vector2, is_player:bool, motor:bool):
