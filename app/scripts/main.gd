@@ -5794,28 +5794,34 @@ func _draw_tetris():
 
 func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  var facing=1.0 if is_player else -1.0
- if not is_player and smack_enemy_anim=="fall":
-  var fall_t=1.0-clampf(smack_enemy_anim_timer/1.25,0.0,1.0)
-  var settle=sin(fall_t*PI*0.5)
-  draw_circle(pos+Vector2(0,76),31,Color(0,0,0,0.22))
-  draw_line(pos+Vector2(-42,30+settle*10),pos+Vector2(26,30+settle*10),Color("#20283a"),17.0)
-  draw_line(pos+Vector2(-5,28+settle*10),pos+Vector2(49,22+settle*10),Color("#20283a"),16.0)
-  draw_colored_polygon(PackedVector2Array([pos+Vector2(-30,12),pos+Vector2(15,7),pos+Vector2(40,26),pos+Vector2(-10,34)]),shirt)
-  draw_line(pos+Vector2(-10,15),pos+Vector2(-45,6),shirt.darkened(0.15),14.0)
-  draw_line(pos+Vector2(16,14),pos+Vector2(45,2),shirt,14.0)
-  draw_circle(pos+Vector2(50,9),8,skin)
-  draw_circle(pos+Vector2(-50,4),8,skin)
-  draw_circle(pos+Vector2(-43,20),17,skin)
-  draw_arc(pos+Vector2(-43,20),17,PI,TAU,18,Color("#5b352f"),3.0)
-  return
+ var enemy_down=not is_player and smack_enemy_anim=="fall"
  var active=smack_anim_timer>0.0
  var t=1.0-smack_anim_timer
  var pulse=sin(t*PI)
  var moving=(absf(analog_axis.x)>0.08 and is_player) or (not is_player and absf(smack_player.x-smack_enemy.x)>88.0)
  var gait=sin(t*18.0) if active else (sin(smack_timer*13.0) if moving else 0.0)
+ if enemy_down:
+  var fall_t=1.0-clampf(smack_enemy_anim_timer/1.25,0.0,1.0)
+  var settle=sin(fall_t*PI*0.5)
+  var down=pos+Vector2(0,24+settle*8)
+  draw_circle(pos+Vector2(0,77),38,Color(0,0,0,0.25))
+  # Boots, bent knees and shorts remain distinct while lying on the mat.
+  draw_line(down+Vector2(-32,4),down+Vector2(-61,15),Color("#202833"),13.0)
+  draw_line(down+Vector2(-61,15),down+Vector2(-76,11),Color("#101923"),10.0)
+  draw_line(down+Vector2(18,4),down+Vector2(48,15),Color("#202833"),13.0)
+  draw_line(down+Vector2(48,15),down+Vector2(65,10),Color("#101923"),10.0)
+  draw_colored_polygon(PackedVector2Array([down+Vector2(-30,-5),down+Vector2(18,-10),down+Vector2(39,9),down+Vector2(-12,16)]),shirt.darkened(0.18))
+  draw_colored_polygon(PackedVector2Array([down+Vector2(-28,-4),down+Vector2(7,-11),down+Vector2(20,4),down+Vector2(-13,12)]),shirt)
+  draw_line(down+Vector2(-8,-2),down+Vector2(-47,-16),shirt.lightened(0.12),13.0)
+  draw_line(down+Vector2(14,0),down+Vector2(50,-15),shirt.darkened(0.12),13.0)
+  draw_circle(down+Vector2(-47,-16),7,skin)
+  draw_circle(down+Vector2(50,-15),7,skin)
+  draw_circle(down+Vector2(-48,0),16,skin)
+  draw_arc(down+Vector2(-48,0),16,PI,TAU,18,Color("#51352f"),3.0)
+  return
  var body=Vector2(0.0,absf(gait)*-2.5)
- var left_arm=Vector2(-31,19)
- var right_arm=Vector2(31,19)
+ var left_arm=Vector2(-31,18)
+ var right_arm=Vector2(31,18)
  var left_leg=Vector2(-12,38)
  var right_leg=Vector2(12,38)
  if moving:
@@ -5825,10 +5831,10 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   if smack_anim=="strike":
    right_arm=Vector2(31.0+facing*(30.0+18.0*pulse),-7.0-12.0*pulse)
    left_arm=Vector2(-34,12)
-   body.x=facing*5.0*pulse
+   body=Vector2(facing*5.0*pulse,-2.0*pulse)
   elif smack_anim=="slam" or smack_anim=="grapple":
    left_arm=Vector2(-43,-12-10*pulse)
-   right_arm=Vector2(45, -12-10*pulse)
+   right_arm=Vector2(45,-12-10*pulse)
    body=Vector2(facing*8.0*pulse,-4.0*pulse)
   elif smack_anim=="finisher":
    left_arm=Vector2(-43,-27-13*pulse)
@@ -5853,34 +5859,72 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   left_leg+=Vector2(-5.0*pulse,0)
   right_leg+=Vector2(5.0*pulse,0)
  var p=pos+body
- draw_circle(pos+Vector2(0,76),30,Color(0,0,0,0.2))
- draw_line(p+left_leg,p+left_leg+Vector2(-7,32),Color("#20283a"),16.0)
- draw_line(p+right_leg,p+right_leg+Vector2(8,32),Color("#20283a"),16.0)
- draw_circle(p+left_leg+Vector2(-7,21),7,Color("#59647a"))
- draw_circle(p+right_leg+Vector2(8,21),7,Color("#59647a"))
- draw_line(p+left_leg+Vector2(-7,32),p+left_leg+Vector2(-14,36),Color("#171c2b"),12.0)
- draw_line(p+right_leg+Vector2(8,32),p+right_leg+Vector2(14,36),Color("#171c2b"),12.0)
- draw_colored_polygon(PackedVector2Array([p+Vector2(-20,-2),p+Vector2(18,-2),p+Vector2(23,34),p+Vector2(-16,38)]),shirt)
- draw_line(p+Vector2(-13,2),p+Vector2(-8,30),shirt.lightened(0.28),5.0)
- draw_line(p+Vector2(18,2),p+Vector2(23,31),shirt.darkened(0.35),5.0)
- draw_line(p+Vector2(-15,35),p+Vector2(19,35),Color("#111827"),7.0)
- draw_line(p+Vector2(-15,7),p+left_arm,shirt.darkened(0.18),14.0)
- draw_line(p+Vector2(15,7),p+right_arm,shirt,14.0)
- draw_circle(p+left_arm,8,skin)
- draw_circle(p+right_arm,8,skin)
- draw_rect(Rect2(p.x-6,p.y-12,12,13),skin)
- draw_circle(p+Vector2(0,-22),18,skin)
- draw_arc(p+Vector2(0,-22),18,PI,TAU,18,Color("#5b352f"),3.0)
- draw_arc(p+Vector2(0,-26),18,PI+0.15,TAU-0.15,16,Color("#171b29"),6.0)
- draw_circle(p+Vector2(7*facing,-22),2.2,Color("#171b29"))
- draw_line(p+Vector2(4*facing,-14),p+Vector2(12*facing,-13),Color("#70443b"),2.0)
- draw_circle(p+Vector2(-7,-29),3.5,Color("#171b29"))
- draw_line(p+Vector2(-11,-37),p+Vector2(-4,-42),Color("#171b29"),5.0)
- draw_line(p+Vector2(-2,-39),p+Vector2(6,-42),Color("#171b29"),5.0)
+ # Ground contact and cast shadow.
+ draw_circle(pos+Vector2(0,77),34,Color(0,0,0,0.24))
+ # Wrestling boots and articulated legs.
+ draw_line(p+left_leg,p+left_leg+Vector2(-7,17),Color("#26303b"),10.0)
+ draw_line(p+right_leg,p+right_leg+Vector2(8,17),Color("#171f2b"),10.0)
+ draw_line(p+left_leg+Vector2(-7,17),p+left_leg+Vector2(-13,29),Color("#111923"),9.0)
+ draw_line(p+right_leg+Vector2(8,17),p+right_leg+Vector2(14,29),Color("#111923"),9.0)
+ draw_colored_polygon(PackedVector2Array([
+  p+left_leg+Vector2(-18,24),p+left_leg+Vector2(-5,23),
+  p+left_leg+Vector2(-3,31),p+left_leg+Vector2(-19,33)
+ ]),Color("#0c131c"))
+ draw_colored_polygon(PackedVector2Array([
+  p+right_leg+Vector2(3,23),p+right_leg+Vector2(17,24),
+  p+right_leg+Vector2(19,33),p+right_leg+Vector2(2,31)
+ ]),Color("#0c131c"))
+ draw_line(p+left_leg+Vector2(-7,18),p+left_leg+Vector2(-12,27),Color("#8391a0"),2.0)
+ draw_line(p+right_leg+Vector2(8,18),p+right_leg+Vector2(13,27),Color("#596879"),2.0)
+ # Shorts, waist band and torso silhouette.
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-19,17),p+Vector2(18,17),p+Vector2(21,38),
+  p+Vector2(8,43),p+Vector2(-17,39)
+ ]),shirt.darkened(0.38))
+ draw_line(p+Vector2(-17,17),p+Vector2(18,17),Color("#151d2a"),6.0)
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-20,-5),p+Vector2(-13,-11),p+Vector2(-4,-13),
+  p+Vector2(8,-11),p+Vector2(19,-5),p+Vector2(22,16),
+  p+Vector2(15,25),p+Vector2(-15,24),p+Vector2(-23,14)
+ ]),shirt.darkened(0.28))
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-18,-5),p+Vector2(-12,-10),p+Vector2(-3,-11),
+  p+Vector2(0,-5),p+Vector2(0,21),p+Vector2(-15,22),p+Vector2(-21,13)
+ ]),shirt.lightened(0.12))
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(1,-7),p+Vector2(9,-10),p+Vector2(18,-4),
+  p+Vector2(22,14),p+Vector2(15,23),p+Vector2(1,21)
+ ]),shirt.darkened(0.45))
+ draw_line(p+Vector2(-11,-6),p+Vector2(-7,14),shirt.lightened(0.32),2.0)
+ draw_line(p+Vector2(8,-6),p+Vector2(13,14),shirt.darkened(0.2),2.0)
+ # Shoulder caps, bent arms and wrist tape.
+ draw_circle(p+Vector2(-18,-5),8,shirt.lightened(0.1))
+ draw_circle(p+Vector2(18,-5),8,shirt.darkened(0.12))
+ draw_line(p+Vector2(-16,-5),p+left_arm,shirt.darkened(0.12),13.0)
+ draw_line(p+Vector2(16,-5),p+right_arm,shirt.lightened(0.04),13.0)
+ draw_line(p+left_arm,p+left_arm+Vector2(-3,7),skin,9.0)
+ draw_line(p+right_arm,p+right_arm+Vector2(3,7),skin,9.0)
+ draw_line(p+left_arm+Vector2(-2,3),p+left_arm+Vector2(1,8),Color("#e7e9ec"),4.0)
+ draw_line(p+right_arm+Vector2(-1,3),p+right_arm+Vector2(2,8),Color("#e7e9ec"),4.0)
+ draw_circle(p+left_arm+Vector2(-3,8),5.0,skin)
+ draw_circle(p+right_arm+Vector2(3,8),5.0,skin)
+ # Neck, jaw, ears and hair; face is angled toward the opponent.
+ draw_rect(Rect2(p.x-6,p.y-15,12,13),skin,true,3)
+ draw_circle(p+Vector2(0,-23),16,skin)
+ draw_colored_polygon(PackedVector2Array([
+  p+Vector2(-15,-27),p+Vector2(-11,-38),p+Vector2(-2,-41),
+  p+Vector2(9,-37),p+Vector2(15,-28),p+Vector2(10,-25),
+  p+Vector2(-3,-29)
+ ]),Color("#171b25"))
+ draw_circle(p+Vector2(14*facing,-22),3.0,skin.darkened(0.08))
+ draw_line(p+Vector2(4*facing,-23),p+Vector2(10*facing,-22),Color("#24212a"),2.0)
+ draw_line(p+Vector2(5*facing,-15),p+Vector2(11*facing,-15),Color("#70443b"),1.5)
+ draw_line(p+Vector2(-8,-30),p+Vector2(-2,-33),Color("#25212a"),2.0)
+ draw_circle(p+Vector2(-4,-27),2.0,Color("#f2c6a4",0.5))
  if active and is_player and smack_anim in ["strike","slam","grapple","finisher"]:
-  draw_arc(pos+Vector2(facing*34,-3),22,-0.9,0.9,16,Color(1.0,0.86,0.42,0.75*(1.0-pulse*0.35)),3.0)
+  draw_arc(pos+Vector2(facing*39,-3),25,-0.9,0.9,18,Color(1.0,0.86,0.42,0.72*(1.0-pulse*0.35)),3.0)
  if active and not is_player and smack_anim in ["strike","slam","grapple","finisher"]:
-  draw_circle(pos+Vector2(-facing*23,-8),5.0,Color(1.0,0.45,0.32,0.35))
+  draw_circle(pos+Vector2(-facing*25,-8),6.0,Color(1.0,0.45,0.32,0.35))
 
 func _draw_smackdown():
  draw_rect(Rect2(0,0,W,H),Color("#090e1b"))
@@ -5896,6 +5940,15 @@ func _draw_smackdown():
  draw_colored_polygon(PackedVector2Array([Vector2(118,160),Vector2(842,160),Vector2(895,420),Vector2(65,420)]),Color("#252d42"))
  draw_colored_polygon(PackedVector2Array([Vector2(150,190),Vector2(810,190),Vector2(850,380),Vector2(110,380)]),Color("#d7dce7"))
  draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color("#6f7890"))
+ # Arena mat: padded canvas seams, subtle scuffs and overhead light pools.
+ for mat_row in range(5):
+  var mat_y=207.0+float(mat_row)*39.0
+  draw_line(Vector2(145,mat_y),Vector2(815,mat_y+float(mat_row)*1.8),Color("#aeb8ca",0.12),1.0)
+ for mat_mark in range(34):
+  var mark_x=165.0+float((mat_mark*83)%630)
+  var mark_y=207.0+float((mat_mark*47)%145)
+  draw_line(Vector2(mark_x,mark_y),Vector2(mark_x+5.0,mark_y-2.0),Color("#e2e6ed",0.16),1.0)
+ draw_colored_polygon(PackedVector2Array([Vector2(158,197),Vector2(802,197),Vector2(838,370),Vector2(122,370)]),Color(0,0,0,0.035))
  for i in range(1,6):
   var xx=158.0+float(i)*107.0
   draw_line(Vector2(xx,198),Vector2(122.0+(xx-158.0)*1.11,370),Color(0.88,0.92,1.0,0.12),1.0)
