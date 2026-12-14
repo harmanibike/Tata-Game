@@ -6333,21 +6333,51 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  draw_line(p+Vector2(eye_x-5,-31),p+Vector2(eye_x+5,-32),Color("#24202a"),2.4)
  draw_line(p+Vector2(11*facing,-21),p+Vector2(14*facing,-18),skin.darkened(0.28),1.5)
  draw_line(p+Vector2(6*facing,-14),p+Vector2(12*facing,-15),Color("#713f42"),1.8)
- # Distinct anime hair silhouette with swept spikes; same identity persists in every pose.
- var hair=Color("#111a2a") if is_player else [Color("#30202a"),Color("#171b25"),Color("#5a3020"),Color("#252b3a"),Color("#d1a23c"),Color("#17131f")][posmod(variant,6)]
- draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-17,-27),p+Vector2(-20,-42),p+Vector2(-8,-37),
-  p+Vector2(-5,-51),p+Vector2(3,-40),p+Vector2(12,-48),
-  p+Vector2(12,-36),p+Vector2(20,-39),p+Vector2(15,-25),
-  p+Vector2(7,-31),p+Vector2(-4,-29)
- ]),hair)
- draw_line(p+Vector2(-12,-37),p+Vector2(-5,-43),Color("#7185a5",0.8),2.0)
+ # Six distinct anime hair silhouettes, tied to each wrestler's identity.
+ var identity=posmod(variant,6)
+ var hair_colors=[Color("#111a2a"),Color("#30202a"),Color("#171b25"),Color("#5a3020"),Color("#d1a23c"),Color("#17131f")]
+ var hair=hair_colors[identity]
+ if identity==0:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-20,-42),p+Vector2(-8,-37),p+Vector2(-5,-51),p+Vector2(3,-40),p+Vector2(12,-48),p+Vector2(12,-36),p+Vector2(20,-39),p+Vector2(15,-25),p+Vector2(7,-31),p+Vector2(-4,-29)]),hair)
+ elif identity==1:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-19,-43),p+Vector2(-8,-38),p+Vector2(-3,-47),p+Vector2(2,-39),p+Vector2(14,-44),p+Vector2(17,-32),p+Vector2(13,-24),p+Vector2(2,-29),p+Vector2(-7,-27)]),hair)
+ elif identity==2:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-22,-40),p+Vector2(-10,-38),p+Vector2(-13,-49),p+Vector2(-2,-40),p+Vector2(7,-52),p+Vector2(10,-39),p+Vector2(20,-42),p+Vector2(15,-25),p+Vector2(4,-29)]),hair)
+ elif identity==3:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-18,-43),p+Vector2(-7,-40),p+Vector2(-1,-45),p+Vector2(8,-40),p+Vector2(18,-42),p+Vector2(17,-29),p+Vector2(9,-26),p+Vector2(-2,-30)]),hair)
+ elif identity==4:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-20,-44),p+Vector2(-9,-39),p+Vector2(-4,-50),p+Vector2(4,-39),p+Vector2(15,-49),p+Vector2(13,-35),p+Vector2(21,-37),p+Vector2(15,-24),p+Vector2(3,-29)]),hair)
+ else:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-17,-27),p+Vector2(-20,-46),p+Vector2(-9,-39),p+Vector2(-4,-53),p+Vector2(3,-40),p+Vector2(12,-47),p+Vector2(11,-35),p+Vector2(20,-40),p+Vector2(15,-24),p+Vector2(5,-29)]),hair)
+ draw_line(p+Vector2(-12,-37),p+Vector2(-5,-43),Color("#b9c9e0",0.72),2.0)
  draw_line(p+Vector2(1,-39),p+Vector2(8,-44),Color("#7185a5",0.65),1.6)
- # Costume piping and a small chest insignia give each roster color a clear identity.
+ # Face markings are identity-specific: scar, brow paint, or cheek stripe.
+ if identity==1:
+  draw_line(p+Vector2(-11,-21),p+Vector2(-4,-17),Color("#8f3c48"),2.0)
+ elif identity==2:
+  draw_line(p+Vector2(3,-19),p+Vector2(12,-17),Color("#25202a"),2.0)
+ elif identity==4:
+  draw_line(p+Vector2(-12,-23),p+Vector2(-5,-21),Color("#f2d27b"),2.5)
+ elif identity==5:
+  draw_line(p+Vector2(-12,-19),p+Vector2(-4,-16),Color("#d2a5a0"),2.0)
+ # Costume piping, shoulder trim and roster-specific chest emblem.
  draw_line(p+Vector2(-14,18),p+Vector2(14,18),shirt.lightened(0.48),2.0)
- draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-3,-3),p+Vector2(0,-7),p+Vector2(4,-3),p+Vector2(0,2)
- ]),Color("#e8f5ff",0.9))
+ draw_line(p+Vector2(-18,-4),p+Vector2(-13,9),shirt.lightened(0.42),2.2)
+ draw_line(p+Vector2(18,-4),p+Vector2(13,9),shirt.lightened(0.3),2.2)
+ if identity==0:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-3,-3),p+Vector2(0,-7),p+Vector2(4,-3),p+Vector2(0,2)]),Color("#e8f5ff",0.9))
+ elif identity==1:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(-4,-4),p+Vector2(4,-4),p+Vector2(2,3),p+Vector2(-2,3)]),Color("#ffe2e6",0.95))
+ elif identity==2:
+  draw_line(p+Vector2(-5,-2),p+Vector2(5,-2),Color("#d8e0e8"),3.0)
+  draw_line(p+Vector2(0,-6),p+Vector2(0,4),Color("#d8e0e8"),2.0)
+ elif identity==3:
+  draw_arc(p+Vector2(0,-2),5.0,0.0,TAU,16,Color("#b6d5ff"),2.0)
+ elif identity==4:
+  draw_colored_polygon(PackedVector2Array([p+Vector2(0,-7),p+Vector2(5,-2),p+Vector2(0,4),p+Vector2(-5,-2)]),Color("#fff0a8"))
+ else:
+  draw_line(p+Vector2(-5,-5),p+Vector2(5,3),Color("#b9c9e0"),2.5)
+  draw_line(p+Vector2(5,-5),p+Vector2(-5,3),Color("#b9c9e0"),2.5)
  if active and is_player and smack_anim in ["strike","slam","grapple","finisher"]:
   draw_arc(pos+Vector2(facing*39,-3),25,-0.9,0.9,18,Color(1.0,0.86,0.42,0.72*(1.0-pulse*0.35)),3.0)
  if active and not is_player and smack_anim in ["strike","slam","grapple","finisher"]:
