@@ -4680,7 +4680,7 @@ func _draw_city():
  for stone in range(10):
   var sy=float((stone*53)%500)+8.0
   var sx=coast_x+118.0+float(stone%3)*3.0
-  draw_ellipse(Vector2(sx,sy),Vector2(3.5,2.2),Color("#b5c9b5",0.72))
+  draw_circle(Vector2(sx,sy),3.0,Color("#b5c9b5",0.72))
   draw_arc(Vector2(sx,sy),4.0,PI,TAU,10,Color("#e2f3e7",0.7),1.0)
  # Reflections break up the water surface into natural flowing highlights.
  for reflection in range(9):
