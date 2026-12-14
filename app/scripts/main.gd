@@ -292,6 +292,8 @@ func _ready():
  _reset_bricks()
 
 func _process(dt):
+ if mode=="shop":
+  animation_time+=dt
  if game_paused:
   queue_redraw()
   return
@@ -711,9 +713,13 @@ func _draw_shop():
   draw_rect(tab,Color("#39718b") if shop_category==i else Color("#203750"),true,7)
   _txt(categories[i],tab.position.x+7,108,11,Color("#ffe66d") if shop_category==i else Color("#d5e4f4"))
  _txt("PREVIEW KARAKTER",70,198,14,Color("#ffe66d"))
- _draw_shop_character(Vector2(154,285))
- _txt("Tampilan item terpasang",68,375,12,Color("#c4d8ee"))
- _txt("Pilih item di sebelah kanan.",68,394,10,Color("#9fb9d2"))
+ if shop_category==5:
+  _draw_smack_shop_preview(Vector2(150,290))
+  _txt("DEMO GERAKAN PEGULAT",68,390,10,Color("#9fe7ff"))
+ else:
+  _draw_shop_character(Vector2(154,285))
+  _txt("Tampilan item terpasang",68,375,12,Color("#c4d8ee"))
+  _txt("Pilih item di sebelah kanan.",68,394,10,Color("#9fb9d2"))
  draw_rect(Rect2(55,425,160,48),Color("#8c4660"),true,8)
  _txt("KEMBALI",87,456,18,Color.WHITE)
  var items=_shop_catalog()
@@ -724,7 +730,9 @@ func _draw_shop():
   draw_rect(Rect2(r.position.x+12,r.position.y+12,126,84),Color("#10243b"),true,8)
   var cx=r.position.x+75
   var cy=r.position.y+54
-  if item.id.begins_with("skin_"):
+  if shop_category==5:
+   _draw_smack_shop_item_icon(item.id,Vector2(cx,cy))
+  elif item.id.begins_with("skin_"):
    var suit=Color("#b83249") if item.id=="skin_crimson" else (Color("#4c397e") if item.id=="skin_shadow" else Color("#c59a36"))
    draw_rect(Rect2(cx-17,cy-13,34,39),suit,true,4)
    draw_rect(Rect2(cx-14,cy-35,28,24),Color("#10131f"),true,4)
@@ -762,6 +770,76 @@ func _draw_shop():
   draw_rect(Rect2(r.position.x+8,r.position.y+192,134,27),Color("#356c83"),true,6)
   _txt("PILIH" if owned else "BELI",r.position.x+57,r.position.y+211,12,Color.WHITE)
  _txt("Preview mengikuti kosmetik yang sedang dipakai.",270,455,12,Color("#9fb9d2"))
+
+func _draw_smack_shop_preview(center:Vector2):
+ var t=animation_time
+ var pulse=0.5+0.5*sin(t*3.2)
+ draw_rect(Rect2(48,168,204,238),Color("#0c1c31"),true,10)
+ for lx in [76.0,150.0,224.0]:
+  draw_circle(Vector2(lx,180),5.0+2.0*pulse,Color(1.0,0.83,0.48,0.55))
+  draw_line(Vector2(lx,184),Vector2(150,255),Color(0.45,0.78,1.0,0.08),8.0)
+ draw_rect(Rect2(61,290,178,92),Color("#27374e"),true,5)
+ draw_rect(Rect2(61,290,178,7),Color("#e7eaf2"))
+ draw_rect(Rect2(61,375,178,7),Color("#e7eaf2"))
+ for rope_y in [311.0,338.0,365.0]:
+  draw_line(Vector2(61,rope_y),Vector2(239,rope_y),Color("#d94c67"),2.5)
+ var bob_a=sin(t*4.2)*3.0
+ var bob_b=sin(t*4.2+1.1)*3.0
+ var swing_a=sin(t*4.2)*0.28
+ var swing_b=sin(t*4.2+1.1)*0.28
+ _draw_smack_shop_fighter(Vector2(116,294+bob_a),Color("#167fc0"),swing_a,true)
+ _draw_smack_shop_fighter(Vector2(184,294+bob_b),Color("#b93250"),swing_b,false)
+ draw_circle(Vector2(150,265),24.0+5.0*pulse,Color(0.35,0.82,1.0,0.07+0.05*pulse))
+ draw_arc(Vector2(150,265),25.0+5.0*pulse,0.0,TAU,32,Color(0.5,0.85,1.0,0.28),2.0)
+ _txt("VS",139,270,18,Color("#ffe28a"))
+
+func _draw_smack_shop_fighter(pos:Vector2,suit:Color,swing:float,is_left:bool):
+ var dir=1.0 if is_left else -1.0
+ var dark=Color("#101522")
+ var skin=Color("#d5a17e")
+ var arm_a=pos+Vector2(dir*9,-24)
+ var arm_b=arm_a+Vector2(dir*(15.0+sin(swing)*7.0),-8.0+cos(swing)*7.0)
+ var rear_a=pos+Vector2(-dir*9,-24)
+ var rear_b=rear_a+Vector2(-dir*12,7.0-sin(swing)*5.0)
+ draw_line(pos+Vector2(-7,4),pos+Vector2(-10,24),dark,8.0)
+ draw_line(pos+Vector2(7,4),pos+Vector2(10,24),dark,8.0)
+ draw_line(pos+Vector2(-10,24),pos+Vector2(-16,27),dark,7.0)
+ draw_line(pos+Vector2(10,24),pos+Vector2(16,27),dark,7.0)
+ draw_rect(Rect2(pos.x-12,pos.y-39,24,43),suit,true,5)
+ draw_circle(pos+Vector2(0,-51),12.0,skin)
+ draw_rect(Rect2(pos.x-13,pos.y-58,26,10),dark,true,4)
+ draw_rect(Rect2(pos.x-10,pos.y-49,20,5),dark,true,2)
+ draw_rect(Rect2(pos.x-9,pos.y-52,18,3),Color("#e8f5ff"))
+ draw_line(arm_a,arm_b,dark,8.0)
+ draw_line(arm_b,arm_b+Vector2(dir*5,-2),suit,9.0)
+ draw_circle(arm_b+Vector2(dir*5,-2),5.0,skin)
+ draw_line(rear_a,rear_b,dark,7.0)
+ draw_circle(rear_b,4.5,skin)
+ draw_polygon(PackedVector2Array([pos+Vector2(-9,-40),pos+Vector2(2,-45),pos+Vector2(22,-35),pos+Vector2(8,-32)]),PackedColorArray([Color("#38cfff") if is_left else Color("#ff7189")]))
+
+func _draw_smack_shop_item_icon(item_id:String,center:Vector2):
+ var t=animation_time
+ var glow=0.45+0.35*(0.5+0.5*sin(t*4.0))
+ if item_id=="smack_power":
+  draw_circle(center,31.0,Color(1.0,0.55,0.2,0.08+glow*0.16))
+  draw_line(center+Vector2(-23,12),center+Vector2(-8,-7),Color("#d5a17e"),12.0)
+  draw_line(center+Vector2(-8,-7),center+Vector2(12,-14),Color("#d5a17e"),14.0)
+  draw_rect(Rect2(center.x+2,center.y-23,24,19),Color("#263c62"),true,5)
+  draw_rect(Rect2(center.x+4,center.y-18,20,5),Color("#f2c64d"),true,2)
+  for i in range(3):
+   draw_line(center+Vector2(18+i*4,-24),center+Vector2(27+i*4,-32),Color(1.0,0.83,0.45,glow),2.0)
+ elif item_id=="smack_speed":
+  var lift=sin(t*5.0)*3.0
+  draw_polygon(PackedVector2Array([center+Vector2(-26,12+lift),center+Vector2(2,-13+lift),center+Vector2(25,-9+lift),center+Vector2(16,8+lift),center+Vector2(-8,19+lift)]),PackedColorArray([Color("#4aa6df")]))
+  draw_line(center+Vector2(-25,19),center+Vector2(19,19),Color("#ffe28a"),4.0)
+  for i in range(3):
+   draw_line(center+Vector2(-34,-17+i*12),center+Vector2(-18,-17+i*12),Color(0.5,0.85,1.0,glow),2.5)
+ else:
+  var shield=PackedVector2Array([center+Vector2(0,-32),center+Vector2(27,-20),center+Vector2(22,13),center+Vector2(0,31),center+Vector2(-22,13),center+Vector2(-27,-20)])
+  draw_colored_polygon(shield,Color(0.25,0.75,0.85,0.2+glow*0.25))
+  draw_polyline(PackedVector2Array([shield[0],shield[1],shield[2],shield[3],shield[4],shield[5],shield[0]]),Color("#8be9ff"),3.0,true)
+  draw_line(center+Vector2(-12,0),center+Vector2(-3,10),Color("#ffffff"),4.0)
+  draw_line(center+Vector2(-3,10),center+Vector2(14,-12),Color("#ffffff"),4.0)
 
 func _draw_shop_character(center:Vector2):
  var x=center.x
