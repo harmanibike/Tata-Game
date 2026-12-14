@@ -6103,6 +6103,8 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  var pulse=sin(t*PI)
  var moving=(absf(analog_axis.x)>0.08 and is_player) or (not is_player and absf(smack_player.x-smack_enemy.x)>88.0)
  var gait=sin(t*18.0) if active else (sin(smack_timer*13.0) if moving else 0.0)
+ var breathing=sin(smack_timer*3.4)*1.7
+ var impact_recoil=sin(clampf(t,0.0,1.0)*PI*2.0)
  if enemy_down:
   var fall_t=1.0-clampf(smack_enemy_anim_timer/1.25,0.0,1.0)
   var settle=sin(fall_t*PI*0.5)
@@ -6121,8 +6123,19 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   draw_circle(down+Vector2(50,-15),7,skin)
   draw_circle(down+Vector2(-48,0),16,skin)
   draw_arc(down+Vector2(-48,0),16,PI,TAU,18,Color("#51352f"),3.0)
+  # Distinct anime fringe, eye and cheek mark remain visible in the knockdown pose.
+  draw_colored_polygon(PackedVector2Array([
+   down+Vector2(-62,-7),down+Vector2(-61,-22),down+Vector2(-52,-17),
+   down+Vector2(-48,-29),down+Vector2(-40,-17),down+Vector2(-32,-22),
+   down+Vector2(-34,-8),down+Vector2(-45,-13)
+  ]),Color("#211c2a"))
+  draw_line(down+Vector2(-55,-3),down+Vector2(-49,-4),Color("#25202a"),2.0)
+  draw_line(down+Vector2(-43,6),down+Vector2(-37,5),Color("#8d454c",0.8),2.0)
+  # Brief impact glint follows the landing animation.
+  if smack_enemy_anim_timer>0.72:
+   draw_arc(pos+Vector2(0,42),24,PI*1.08,PI*1.92,18,Color("#ffe18a",0.65),2.5)
   return
- var body=Vector2(0.0,absf(gait)*-2.5)
+ var body=Vector2(0.0,absf(gait)*-2.5-breathing)
  var left_arm=Vector2(-31,18)
  var right_arm=Vector2(31,18)
  var left_leg=Vector2(-12,38)
@@ -6138,9 +6151,9 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
    left_leg=Vector2(-24.0,38.0)
    right_leg=Vector2(25.0,34.0)
   elif smack_anim=="strike":
-   right_arm=Vector2(31.0+facing*(30.0+18.0*pulse),-7.0-12.0*pulse)
-   left_arm=Vector2(-34,12)
-   body=Vector2(facing*5.0*pulse,-2.0*pulse)
+   right_arm=Vector2(31.0+facing*(24.0+25.0*pulse),-5.0-17.0*pulse)
+   left_arm=Vector2(-34.0-5.0*pulse,12.0+4.0*pulse)
+   body=Vector2(facing*(5.0*pulse+impact_recoil*2.0),-2.0*pulse+impact_recoil*2.5)
   elif smack_anim=="slam" or smack_anim=="grapple":
    left_arm=Vector2(-43,-22-13*pulse)
    right_arm=Vector2(45,-22-13*pulse)
