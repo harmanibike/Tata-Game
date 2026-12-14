@@ -4735,6 +4735,22 @@ func _draw_city():
    var sx=365.0+float(stripe)*12.0-city_camera.x
    draw_rect(Rect2(sx,y+15,7,18),Color("#d9ddd9",0.78))
    draw_rect(Rect2(sx,y+43,7,18),Color("#d9ddd9",0.78))
+ # Isometric paving cues: diagonal tile seams and beveled curb shadows.
+ # This keeps current collision/world coordinates intact while shifting the visual language toward an angled 2.5D city.
+ for tile_row in range(-2,12):
+  var tile_y=float(tile_row)*42.0-fmod(city_camera.y,42.0)
+  for tile_col in range(-2,18):
+   var tile_x=float(tile_col)*58.0-fmod(city_camera.x,58.0)
+   if tile_x>-70.0 and tile_x<W+70.0 and tile_y>-50.0 and tile_y<H+50.0:
+    draw_line(Vector2(tile_x,tile_y),Vector2(tile_x+29.0,tile_y+21.0),Color("#d4d0bd",0.12),1.0)
+    draw_line(Vector2(tile_x+29.0,tile_y+21.0),Vector2(tile_x+58.0,tile_y),Color("#171f24",0.12),1.0)
+    draw_line(Vector2(tile_x+29.0,tile_y+21.0),Vector2(tile_x+58.0,tile_y+42.0),Color("#d4d0bd",0.10),1.0)
+    draw_line(Vector2(tile_x+29.0,tile_y+21.0),Vector2(tile_x,tile_y+42.0),Color("#171f24",0.10),1.0)
+ # Raised curb edges with a narrow dark side plane to suggest height.
+ for curb in range(-2,11):
+  var curb_x=float(curb)*220.0-city_camera.x
+  draw_line(Vector2(curb_x-8,0),Vector2(curb_x-8,H),Color("#e3dfcb",0.60),2.0)
+  draw_line(Vector2(curb_x-5,0),Vector2(curb_x-5,H),Color("#565b54",0.38),1.0)
  # Subtle road wear and sidewalk joints give the streets a less synthetic finish.
  for texture in range(44):
   var tx=float((texture*173)%1800)-city_camera.x
