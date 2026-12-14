@@ -4613,6 +4613,7 @@ func _city_draw_shop_interior():
   var xx=float(tile_x)*78.0
   draw_line(Vector2(xx,190),Vector2(xx-35,540),Color("#a9977d",0.45),1.2)
  # Wall shelves with visible merchandise.
+ var product_colors=[Color("#d96c52"),Color("#e0bb57"),Color("#5e9b83"),Color("#6e8fc0")]
  for shelf in range(3):
   var sx=24.0+float(shelf)*210.0
   draw_rect(Rect2(sx,205,178,76),Color("#76543b"),true,5)
@@ -4620,7 +4621,7 @@ func _city_draw_shop_interior():
   draw_rect(Rect2(sx+4,248,170,7),Color("#d0a46c"),true,2)
   for item in range(6):
    var ix=sx+12.0+float(item)*26.0
-   var item_col=[Color("#d96c52"),Color("#e0bb57"),Color("#5e9b83"),Color("#6e8fc0")][posmod(item+shelf,4)]
+   var item_col=product_colors[posmod(item+shelf,4)]
    draw_rect(Rect2(ix,220,16,24),item_col,true,3)
    draw_rect(Rect2(ix+3,224,10,4),Color("#f5e9c9"),true,1)
    draw_rect(Rect2(ix,258,16,15),item_col.darkened(0.12),true,2)
