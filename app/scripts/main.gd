@@ -6302,7 +6302,7 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  draw_line(p+Vector2(-14,18),p+Vector2(14,18),shirt.lightened(0.48),2.0)
  draw_colored_polygon(PackedVector2Array([
   p+Vector2(-3,-3),p+Vector2(0,-7),p+Vector2(4,-3),p+Vector2(0,2)
- ]),Color("#e8f5ff",0.9)
+ ]),Color("#e8f5ff",0.9))
  if active and is_player and smack_anim in ["strike","slam","grapple","finisher"]:
   draw_arc(pos+Vector2(facing*39,-3),25,-0.9,0.9,18,Color(1.0,0.86,0.42,0.72*(1.0-pulse*0.35)),3.0)
  if active and not is_player and smack_anim in ["strike","slam","grapple","finisher"]:
