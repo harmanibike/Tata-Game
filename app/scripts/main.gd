@@ -6403,6 +6403,21 @@ func _draw_smackdown():
    var my2=192.0+float((mm*47)%108)
    draw_line(Vector2(mx,my2),Vector2(mx+7.0,my2-2.0),Color("#f4f6fa",0.17),1.0)
   draw_colored_polygon(PackedVector2Array([Vector2(147,186),Vector2(813,186),Vector2(850,300),Vector2(110,300)]),Color(0.58,0.78,1.0,0.08))
+  # Branded canvas medallion and corner graphics add scale and broadcast polish.
+  draw_colored_polygon(PackedVector2Array([Vector2(365,215),Vector2(595,215),Vector2(616,270),Vector2(344,270)]),Color("#172a43",0.82))
+  draw_polyline(PackedVector2Array([Vector2(365,215),Vector2(595,215),Vector2(616,270),Vector2(344,270),Vector2(365,215)]),Color("#d6b66d",0.75),2.0,true)
+  draw_circle(Vector2(480,242),25,Color("#0a1729",0.92))
+  draw_arc(Vector2(480,242),29,0.0,TAU,40,Color("#48c9f3",0.85),2.5)
+  _txt("TATA",458,247,13,Color("#f4d98d"))
+  for corner_mark in [Vector2(190,205),Vector2(770,205),Vector2(160,285),Vector2(800,285)]:
+   draw_circle(corner_mark,8,Color("#17263d",0.75))
+   draw_arc(corner_mark,10,0.0,TAU,24,Color("#d74b68",0.75),2.0)
+  # Fine canvas seams and padded edge highlights.
+  for seam in range(1,7):
+   var seam_x=150.0+float(seam)*92.0
+   draw_line(Vector2(seam_x,188),Vector2(seam_x+float(seam-3)*4.0,299),Color("#e9f0fa",0.09),1.0)
+  draw_line(Vector2(118,165),Vector2(842,165),Color("#ffffff",0.42),2.0)
+  draw_line(Vector2(73,330),Vector2(887,330),Color("#0a1423",0.65),3.0)
   # Four metallic corner posts and padded turnbuckles.
   var posts=[Vector2(105,154),Vector2(855,154),Vector2(46,337),Vector2(914,337)]
   for idx in range(posts.size()):
@@ -6423,6 +6438,16 @@ func _draw_smackdown():
   for corner in posts:
    draw_circle(corner+Vector2(0,20),10,Color("#d9435d"))
    draw_circle(corner+Vector2(0,20),6,Color("#f47a8d"))
+   draw_rect(Rect2(corner.x-13,corner.y+48,26,12),Color("#202d42"),true,4)
+   draw_line(corner+Vector2(-10,corner.y*0.0+55),corner+Vector2(10,55),Color("#a9b8ca",0.65),2.0)
+  # Steel access steps and ringside safety barrier at the near-left corner.
+  draw_colored_polygon(PackedVector2Array([Vector2(48,344),Vector2(88,344),Vector2(112,371),Vector2(66,371)]),Color("#25364c"))
+  for step in range(3):
+   var step_y=348.0+float(step)*7.0
+   draw_line(Vector2(54.0+float(step)*5.0,step_y),Vector2(88.0+float(step)*7.0,step_y),Color("#aebed0"),2.0)
+  draw_line(Vector2(32,386),Vector2(102,386),Color("#dce5f2",0.6),3.0)
+  draw_line(Vector2(32,386),Vector2(32,414),Color("#879bb5"),3.0)
+  draw_line(Vector2(102,386),Vector2(102,414),Color("#879bb5"),3.0)
   draw_polyline(PackedVector2Array([Vector2(132,174),Vector2(828,174),Vector2(873,313),Vector2(87,313),Vector2(132,174)]),Color("#f4f6fb"),2.5,true)
  if smack_anim=="strike" and smack_anim_timer>0.0:
   var hit_t=1.0-smack_anim_timer/0.32
