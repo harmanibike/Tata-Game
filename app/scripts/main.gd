@@ -4539,49 +4539,88 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float, anim_phase:float=0.0, moving:bool=false, armed:bool=false):
- # Volumetric 2.5D person sprite with a soft ground shadow and shaded body planes.
- var stride=sin(anim_phase)*4.5 if moving else 0.0
- var arm_swing=sin(anim_phase+PI)*3.0 if moving else 0.0
+ # Detailed 2.5D pedestrian: grounded shadow, articulated limbs and layered clothing.
+ var stride=sin(anim_phase)*5.2 if moving else 0.0
+ var arm_swing=sin(anim_phase+PI)*3.8 if moving else 0.0
  var shadow=PackedVector2Array()
- for i in range(20):
-  var angle=float(i)*TAU/20.0
-  shadow.append(pos+Vector2(cos(angle)*10.5,sin(angle)*4.5)+Vector2(2,17))
- draw_colored_polygon(shadow,Color(0.01,0.03,0.02,0.34))
- # Legs are offset and shaded to make the walking pose readable at an angle.
- draw_line(pos+Vector2(-4,4),pos+Vector2(-6-stride,17),Color("#202a32"),6.0)
- draw_line(pos+Vector2(4,4),pos+Vector2(6+stride,17),Color("#111c25"),6.0)
- draw_line(pos+Vector2(-6-stride,17),pos+Vector2(-9-stride,19),Color("#101820"),4.0)
- draw_line(pos+Vector2(6+stride,17),pos+Vector2(9+stride,19),Color("#101820"),4.0)
- # Torso has a darker side plane and a lit front plane.
+ for i in range(24):
+  var angle=float(i)*TAU/24.0
+  shadow.append(pos+Vector2(cos(angle)*12.0,sin(angle)*4.8)+Vector2(2,18))
+ draw_colored_polygon(shadow,Color(0.01,0.02,0.025,0.38))
+ # Shoes and legs are drawn separately to avoid the old stick-figure look.
+ var left_hip=pos+Vector2(-4,4)
+ var right_hip=pos+Vector2(4,4)
+ var left_knee=pos+Vector2(-6-stride,12)
+ var right_knee=pos+Vector2(6+stride,12)
+ var left_foot=pos+Vector2(-10-stride,19)
+ var right_foot=pos+Vector2(10+stride,19)
+ draw_line(left_hip,left_knee,Color("#26313a"),5.8)
+ draw_line(left_knee,left_foot,Color("#17212a"),5.0)
+ draw_line(right_hip,right_knee,Color("#18232d"),5.8)
+ draw_line(right_knee,right_foot,Color("#101922"),5.0)
+ draw_circle(left_knee,2.7,Color("#46515a"))
+ draw_circle(right_knee,2.7,Color("#36434c"))
+ draw_colored_polygon(PackedVector2Array([left_foot+Vector2(-3,-2),left_foot+Vector2(5,-2),left_foot+Vector2(7,2),left_foot+Vector2(-4,3)]),Color("#111820"))
+ draw_colored_polygon(PackedVector2Array([right_foot+Vector2(-3,-2),right_foot+Vector2(5,-2),right_foot+Vector2(7,2),right_foot+Vector2(-4,3)]),Color("#0c141b"))
+ # Neck and torso use multiple shaded planes and a soft clothing highlight.
+ draw_line(pos+Vector2(0,-10),pos+Vector2(0,-14),Color("#a87960"),3.6)
  draw_colored_polygon(PackedVector2Array([
-  pos+Vector2(-8,-9),pos+Vector2(2,-12),pos+Vector2(8,-7),
-  pos+Vector2(8,6),pos+Vector2(-7,7)
- ]),uniform.darkened(0.38))
+  pos+Vector2(-8,-10),pos+Vector2(-3,-13),pos+Vector2(4,-12),
+  pos+Vector2(9,-7),pos+Vector2(8,5),pos+Vector2(3,9),
+  pos+Vector2(-7,7),pos+Vector2(-10,1)
+ ]),uniform.darkened(0.34))
  draw_colored_polygon(PackedVector2Array([
-  pos+Vector2(-8,-9),pos+Vector2(2,-12),pos+Vector2(3,4),pos+Vector2(-7,7)
- ]),uniform)
- draw_line(pos+Vector2(-5,-8),pos+Vector2(1,-10),uniform.lightened(0.42),2.0)
- draw_line(pos+Vector2(-7,-4),pos+Vector2(-11-arm_swing,5),uniform.lightened(0.15),4.8)
+  pos+Vector2(-8,-10),pos+Vector2(-3,-13),pos+Vector2(1,-10),
+  pos+Vector2(1,6),pos+Vector2(-7,7),pos+Vector2(-10,1)
+ ]),uniform
+ )
+ draw_colored_polygon(PackedVector2Array([
+  pos+Vector2(1,-10),pos+Vector2(5,-10),pos+Vector2(9,-7),
+  pos+Vector2(8,5),pos+Vector2(3,8),pos+Vector2(1,6)
+ ]),uniform.darkened(0.48))
+ draw_line(pos+Vector2(-5,-8),pos+Vector2(-1,4),uniform.lightened(0.28),1.4)
+ draw_line(pos+Vector2(4,-7),pos+Vector2(5,2),uniform.darkened(0.12),1.2)
+ # Arms bend at the elbows; the hand position follows the walk cycle.
+ var left_shoulder=pos+Vector2(-7,-7)
+ var right_shoulder=pos+Vector2(7,-7)
+ var left_elbow=pos+Vector2(-11-arm_swing*0.55,0)
+ var right_elbow=pos+Vector2(11+arm_swing*0.55,0)
+ var left_hand=pos+Vector2(-10-arm_swing,7)
+ var right_hand=pos+Vector2(11+arm_swing,7)
+ draw_line(left_shoulder,left_elbow,uniform.darkened(0.18),4.8)
+ draw_line(left_elbow,left_hand,uniform.lightened(0.08),4.0)
  if armed:
-  var hand=pos+Vector2(10.0*facing,-5.0)
-  draw_line(pos+Vector2(6,-4),hand,uniform.lightened(0.18),4.8)
-  draw_circle(hand,2.4,Color("#d9a782"))
-  draw_line(hand,hand+Vector2(10.0*facing,-1.0),Color("#252d36"),3.2)
-  draw_rect(Rect2(hand.x+3.0*facing-1.5,hand.y-3,5,4),Color("#485563"),true,1)
+  right_elbow=pos+Vector2(10.0*facing,-5.0)
+  right_hand=pos+Vector2(16.0*facing,-7.0)
+  draw_line(right_shoulder,right_elbow,uniform.darkened(0.12),5.0)
+  draw_line(right_elbow,right_hand,uniform.lightened(0.10),4.2)
+  draw_line(right_hand,right_hand+Vector2(10.0*facing,-1.0),Color("#252d36"),3.2)
+  draw_rect(Rect2(right_hand.x+3.0*facing-1.5,right_hand.y-3,5,4),Color("#485563"),true,1)
   if city_shot_flash>0.0:
-   draw_circle(hand+Vector2(13.0*facing,-1),4.0,Color("#ffd36a",0.9))
+   draw_circle(right_hand+Vector2(13.0*facing,-1),4.0,Color("#ffd36a",0.9))
  else:
-  draw_line(pos+Vector2(7,-4),pos+Vector2(11+arm_swing,5),uniform.darkened(0.08),4.8)
-  draw_circle(pos+Vector2(11+arm_swing,5),2.1,Color("#d9a782"))
- draw_line(pos+Vector2(0,-9),pos+Vector2(0,-13),Color("#9b6d57"),3.2)
- draw_circle(pos+Vector2(0,-18),7.5,Color("#d9a782"))
- draw_arc(pos+Vector2(0,-19),7.8,PI,TAU,14,Color("#302a2b"),3.2)
- draw_circle(pos+Vector2(3.0*facing,-18),1.2,Color("#25212a"))
- draw_circle(pos+Vector2(-2,-21),2.0,Color("#f1c5a4",0.58))
+  draw_line(right_shoulder,right_elbow,uniform.lightened(0.12),4.8)
+  draw_line(right_elbow,right_hand,uniform.darkened(0.08),4.0)
+ draw_circle(left_hand,2.2,Color("#d9a782"))
+ if not armed: draw_circle(right_hand,2.2,Color("#d9a782"))
+ # Head has a jaw shadow, hair cap, ear and small face highlight.
+ draw_circle(pos+Vector2(0,-18),7.8,Color("#8e604f"))
+ draw_circle(pos+Vector2(-0.8,-19),7.2,Color("#d9a782"))
+ draw_circle(pos+Vector2(-7.3,-17),2.0,Color("#b77f66"))
+ draw_arc(pos+Vector2(0,-20),7.8,PI+0.08,TAU-0.08,16,Color("#302a2b"),3.6)
+ draw_colored_polygon(PackedVector2Array([
+  pos+Vector2(-7,-22),pos+Vector2(-4,-27),pos+Vector2(2,-28),
+  pos+Vector2(7,-24),pos+Vector2(5,-21),pos+Vector2(-2,-23)
+ ]),Color("#25252a"))
+ draw_circle(pos+Vector2(3.0*facing,-18),1.15,Color("#25212a"))
+ draw_line(pos+Vector2(2.0*facing,-14),pos+Vector2(5.0*facing,-13),Color("#70443b"),1.2)
+ draw_circle(pos+Vector2(-2,-22),1.8,Color("#f1c5a4",0.52))
  if is_police:
   draw_colored_polygon(PackedVector2Array([
-   pos+Vector2(-9,-27),pos+Vector2(0,-31),pos+Vector2(9,-27),pos+Vector2(8,-23),pos+Vector2(-8,-23)
+   pos+Vector2(-9,-26),pos+Vector2(-5,-30),pos+Vector2(4,-30),
+   pos+Vector2(9,-26),pos+Vector2(8,-23),pos+Vector2(-8,-23)
   ]),Color("#202a42"))
+  draw_line(pos+Vector2(-7,-25),pos+Vector2(7,-25),Color("#7187a5"),1.2)
   var flash=Color("#ff5267") if int(city_time*8.0)%2==0 else Color("#55aaff")
   draw_rect(Rect2(pos.x-8,pos.y-31,7,4),flash,true,1)
   draw_rect(Rect2(pos.x+1,pos.y-31,7,4),Color("#55aaff") if flash.r>0.8 else Color("#ff5267"),true,1)
