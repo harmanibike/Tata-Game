@@ -4339,7 +4339,7 @@ func _city_update(dt):
  for cop in city_police:
   nearest_cop_distance=minf(nearest_cop_distance,cop.pos.distance_to(city_player))
   var delta=(city_player-cop.pos)
-  if delta.length()>1.0:
+  if delta.length()>1.0 and (city_disguise_timer<=0.0 or delta.length()<120.0):
    var chase_speed=35.0 if city_disguise_timer>0.0 else 95.0
    cop.pos+=delta.normalized()*chase_speed*dt
   if cop.pos.distance_to(city_player)<28.0 and not city_in_car:
@@ -4347,7 +4347,7 @@ func _city_update(dt):
   if cop.pos.distance_to(city_player)<34.0 and city_in_car:
    city_health=maxf(0.0,city_health-5.0*dt)
  if city_wanted>0 and not city_police.is_empty():
-  if city_disguise_timer>0.0 or nearest_cop_distance>320.0:
+  if nearest_cop_distance>320.0 or (city_disguise_timer>0.0 and nearest_cop_distance>120.0):
    city_escape_timer+=dt
   else:
    city_escape_timer=0.0
@@ -4658,7 +4658,10 @@ func _draw_city():
  _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
  _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
  if city_wanted>0: _txt("KABUR: %02d dtk"%int(maxf(0.0,90.0-city_escape_timer)),500,88,11,Color("#ffcf68"))
- if city_disguise_timer>0.0: _txt("MENYAMAR %02d dtk"%int(ceil(city_disguise_timer)),660,88,11,Color("#8fffc0"))
+ if city_disguise_timer>0.0:
+  _txt("MENYAMAR %02d dtk"%int(ceil(city_disguise_timer)),660,88,11,Color("#8fffc0"))
+ elif city_disguise_cooldown>0.0:
+  _txt("SAMAR SIAP %02d dtk"%int(ceil(city_disguise_cooldown)),660,88,11,Color("#aab4c2"))
  _txt(("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else ("PERAHU" if city_vehicle_type=="boat" else "MOBIL")))+"  %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
  _txt(city_message,500,69,12,Color("#9ce8ff"))
  _txt("IKAN: %d   •   KOIN: %d"%[city_fish_count,city_fish_count*5],800,69,12,Color("#9ce8ff"))
