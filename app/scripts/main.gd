@@ -4501,41 +4501,68 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  var angle=0.0
  if heading.length()>0.1: angle=heading.angle()
  draw_set_transform(pos,angle,Vector2.ONE)
- # Soft elliptical ground shadow and raised lower chassis create a stronger 2.5D silhouette.
+ # Contact shadow and four rubber wheels ground the vehicle in the scene.
  var car_shadow=PackedVector2Array()
- for shadow_point in range(20):
-  var shadow_angle=float(shadow_point)*TAU/20.0
-  car_shadow.append(Vector2(cos(shadow_angle)*33.0,sin(shadow_angle)*17.0)+Vector2(4,5))
- draw_colored_polygon(car_shadow,Color(0.01,0.02,0.03,0.34))
+ for shadow_point in range(24):
+  var shadow_angle=float(shadow_point)*TAU/24.0
+  car_shadow.append(Vector2(cos(shadow_angle)*35.0,sin(shadow_angle)*18.0)+Vector2(3,6))
+ draw_colored_polygon(car_shadow,Color(0.01,0.015,0.02,0.40))
+ for wheel in [Vector2(-17,-17),Vector2(17,-17),Vector2(-17,17),Vector2(17,17)]:
+  draw_colored_polygon(PackedVector2Array([
+   wheel+Vector2(-7,-5),wheel+Vector2(7,-5),wheel+Vector2(8,5),wheel+Vector2(-7,5)
+  ]),Color("#10151a"))
+  draw_line(wheel+Vector2(-3,-3),wheel+Vector2(4,3),Color("#59616a",0.7),1.2)
+ # Lower sill and sculpted body shell.
  draw_colored_polygon(PackedVector2Array([
-  Vector2(-25,-15),Vector2(24,-15),Vector2(29,-8),Vector2(29,12),
-  Vector2(22,18),Vector2(-23,18),Vector2(-29,10),Vector2(-29,-8)
- ]),Color("#111820"))
- draw_line(Vector2(-20,17),Vector2(20,17),Color("#52616a",0.75),2.0)
- draw_rect(Rect2(-24,-19,48,34),body,true,9)
- draw_rect(Rect2(-14,-15,28,25),Color("#263b4b"),true,5)
- draw_rect(Rect2(-11,-13,22,8),Color("#a8d8e5"),true,3)
- draw_rect(Rect2(-11,-2,22,8),Color("#638da0"),true,3)
- draw_rect(Rect2(-23,-13,5,8),Color("#fff0b0"),true,2)
- draw_rect(Rect2(18,-13,5,8),Color("#fff0b0"),true,2)
- draw_rect(Rect2(-23,9,5,7),Color("#e74c52"),true,2)
- draw_rect(Rect2(18,9,5,7),Color("#e74c52"),true,2)
- draw_rect(Rect2(-18,-21,11,4),Color("#20242b"),true,2)
- draw_rect(Rect2(8,-21,11,4),Color("#20242b"),true,2)
- draw_rect(Rect2(-18,15,11,4),Color("#20242b"),true,2)
- draw_rect(Rect2(8,15,11,4),Color("#20242b"),true,2)
- # Hood highlights, grille, mirrors and front lamps.
- draw_rect(Rect2(15,-8,8,16),body.lightened(0.22),true,3)
- draw_line(Vector2(19,-5),Vector2(19,5),Color("#26313a"),2.0)
- draw_rect(Rect2(-24,-5,3,10),Color("#8999a4"),true,1)
- draw_circle(Vector2(23,-12),3.2,Color("#fff3b0"))
- draw_circle(Vector2(23,12),3.2,Color("#fff3b0"))
- draw_circle(Vector2(-23,-12),2.5,Color("#e95b62"))
- draw_circle(Vector2(-23,12),2.5,Color("#e95b62"))
- draw_line(Vector2(-8,-14),Vector2(10,-14),body.lightened(0.35),1.5)
+  Vector2(-29,-13),Vector2(-24,-20),Vector2(17,-21),Vector2(29,-13),
+  Vector2(30,12),Vector2(22,19),Vector2(-22,19),Vector2(-30,11)
+ ]),Color("#101820"))
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-27,-12),Vector2(-21,-18),Vector2(16,-18),Vector2(26,-11),
+  Vector2(27,10),Vector2(20,16),Vector2(-20,16),Vector2(-27,9)
+ ]),body.darkened(0.22))
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-24,-13),Vector2(-19,-17),Vector2(15,-17),Vector2(23,-10),
+  Vector2(23,7),Vector2(17,13),Vector2(-19,13),Vector2(-24,7)
+ ]),body)
+ # Roof and windshield glass, with a visible dashboard and reflections.
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-14,-13),Vector2(-10,-15),Vector2(12,-15),Vector2(19,-9),
+  Vector2(19,8),Vector2(13,12),Vector2(-13,12),Vector2(-19,7),
+  Vector2(-19,-7)
+ ]),Color("#1d3443"))
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-12,-12),Vector2(-8,-14),Vector2(10,-14),Vector2(16,-8),
+  Vector2(16,-1),Vector2(-15,-1)
+ ]),Color("#a8cbd5"))
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-15,1),Vector2(16,1),Vector2(16,7),Vector2(11,10),
+  Vector2(-11,10),Vector2(-15,6)
+ ]),Color("#587d8c"))
+ draw_line(Vector2(-8,-13),Vector2(-11,-2),Color("#d9edf0",0.68),1.5)
+ draw_line(Vector2(12,-12),Vector2(14,-3),Color("#e7f5f4",0.42),1.2)
+ draw_line(Vector2(0,-13),Vector2(0,10),Color("#172630"),1.5)
+ # Hood contour, door seam, mirrors and realistic lamp clusters.
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(17,-11),Vector2(25,-8),Vector2(26,8),Vector2(17,11),
+  Vector2(14,7),Vector2(14,-7)
+ ]),body.lightened(0.16))
+ draw_line(Vector2(18,-8),Vector2(24,-7),body.lightened(0.38),1.3)
+ draw_line(Vector2(18,8),Vector2(24,7),body.lightened(0.30),1.3)
+ draw_line(Vector2(-17,-14),Vector2(15,-14),body.lightened(0.28),1.2)
+ draw_line(Vector2(-16,14),Vector2(15,14),body.darkened(0.32),1.0)
+ draw_circle(Vector2(24,-10),3.0,Color("#fff2bd"))
+ draw_circle(Vector2(24,10),3.0,Color("#fff2bd"))
+ draw_circle(Vector2(-24,-10),2.6,Color("#e95b62"))
+ draw_circle(Vector2(-24,10),2.6,Color("#e95b62"))
+ draw_rect(Rect2(-17,-21,8,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(9,-21,8,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(-17,17,8,4),Color("#20242b"),true,2)
+ draw_rect(Rect2(9,17,8,4),Color("#20242b"),true,2)
+ draw_line(Vector2(-20,0),Vector2(-24,0),Color("#83939c",0.8),1.2)
  if is_player:
-  draw_arc(Vector2.ZERO,31,0,TAU,32,Color("#ffe28a"),2.0)
-  draw_colored_polygon(PackedVector2Array([Vector2(23,-13),Vector2(105,-42),Vector2(105,42),Vector2(23,13)]),Color(1.0,0.91,0.53,0.10))
+  draw_arc(Vector2.ZERO,34,0,TAU,36,Color("#ffe28a"),2.0)
+  draw_colored_polygon(PackedVector2Array([Vector2(25,-12),Vector2(105,-42),Vector2(105,42),Vector2(25,12)]),Color(1.0,0.91,0.53,0.09))
  draw_set_transform(Vector2.ZERO,0.0,Vector2.ONE)
 
 func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float, anim_phase:float=0.0, moving:bool=false, armed:bool=false):
