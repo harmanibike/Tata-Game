@@ -69,6 +69,7 @@ var city_pedestrians=[]
 var city_bullets=[]
 var city_fire_cooldown=0.0
 var city_walk_phase=0.0
+var city_player_moving=false
 var city_shot_flash=0.0
 var city_message="CARI KENDARAAN DAN MULAI MISI"
 var city_time=0.0
@@ -4295,6 +4296,7 @@ func _city_update(dt):
  var axis=analog_axis if joystick_touch!=-1 else Vector2(Input.get_axis("ui_left","ui_right"),Input.get_axis("ui_up","ui_down"))
  if left: axis.x=-1
  if right: axis.x=1
+ city_player_moving=not city_in_car and axis.length()>0.12
  if city_in_car:
   if axis.length()>0.12:
    var throttle=clampf(axis.length(),0.0,1.0)
@@ -4489,7 +4491,7 @@ func _city_draw_person(pos:Vector2, uniform:Color, is_police:bool, facing:float,
  # Layered limbs, torso and head with a subtle gait cycle instead of a rigid icon.
  var stride=sin(anim_phase)*4.5 if moving else 0.0
  var arm_swing=sin(anim_phase+PI)*3.0 if moving else 0.0
- draw_ellipse(pos+Vector2(0,16),Vector2(10,4),Color(0,0,0,0.24))
+ draw_circle(pos+Vector2(0,16),8.5,Color(0,0,0,0.24))
  draw_line(pos+Vector2(-4,5),pos+Vector2(-6-stride,18),Color("#202b39"),5.5)
  draw_line(pos+Vector2(4,5),pos+Vector2(6+stride,18),Color("#202b39"),5.5)
  draw_line(pos+Vector2(-6-stride,18),pos+Vector2(-9-stride,19),Color("#18212b"),4.0)
@@ -4696,7 +4698,7 @@ func _draw_city():
  if not city_in_car and city_motor_owned:
   _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
  if not city_in_car:
-  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing,city_walk_phase,axis.length()>0.12,true)
+  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing,city_walk_phase,city_player_moving,true)
  for cop in city_police:
   _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0,city_time*4.0,true,false)
  for bullet in city_bullets:
