@@ -5739,14 +5739,9 @@ func _draw_smack_character_select():
  _txt("KOIN: %d     DIAMOND: %d"%[coins_wallet,diamonds_wallet],650,58,17,Color("#ffe28a"))
  var selected=smack_character_roster[smack_selected_character]
  draw_rect(Rect2(45,92,205,310),Color("#172b46"),true,12)
- draw_circle(Vector2(147,174),57,selected.shirt.darkened(0.25))
- draw_circle(Vector2(147,157),34,selected.skin)
- draw_arc(Vector2(147,157),35,PI,TAU,24,Color("#171b27"),10.0)
- draw_rect(Rect2(92,208,110,125),selected.shirt,true,18)
- draw_line(Vector2(102,235),Vector2(75,292),Color("#171d2b"),18)
- draw_line(Vector2(192,235),Vector2(218,292),Color("#171d2b"),18)
- draw_line(Vector2(119,324),Vector2(112,376),Color("#202838"),22)
- draw_line(Vector2(174,324),Vector2(182,376),Color("#202838"),22)
+ # Reuse the actual in-match anime fighter renderer for the large roster preview.
+ # This keeps the selected face, hairstyle, proportions and costume consistent in battle.
+ _smack_draw_fighter(Vector2(147,270+sin(smack_timer*2.4)*2.0),selected.shirt,selected.skin,true)
  _txt(selected.name,61,365,17,Color("#ffffff"))
  _txt(selected.role,76,390,12,Color("#8fe6ff"))
  _txt("POWER %.0f  SPEED %.0f  DEF %.0f"%[selected.power*100.0,selected.speed*100.0,selected.defense*100.0],285,425,15,Color("#d8e8fa"))
@@ -5759,10 +5754,22 @@ func _draw_smack_character_select():
   var chosen=idx==smack_selected_character
   draw_rect(Rect2(x,y,205,128),Color("#164a70") if chosen else Color("#1a2b42"),true,10)
   draw_rect(Rect2(x,y,205,128),Color("#5bd8ff") if chosen else Color("#52677e"),false,2,true)
-  draw_circle(Vector2(x+48,y+48),30,fighter.shirt.darkened(0.25))
-  draw_circle(Vector2(x+48,y+38),18,fighter.skin)
-  draw_arc(Vector2(x+48,y+38),19,PI,TAU,18,Color("#171b27"),6.0)
-  draw_rect(Rect2(x+22,y+67,52,36),fighter.shirt,true,8)
+  # Compact anime portrait: swept hair, sharp eyes and a shaped shoulder silhouette.
+  draw_colored_polygon(PackedVector2Array([
+   Vector2(x+16,y+67),Vector2(x+21,y+47),Vector2(x+34,y+39),
+   Vector2(x+61,y+39),Vector2(x+76,y+51),Vector2(x+80,y+69),
+   Vector2(x+70,y+86),Vector2(x+25,y+86)
+  ]),fighter.shirt.darkened(0.18))
+  draw_circle(Vector2(x+48,y+42),18,fighter.skin)
+  draw_colored_polygon(PackedVector2Array([
+   Vector2(x+29,y+38),Vector2(x+30,y+23),Vector2(x+41,y+29),
+   Vector2(x+45,y+15),Vector2(x+53,y+28),Vector2(x+65,y+20),
+   Vector2(x+64,y+36),Vector2(x+55,y+31),Vector2(x+42,y+34)
+  ]),Color("#151b29"))
+  draw_line(Vector2(x+43,y+41),Vector2(x+48,y+40),Color("#202638"),2.0)
+  draw_line(Vector2(x+54,y+40),Vector2(x+59,y+41),Color("#202638"),2.0)
+  draw_line(Vector2(x+47,y+52),Vector2(x+55,y+52),Color("#70413d"),1.5)
+  draw_line(Vector2(x+31,y+72),Vector2(x+65,y+72),fighter.shirt.lightened(0.4),2.0)
   _txt(fighter.name,x+86,y+34,14,Color.WHITE)
   _txt(fighter.role,x+86,y+55,10,Color("#8fe6ff"))
   if unlocked:
