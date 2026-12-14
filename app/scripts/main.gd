@@ -4558,6 +4558,39 @@ func _city_draw_business(x:float, y:float, shop_name:String, accent:Color, kind:
 func _draw_city():
  # Grass park blocks under a layered, readable top-down city.
  draw_rect(Rect2(0,0,W,H),Color("#38584b"))
+ # Natural landscape backdrop: distant mountain ridges and rolling green foothills.
+ # These scenic layers sit behind streets and buildings and move with a subtle parallax.
+ var ridge_shift=city_camera.x*0.22
+ var far_ridge=PackedVector2Array([
+  Vector2(-180-ridge_shift,150),Vector2(-70-ridge_shift,48),Vector2(35-ridge_shift,112),
+  Vector2(150-ridge_shift,24),Vector2(270-ridge_shift,118),Vector2(390-ridge_shift,42),
+  Vector2(520-ridge_shift,132),Vector2(650-ridge_shift,34),Vector2(790-ridge_shift,115),
+  Vector2(930-ridge_shift,40),Vector2(1080-ridge_shift,128),Vector2(1220-ridge_shift,30),
+  Vector2(1390-ridge_shift,122),Vector2(1550-ridge_shift,38),Vector2(1740-ridge_shift,145),
+  Vector2(1740-ridge_shift,210),Vector2(-180-ridge_shift,210)
+ ])
+ draw_colored_polygon(far_ridge,Color("#526f68"))
+ var near_ridge=PackedVector2Array([
+  Vector2(-160-ridge_shift*0.55,174),Vector2(-45-ridge_shift*0.55,105),
+  Vector2(75-ridge_shift*0.55,158),Vector2(210-ridge_shift*0.55,82),
+  Vector2(345-ridge_shift*0.55,166),Vector2(480-ridge_shift*0.55,96),
+  Vector2(620-ridge_shift*0.55,170),Vector2(770-ridge_shift*0.55,88),
+  Vector2(920-ridge_shift*0.55,162),Vector2(1080-ridge_shift*0.55,91),
+  Vector2(1240-ridge_shift*0.55,170),Vector2(1410-ridge_shift*0.55,92),
+  Vector2(1580-ridge_shift*0.55,165),Vector2(1780-ridge_shift*0.55,105),
+  Vector2(1780-ridge_shift*0.55,222),Vector2(-160-ridge_shift*0.55,222)
+ ])
+ draw_colored_polygon(near_ridge,Color("#66866c"))
+ # Organic park mounds and scattered shrubs fill open spaces between city blocks.
+ for mound in range(9):
+  var mx=float(mound)*218.0+42.0-city_camera.x*0.72
+  var my=278.0+float(mound%3)*48.0-city_camera.y*0.72
+  if mx>-100.0 and mx<W+100.0:
+   draw_colored_polygon(PackedVector2Array([
+    Vector2(mx-76,my+20),Vector2(mx-62,my-2),Vector2(mx-31,my-18),
+    Vector2(mx+4,my-23),Vector2(mx+42,my-8),Vector2(mx+72,my+20)
+   ]),Color("#456f4c"))
+   draw_arc(Vector2(mx,my+18),54.0,PI,TAU,20,Color("#7eaa70",0.55),2.0)
  for gx in range(-2,9):
   var wx=float(gx)*220.0-city_camera.x
   # Sidewalk and road vertical strip.
