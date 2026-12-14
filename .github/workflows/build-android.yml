@@ -69,11 +69,25 @@ jobs:
           test -f app/android/build/build.gradle
           # Godot checks this marker before invoking the Gradle custom build.
           printf '%s\n' '4.5.1.stable' > app/android/.build_version
-      - name: Create Android debug signing key
+      - name: Restore persistent Tata Game release signing key
         shell: bash
+        env:
+          TATA_KEYSTORE_BASE64: ${{ secrets.TATA_KEYSTORE_BASE64 }}
+          TATA_KEYSTORE_PASSWORD: ${{ secrets.TATA_KEYSTORE_PASSWORD }}
+          TATA_KEY_ALIAS: ${{ secrets.TATA_KEY_ALIAS }}
+          TATA_KEY_PASSWORD: ${{ secrets.TATA_KEY_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          set -euo pipefail
+          for name in TATA_KEYSTORE_BASE64 TATA_KEYSTORE_PASSWORD TATA_KEY_ALIAS TATA_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          mkdir -p "$RUNNER_TEMP/tata-signing"
+          printf '%s' "$TATA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tata-signing/tata-game-release.jks"
+          chmod 600 "$RUNNER_TEMP/tata-signing/tata-game-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/tata-signing/tata-game-release.jks" -storepass "$TATA_KEYSTORE_PASSWORD" -alias "$TATA_KEY_ALIAS" >/dev/null
       - name: Configure Android export preset
         run: |
           cat > app/export_presets.cfg <<'EOF'
@@ -104,11 +118,11 @@ jobs:
           package/unique_name="com.harmanibike.tataretro"
           package/name="Tata Retro"
           package/signed=true
-          version/code=2
-          version/name="1.0"
-          keystore/debug="$HOME/.android/debug.keystore"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
+          version/code=3
+          version/name="1.1"
+          keystore/release="$RUNNER_TEMP/tata-signing/tata-game-release.jks"
+          keystore/release_user="$TATA_KEY_ALIAS"
+          keystore/release_password="$TATA_KEY_PASSWORD"
           screen/immersive_mode=true
           screen/orientation=0
           EOF
@@ -148,7 +162,7 @@ jobs:
           mkdir -p build
           pwd
           ls -ld . build
-          godot --headless --verbose --path . --export-debug Android build/Tata-Retro.apk
+          godot --headless --verbose --path . --export-release Android build/Tata-Retro.apk
           test -s build/Tata-Retro.apk
       - uses: actions/upload-artifact@v4
         with:
