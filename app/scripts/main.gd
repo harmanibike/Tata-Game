@@ -5624,7 +5624,7 @@ func _smack_update(dt):
     smack_throw_phase=0
     smack_throw_enemy_y=300.0
  else:
-  var player_speed=287.5 if owned_items.get("smack_speed",false) else 250.0
+  var player_speed=(287.5 if owned_items.get("smack_speed",false) else 250.0)*float(smack_character_roster[smack_selected_character].speed)
   var move_axis=axis
   if smack_dodge_timer>0.0 and absf(move_axis)<0.12:
    move_axis=-signf(smack_enemy.x-smack_player.x)
@@ -5828,7 +5828,7 @@ func _smack_action(action:String):
   if smack_special_cd>0.0: return
   smack_special_cd=10.0
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(34.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(34.0*float(smack_character_roster[smack_selected_character].power)*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="finisher"
    smack_anim_timer=0.8
    smack_enemy_anim="fall"
@@ -5840,7 +5840,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.9
   if close and smack_throw_phase==0 and smack_enemy_anim!="fall" and smack_enemy_anim!="getup":
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(18.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(18.0*float(smack_character_roster[smack_selected_character].power)*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_enemy.x=clampf(smack_player.x+signf(smack_enemy.x-smack_player.x)*48.0,110.0,850.0)
    smack_throw_enemy_y=smack_enemy.y
    smack_throw_phase=1
@@ -5858,7 +5858,7 @@ func _smack_action(action:String):
   if smack_cd>0.0: return
   smack_cd=0.48
   if close:
-   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(10.0*(1.2 if owned_items.get("smack_power",false) else 1.0)))
+   smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(10.0*float(smack_character_roster[smack_selected_character].power)*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="strike"
    smack_anim_timer=0.32
    smack_enemy_anim="stagger"
