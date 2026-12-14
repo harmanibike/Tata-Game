@@ -4900,32 +4900,55 @@ func _draw_city():
   _txt("GARASI" if city_mission==2 else "TUJUAN",marker.x-29,marker.y+48,12,Color.WHITE)
  else:
   _txt("KOTA BEBAS",marker.x-35,marker.y+5,12,Color("#8fffc0"))
- # Citizens walking along sidewalks and park edges.
+ # Satu antrean render untuk objek bergerak: urutkan dari Y belakang ke depan.
+ # Koordinat dunia dan tabrakan tidak diubah; hanya urutan gambar yang berubah.
+ var depth_items:Array = []
  for pedestrian in city_pedestrians:
-  var citizen_pos=pedestrian.pos-city_camera+Vector2(0,sin(pedestrian.phase)*2.0)
-  _city_draw_person(citizen_pos,Color("#4f8b79") if int(pedestrian.phase)%2==0 else Color("#bd8658"),false,pedestrian.dir,pedestrian.phase,true,false)
- # Traffic vehicles.
+  depth_items.append({"kind":"pedestrian","y":pedestrian.pos.y,"data":pedestrian})
  for traffic in city_traffic:
-  _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
- # Player vehicle, character and pursuing police.
- if city_in_car and city_vehicle_type=="boat":
-  _city_draw_boat(city_car-city_camera,city_car_heading,true)
- elif city_in_car and city_vehicle_type=="bike":
-  _city_draw_bike(city_car-city_camera,Color("#35b8a0"),city_car_heading,true,false)
- elif city_in_car and city_vehicle_type=="motorcycle":
-  _city_draw_bike(city_car-city_camera,Color("#d95a38"),city_car_heading,true,true)
- else:
-  _city_draw_car(city_car-city_camera,Color("#d84b42"),city_car_heading,true)
+  depth_items.append({"kind":"traffic","y":traffic.pos.y,"data":traffic})
+ depth_items.append({"kind":"player_vehicle","y":city_car.y,"data":null})
  if not city_in_car:
-  _city_draw_boat(city_boat_pos-city_camera,Vector2.RIGHT,false)
- if not city_in_car and city_bike_owned:
-  _city_draw_bike(city_bike_pos-city_camera,Color("#35b8a0"),Vector2.RIGHT,false,false)
- if not city_in_car and city_motor_owned:
-  _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
- if not city_in_car:
-  _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing,city_walk_phase,city_player_moving,true)
+  depth_items.append({"kind":"boat","y":city_boat_pos.y,"data":null})
+  if city_bike_owned:
+   depth_items.append({"kind":"bike","y":city_bike_pos.y,"data":null})
+  if city_motor_owned:
+   depth_items.append({"kind":"motorcycle","y":city_motor_pos.y,"data":null})
+  depth_items.append({"kind":"player","y":city_player.y,"data":null})
  for cop in city_police:
-  _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0,city_time*4.0,true,false)
+  depth_items.append({"kind":"police","y":cop.pos.y,"data":cop})
+ depth_items.sort_custom(func(a:Dictionary,b:Dictionary)->bool:
+  return float(a["y"]) < float(b["y"])
+ )
+ for item in depth_items:
+  match item["kind"]:
+   "pedestrian":
+    var pedestrian:Dictionary=item["data"]
+    var citizen_pos:Vector2=pedestrian.pos-city_camera+Vector2(0,sin(pedestrian.phase)*2.0)
+    _city_draw_person(citizen_pos,Color("#4f8b79") if int(pedestrian.phase)%2==0 else Color("#bd8658"),false,pedestrian.dir,pedestrian.phase,true,false)
+   "traffic":
+    var traffic:Dictionary=item["data"]
+    _city_draw_car(traffic.pos-city_camera,traffic.color,Vector2(traffic.dir,0),false)
+   "player_vehicle":
+    if city_in_car and city_vehicle_type=="boat":
+     _city_draw_boat(city_car-city_camera,city_car_heading,true)
+    elif city_in_car and city_vehicle_type=="bike":
+     _city_draw_bike(city_car-city_camera,Color("#35b8a0"),city_car_heading,true,false)
+    elif city_in_car and city_vehicle_type=="motorcycle":
+     _city_draw_bike(city_car-city_camera,Color("#d95a38"),city_car_heading,true,true)
+    else:
+     _city_draw_car(city_car-city_camera,Color("#d84b42"),city_car_heading,true)
+   "boat":
+    _city_draw_boat(city_boat_pos-city_camera,Vector2.RIGHT,false)
+   "bike":
+    _city_draw_bike(city_bike_pos-city_camera,Color("#35b8a0"),Vector2.RIGHT,false,false)
+   "motorcycle":
+    _city_draw_bike(city_motor_pos-city_camera,Color("#d95a38"),Vector2.RIGHT,false,true)
+   "player":
+    _city_draw_person(city_player-city_camera,Color("#8a8a9c") if city_disguise_timer>0.0 else Color("#287fbd"),false,city_player_facing,city_walk_phase,city_player_moving,true)
+   "police":
+    var cop:Dictionary=item["data"]
+    _city_draw_person(cop.pos-city_camera,Color("#344b87"),true,1.0,city_time*4.0,true,false)
  for bullet in city_bullets:
   var bp=bullet.pos-city_camera
   draw_circle(bp,7,Color(1.0,0.78,0.28,0.25))
