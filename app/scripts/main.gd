@@ -4281,6 +4281,9 @@ func _city_blocked(world_pos:Vector2)->bool:
  # Buildings are solid; keep a small body margin so the player cannot clip through walls.
  for bx in range(-1,9):
   for by in range(3):
+   # Some residential lots are deliberately open parks rather than buildings.
+   var is_park_lot=by>0 and posmod(bx*2+by,4)==0
+   if is_park_lot: continue
    var wall=Rect2(float(bx)*220.0+105.0-9.0,float(by)*190.0+80.0-9.0,122.0,118.0)
    if wall.has_point(world_pos):
     return true
@@ -4624,7 +4627,19 @@ func _draw_city():
   for by in range(3):
    var x=float(bx)*220.0+105-city_camera.x
    var y=float(by)*190.0+80-city_camera.y
-   if x>-180 and x<W+30 and y>-130 and y<H+20:
+   var is_park_lot=by>0 and posmod(bx*2+by,4)==0
+   if is_park_lot:
+    # Open green lots with curved footpaths and clustered trees.
+    if x>-180 and x<W+30 and y>-130 and y<H+20:
+     draw_colored_polygon(PackedVector2Array([Vector2(x-3,y+14),Vector2(x+18,y+5),Vector2(x+58,y+8),Vector2(x+91,y+23),Vector2(x+83,y+78),Vector2(x+24,y+88),Vector2(x-5,y+61)]),Color("#66865b"))
+     draw_arc(Vector2(x+43,y+51),34.0,PI*1.08,PI*1.92,18,Color("#c5b98a",0.75),3.0)
+     for tree_index in range(4):
+      var tree_pos=Vector2(x+18.0+float(tree_index%2)*55.0,y+24.0+float(tree_index/2)*43.0)
+      draw_circle(tree_pos+Vector2(2,5),13,Color(0,0,0,0.16))
+      draw_rect(Rect2(tree_pos.x-2,tree_pos.y+1,4,12),Color("#70533a"),true,2)
+      draw_circle(tree_pos,12,Color("#28583d"))
+      draw_circle(tree_pos+Vector2(-4,-4),7,Color("#4d9560"))
+   elif x>-180 and x<W+30 and y>-130 and y<H+20:
     var palette=[Color("#9a8870"),Color("#778b91"),Color("#a28d7d"),Color("#7c8977")]
     var wall=palette[posmod(bx*3+by,4)]
     draw_rect(Rect2(x+7,y+9,108,106),Color(0,0,0,0.28),true,8)
