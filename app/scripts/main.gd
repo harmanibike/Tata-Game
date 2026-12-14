@@ -6209,6 +6209,9 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   right_leg+=Vector2(5.0*pulse,0)
  var p=pos+body
  var build_width=[1.0,1.12,1.28,0.9,1.05,1.18][posmod(variant,6)]
+ var leg_scale=[0.98,1.04,1.12,1.08,1.0,1.1][posmod(variant,6)]
+ var thigh_weight=[1.0,1.08,1.22,0.9,1.04,1.16][posmod(variant,6)]
+ var arm_weight=[1.0,1.06,1.2,0.92,1.02,1.14][posmod(variant,6)]
  # Ground contact and cast shadow; airborne opponent shadow tightens under the body.
  var airborne_shadow=not is_player and (smack_enemy_anim=="lift" or smack_enemy_anim=="slam")
  draw_circle(pos+Vector2(0,77),25 if airborne_shadow else 34,Color(0,0,0,0.20 if airborne_shadow else 0.24))
@@ -6216,11 +6219,18 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   var impact_strength=clampf(smack_enemy_anim_timer/0.28,0.0,1.0)
   draw_arc(pos+Vector2(0,72),18.0+impact_strength*12.0,0.0,TAU,24,Color("#f6d477",0.5),2.0)
 
- # Wrestling boots and articulated legs.
- draw_line(p+left_leg,p+left_leg+Vector2(-7,17),Color("#26303b"),10.0)
- draw_line(p+right_leg,p+right_leg+Vector2(8,17),Color("#171f2b"),10.0)
- draw_line(p+left_leg+Vector2(-7,17),p+left_leg+Vector2(-13,29),Color("#111923"),9.0)
- draw_line(p+right_leg+Vector2(8,17),p+right_leg+Vector2(14,29),Color("#111923"),9.0)
+ # Anatomical thighs, visible kneecaps and separate lower-leg/boot sections.
+ var left_knee=p+left_leg+Vector2(-7,17*leg_scale)
+ var right_knee=p+right_leg+Vector2(8,17*leg_scale)
+ draw_line(p+left_leg,left_knee,skin.darkened(0.08),13.0*thigh_weight)
+ draw_line(p+right_leg,right_knee,skin,13.0*thigh_weight)
+ draw_line(left_knee,left_knee+Vector2(-6,12),Color("#111923"),9.0)
+ draw_line(right_knee,right_knee+Vector2(6,12),Color("#111923"),9.0)
+ draw_circle(left_knee,5.5*thigh_weight,skin.lightened(0.04))
+ draw_circle(right_knee,5.5*thigh_weight,skin.darkened(0.04))
+ draw_line(p+left_leg+Vector2(-3,5),left_knee+Vector2(-2,-2),skin.lightened(0.2),2.0)
+ draw_line(p+right_leg+Vector2(3,5),right_knee+Vector2(2,-2),skin.lightened(0.12),2.0)
+ # Wrestling boots and articulated ankles.
  draw_colored_polygon(PackedVector2Array([
   p+left_leg+Vector2(-18,24),p+left_leg+Vector2(-5,23),
   p+left_leg+Vector2(-3,31),p+left_leg+Vector2(-19,33)
@@ -6257,8 +6267,15 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  draw_circle(p+Vector2(18*build_width,-5),8*build_width,shirt.darkened(0.12))
  draw_line(p+Vector2(-16*build_width,-5),p+left_arm,shirt.darkened(0.12),13.0)
  draw_line(p+Vector2(16*build_width,-5),p+right_arm,shirt.lightened(0.04),13.0)
- draw_line(p+left_arm,p+left_arm+Vector2(-3,7),skin,9.0)
- draw_line(p+right_arm,p+right_arm+Vector2(3,7),skin,9.0)
+ # Elbows, forearms and wrist transitions are drawn as connected human limbs.
+ var left_elbow=p+left_arm+Vector2(-3,7)
+ var right_elbow=p+right_arm+Vector2(3,7)
+ draw_circle(left_elbow,5.8*arm_weight,skin.darkened(0.05))
+ draw_circle(right_elbow,5.8*arm_weight,skin.darkened(0.05))
+ draw_line(left_elbow,left_elbow+Vector2(-2,8),skin,8.0*arm_weight)
+ draw_line(right_elbow,right_elbow+Vector2(2,8),skin,8.0*arm_weight)
+ draw_line(left_elbow+Vector2(-2,3),left_elbow+Vector2(-4,10),skin.lightened(0.18),2.0)
+ draw_line(right_elbow+Vector2(2,3),right_elbow+Vector2(4,10),skin.lightened(0.12),2.0)
  draw_line(p+left_arm+Vector2(-2,3),p+left_arm+Vector2(1,8),Color("#e7e9ec"),4.0)
  draw_line(p+right_arm+Vector2(-1,3),p+right_arm+Vector2(2,8),Color("#e7e9ec"),4.0)
  draw_circle(p+left_arm+Vector2(-3,8),5.0,skin)
