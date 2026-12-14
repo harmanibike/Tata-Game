@@ -5589,11 +5589,9 @@ func _smack_action(action:String):
    smack_anim_timer=0.90
    smack_enemy_anim="lift"
    smack_enemy_anim_timer=0.58
-   smack_message="ANGKATAN! BANTING!";
+   smack_message="ANGKATAN! BANTING!"
   elif close:
-   smack_message="LAWAN BELUM SIAP!";
-  else:
-   smack_message="TERLALU JAUH!"
+   smack_message="LAWAN BELUM SIAP!"
   else:
    smack_message="TERLALU JAUH!"
  else:
@@ -5871,9 +5869,11 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
    left_arm=Vector2(-34,12)
    body=Vector2(facing*5.0*pulse,-2.0*pulse)
   elif smack_anim=="slam" or smack_anim=="grapple":
-   left_arm=Vector2(-43,-12-10*pulse)
-   right_arm=Vector2(45,-12-10*pulse)
-   body=Vector2(facing*8.0*pulse,-4.0*pulse)
+   left_arm=Vector2(-43,-22-13*pulse)
+   right_arm=Vector2(45,-22-13*pulse)
+   left_leg+=Vector2(-5.0*pulse,0.0)
+   right_leg+=Vector2(5.0*pulse,0.0)
+   body=Vector2(facing*8.0*pulse,-7.0*pulse)
   elif smack_anim=="finisher":
    left_arm=Vector2(-43,-27-13*pulse)
    right_arm=Vector2(43,-27-13*pulse)
@@ -5886,6 +5886,18 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   body=Vector2(0.0,-8.0*pulse)
   left_arm=Vector2(-38,30.0-12.0*pulse)
   right_arm=Vector2(38,30.0-12.0*pulse)
+ elif not is_player and smack_enemy_anim=="lift":
+  body=Vector2(0.0,-17.0)
+  left_arm=Vector2(-39,-27.0)
+  right_arm=Vector2(39,-27.0)
+  left_leg=Vector2(-20,43)
+  right_leg=Vector2(20,43)
+ elif not is_player and smack_enemy_anim=="slam":
+  body=Vector2(0.0,13.0)
+  left_arm=Vector2(-43,27.0)
+  right_arm=Vector2(43,27.0)
+  left_leg=Vector2(-20,43)
+  right_leg=Vector2(20,43)
  elif not is_player and smack_enemy_anim=="stagger":
   body=Vector2(-facing*7.0,2.0)
   left_arm=Vector2(-39,8.0)
