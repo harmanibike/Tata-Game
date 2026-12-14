@@ -6219,11 +6219,23 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   var impact_strength=clampf(smack_enemy_anim_timer/0.28,0.0,1.0)
   draw_arc(pos+Vector2(0,72),18.0+impact_strength*12.0,0.0,TAU,24,Color("#f6d477",0.5),2.0)
 
- # Anatomical thighs, visible kneecaps and separate lower-leg/boot sections.
+ # Full thigh masses with tapered contours, not isolated stick-like segments.
  var left_knee=p+left_leg+Vector2(-7,17*leg_scale)
  var right_knee=p+right_leg+Vector2(8,17*leg_scale)
- draw_line(p+left_leg,left_knee,skin.darkened(0.08),13.0*thigh_weight)
- draw_line(p+right_leg,right_knee,skin,13.0*thigh_weight)
+ draw_colored_polygon(PackedVector2Array([
+  p+left_leg+Vector2(-9,-3),p+left_leg+Vector2(2,-5),
+  left_knee+Vector2(5,-3),left_knee+Vector2(1,6),
+  left_knee+Vector2(-9,5),left_knee+Vector2(-13,-1)
+ ]),skin.darkened(0.08))
+ draw_colored_polygon(PackedVector2Array([
+  p+right_leg+Vector2(-2,-5),p+right_leg+Vector2(10,-3),
+  right_knee+Vector2(13,-1),right_knee+Vector2(8,5),
+  right_knee+Vector2(-2,6),right_knee+Vector2(-5,-3)
+ ]),skin)
+ draw_line(p+left_leg+Vector2(-3,1),left_knee+Vector2(-3,-3),skin.lightened(0.18),2.0)
+ draw_line(p+right_leg+Vector2(4,1),right_knee+Vector2(4,-3),skin.lightened(0.12),2.0)
+ draw_line(p+left_leg,left_knee,skin.darkened(0.08),7.0*thigh_weight)
+ draw_line(p+right_leg,right_knee,skin,7.0*thigh_weight)
  draw_line(left_knee,left_knee+Vector2(-6,12),Color("#111923"),9.0)
  draw_line(right_knee,right_knee+Vector2(6,12),Color("#111923"),9.0)
  draw_circle(left_knee,5.5*thigh_weight,skin.lightened(0.04))
@@ -6247,21 +6259,32 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   p+Vector2(8,43),p+Vector2(-17,39)
  ]),shirt.darkened(0.38))
  draw_line(p+Vector2(-17,17),p+Vector2(18,17),Color("#151d2a"),6.0)
+ # Continuous athletic torso: broad rib cage, tapered waist and connected hips.
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-20*build_width,-5),p+Vector2(-13*build_width,-11),p+Vector2(-4,-13),
-  p+Vector2(8,-11),p+Vector2(19*build_width,-5),p+Vector2(22*build_width,16),
-  p+Vector2(15*build_width,25),p+Vector2(-15*build_width,24),p+Vector2(-23*build_width,14)
- ]),shirt.darkened(0.28))
+  p+Vector2(-25*build_width,-7),p+Vector2(-19*build_width,-13),
+  p+Vector2(-8*build_width,-15),p+Vector2(0,-12),
+  p+Vector2(9*build_width,-15),p+Vector2(20*build_width,-12),
+  p+Vector2(26*build_width,-5),p+Vector2(23*build_width,13),
+  p+Vector2(16*build_width,27),p+Vector2(9,31),
+  p+Vector2(-9,31),p+Vector2(-17*build_width,26),
+  p+Vector2(-24*build_width,12)
+ ]),shirt.darkened(0.32))
+ # Lit center plane follows the chest into the abdomen, avoiding blocky halves.
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-18*build_width,-5),p+Vector2(-12*build_width,-10),p+Vector2(-3,-11),
-  p+Vector2(0,-5),p+Vector2(0,21),p+Vector2(-15*build_width,22),p+Vector2(-21*build_width,13)
- ]),shirt.lightened(0.12))
+  p+Vector2(-18*build_width,-7),p+Vector2(-10,-12),
+  p+Vector2(-2,-10),p+Vector2(0,-5),p+Vector2(0,27),
+  p+Vector2(-10,27),p+Vector2(-19*build_width,12)
+ ]),shirt.lightened(0.13))
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(1,-7),p+Vector2(9*build_width,-10),p+Vector2(18*build_width,-4),
-  p+Vector2(22*build_width,14),p+Vector2(15*build_width,23),p+Vector2(1,21)
- ]),shirt.darkened(0.45))
- draw_line(p+Vector2(-11,-6),p+Vector2(-7,14),shirt.lightened(0.32),2.0)
- draw_line(p+Vector2(8,-6),p+Vector2(13,14),shirt.darkened(0.2),2.0)
+  p+Vector2(-2,-10),p+Vector2(9*build_width,-12),
+  p+Vector2(20*build_width,-6),p+Vector2(23*build_width,11),
+  p+Vector2(15*build_width,25),p+Vector2(2,28)
+ ]),shirt.darkened(0.18))
+ # Pectoral arcs and oblique lines create a continuous muscular chest shape.
+ draw_arc(p+Vector2(-10,-3),11.0,0.15,2.75,18,shirt.lightened(0.34),2.0)
+ draw_arc(p+Vector2(10,-3),11.0,0.38,2.98,18,shirt.darkened(0.12),2.0)
+ draw_line(p+Vector2(-15,8),p+Vector2(-9,24),shirt.darkened(0.2),2.0)
+ draw_line(p+Vector2(15,8),p+Vector2(9,24),shirt.darkened(0.28),2.0)
  # Shoulder caps, bent arms and wrist tape.
  draw_circle(p+Vector2(-18,-5),8,shirt.lightened(0.1))
  draw_circle(p+Vector2(18*build_width,-5),8*build_width,shirt.darkened(0.12))
@@ -6303,10 +6326,13 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
   p+Vector2(3,-7),p+Vector2(15,-4),p+Vector2(18,7),
   p+Vector2(4,9),p+Vector2(1,2)
  ]),shirt.darkened(0.12))
+ # Subtle abdominal segmentation and centerline follow the torso taper.
  for ab in range(2):
-  var ay=9.0+float(ab)*7.0
-  draw_line(p+Vector2(-8,ay),p+Vector2(-1,ay+1.0),Color("#17202d",0.75),1.4)
-  draw_line(p+Vector2(3,ay+1.0),p+Vector2(10,ay),Color("#17202d",0.65),1.4)
+  var ay=10.0+float(ab)*6.0
+  var half_width=6.5-float(ab)*1.2
+  draw_line(p+Vector2(-half_width,ay),p+Vector2(-1,ay+1.0),shirt.darkened(0.36),1.5)
+  draw_line(p+Vector2(1,ay+1.0),p+Vector2(half_width,ay),shirt.darkened(0.3),1.5)
+ draw_line(p+Vector2(0,-6),p+Vector2(0,25),shirt.darkened(0.22),1.2)
  # Angular deltoids and forearm highlights replace the rounded toy-like look.
  draw_colored_polygon(PackedVector2Array([
   p+Vector2(-27,-7),p+Vector2(-18,-14),p+Vector2(-10,-7),
