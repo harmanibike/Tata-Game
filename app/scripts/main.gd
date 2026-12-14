@@ -6238,25 +6238,25 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool, v
  ]),shirt.darkened(0.38))
  draw_line(p+Vector2(-17,17),p+Vector2(18,17),Color("#151d2a"),6.0)
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-20,-5),p+Vector2(-13,-11),p+Vector2(-4,-13),
-  p+Vector2(8,-11),p+Vector2(19,-5),p+Vector2(22,16),
-  p+Vector2(15,25),p+Vector2(-15,24),p+Vector2(-23,14)
+  p+Vector2(-20*build_width,-5),p+Vector2(-13*build_width,-11),p+Vector2(-4,-13),
+  p+Vector2(8,-11),p+Vector2(19*build_width,-5),p+Vector2(22*build_width,16),
+  p+Vector2(15*build_width,25),p+Vector2(-15*build_width,24),p+Vector2(-23*build_width,14)
  ]),shirt.darkened(0.28))
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(-18,-5),p+Vector2(-12,-10),p+Vector2(-3,-11),
-  p+Vector2(0,-5),p+Vector2(0,21),p+Vector2(-15,22),p+Vector2(-21,13)
+  p+Vector2(-18*build_width,-5),p+Vector2(-12*build_width,-10),p+Vector2(-3,-11),
+  p+Vector2(0,-5),p+Vector2(0,21),p+Vector2(-15*build_width,22),p+Vector2(-21*build_width,13)
  ]),shirt.lightened(0.12))
  draw_colored_polygon(PackedVector2Array([
-  p+Vector2(1,-7),p+Vector2(9,-10),p+Vector2(18,-4),
-  p+Vector2(22,14),p+Vector2(15,23),p+Vector2(1,21)
+  p+Vector2(1,-7),p+Vector2(9*build_width,-10),p+Vector2(18*build_width,-4),
+  p+Vector2(22*build_width,14),p+Vector2(15*build_width,23),p+Vector2(1,21)
  ]),shirt.darkened(0.45))
  draw_line(p+Vector2(-11,-6),p+Vector2(-7,14),shirt.lightened(0.32),2.0)
  draw_line(p+Vector2(8,-6),p+Vector2(13,14),shirt.darkened(0.2),2.0)
  # Shoulder caps, bent arms and wrist tape.
  draw_circle(p+Vector2(-18,-5),8,shirt.lightened(0.1))
- draw_circle(p+Vector2(18,-5),8,shirt.darkened(0.12))
- draw_line(p+Vector2(-16,-5),p+left_arm,shirt.darkened(0.12),13.0)
- draw_line(p+Vector2(16,-5),p+right_arm,shirt.lightened(0.04),13.0)
+ draw_circle(p+Vector2(18*build_width,-5),8*build_width,shirt.darkened(0.12))
+ draw_line(p+Vector2(-16*build_width,-5),p+left_arm,shirt.darkened(0.12),13.0)
+ draw_line(p+Vector2(16*build_width,-5),p+right_arm,shirt.lightened(0.04),13.0)
  draw_line(p+left_arm,p+left_arm+Vector2(-3,7),skin,9.0)
  draw_line(p+right_arm,p+right_arm+Vector2(3,7),skin,9.0)
  draw_line(p+left_arm+Vector2(-2,3),p+left_arm+Vector2(1,8),Color("#e7e9ec"),4.0)
