@@ -4499,9 +4499,17 @@ func _city_draw_car(pos:Vector2, body:Color, heading:Vector2, is_player:bool):
  var angle=0.0
  if heading.length()>0.1: angle=heading.angle()
  draw_set_transform(pos,angle,Vector2.ONE)
- # Soft shadow, wheels, lower chassis and reflective bodywork.
- draw_rect(Rect2(-30,-15,64,34),Color(0,0,0,0.28),true,9)
- draw_rect(Rect2(-27,-17,54,34),Color("#111820"),true,8)
+ # Soft elliptical ground shadow and raised lower chassis create a stronger 2.5D silhouette.
+ var car_shadow=PackedVector2Array()
+ for shadow_point in range(20):
+  var shadow_angle=float(shadow_point)*TAU/20.0
+  car_shadow.append(Vector2(cos(shadow_angle)*33.0,sin(shadow_angle)*17.0)+Vector2(4,5))
+ draw_colored_polygon(car_shadow,Color(0.01,0.02,0.03,0.34))
+ draw_colored_polygon(PackedVector2Array([
+  Vector2(-25,-15),Vector2(24,-15),Vector2(29,-8),Vector2(29,12),
+  Vector2(22,18),Vector2(-23,18),Vector2(-29,10),Vector2(-29,-8)
+ ]),Color("#111820"))
+ draw_line(Vector2(-20,17),Vector2(20,17),Color("#52616a",0.75),2.0)
  draw_rect(Rect2(-24,-19,48,34),body,true,9)
  draw_rect(Rect2(-14,-15,28,25),Color("#263b4b"),true,5)
  draw_rect(Rect2(-11,-13,22,8),Color("#a8d8e5"),true,3)
