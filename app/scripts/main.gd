@@ -257,6 +257,8 @@ var smack_special_cd=0.0
 var smack_message="DEKATI LAWAN!"
 var smack_anim="idle"
 var smack_anim_timer=0.0
+var smack_enemy_anim="idle"
+var smack_enemy_anim_timer=0.0
 var smack_enemy_attack_cd=1.2
 var smack_pin_meter=0.0
 var smack_pin_active=false
@@ -5330,6 +5332,8 @@ func _start(which):
   smack_message="DEKATI LAWAN!"
   smack_anim="idle"
   smack_anim_timer=0.0
+  smack_enemy_anim="idle"
+  smack_enemy_anim_timer=0.0
   smack_enemy_attack_cd=1.0
   smack_pin_meter=0.0
   smack_pin_active=false
@@ -5388,13 +5392,19 @@ func _smack_update(dt):
  smack_cd=maxf(0.0,smack_cd-dt)
  smack_special_cd=maxf(0.0,smack_special_cd-dt)
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
+ smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
+ if smack_enemy_anim=="fall" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
+  smack_enemy_anim="getup"
+  smack_enemy_anim_timer=0.55
+ elif smack_enemy_anim=="getup" and smack_enemy_anim_timer<=0.0:
+  smack_enemy_anim="idle"
  smack_enemy_attack_cd=maxf(0.0,smack_enemy_attack_cd-dt)
  var axis=analog_axis.x if joystick_touch!=-1 else Input.get_axis("ui_left","ui_right")
  smack_player.x=clampf(smack_player.x+axis*250.0*dt,110.0,850.0)
  if absf(axis)>0.08 and smack_anim_timer<=0.0:
   smack_anim="walk"
  var dx=smack_player.x-smack_enemy.x
- if smack_enemy_hp>0.0 and smack_player_hp>0.0:
+ if smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
   if absf(dx)>86.0:
    smack_enemy.x+=signf(dx)*105.0*dt
   elif smack_enemy_attack_cd<=0.0:
@@ -5443,6 +5453,8 @@ func _smack_action(action:String):
   smack_player_hp=maxf(0.0,smack_player_hp-7.0*smack_enemy_power)
   smack_anim="hit"
   smack_anim_timer=0.35
+  smack_enemy_anim="strike"
+  smack_enemy_anim_timer=0.28
   smack_message="LAWAN MENYERANG!"
  elif action=="pin":
   if smack_enemy_hp>0.0 and smack_enemy_hp<=42.0 and close:
@@ -5460,6 +5472,8 @@ func _smack_action(action:String):
    smack_enemy_hp=maxf(0.0,smack_enemy_hp-34.0)
    smack_anim="finisher"
    smack_anim_timer=0.8
+   smack_enemy_anim="fall"
+   smack_enemy_anim_timer=1.25
    smack_message="SIGNATURE FINISHER!"
   else:
    smack_message="DEKATI LAWAN!"
@@ -5471,6 +5485,8 @@ func _smack_action(action:String):
    smack_enemy.x=clampf(smack_enemy.x+signf(smack_enemy.x-smack_player.x)*42.0,110.0,850.0)
    smack_anim="slam"
    smack_anim_timer=0.65
+   smack_enemy_anim="fall"
+   smack_enemy_anim_timer=1.05
    smack_message="BANTINGAN KERAS!"
   else:
    smack_message="TERLALU JAUH!"
@@ -5481,6 +5497,8 @@ func _smack_action(action:String):
    smack_enemy_hp=maxf(0.0,smack_enemy_hp-10.0)
    smack_anim="strike"
    smack_anim_timer=0.32
+   smack_enemy_anim="stagger"
+   smack_enemy_anim_timer=0.3
    smack_message="PUKULAN TELAK!"
   else:
    smack_message="DEKATI LAWAN!"
@@ -5708,6 +5726,20 @@ func _draw_tetris():
 
 func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
  var facing=1.0 if is_player else -1.0
+ if not is_player and smack_enemy_anim=="fall":
+  var fall_t=1.0-clampf(smack_enemy_anim_timer/1.25,0.0,1.0)
+  var settle=sin(fall_t*PI*0.5)
+  draw_circle(pos+Vector2(0,76),31,Color(0,0,0,0.22))
+  draw_line(pos+Vector2(-42,30+settle*10),pos+Vector2(26,30+settle*10),Color("#20283a"),17.0)
+  draw_line(pos+Vector2(-5,28+settle*10),pos+Vector2(49,22+settle*10),Color("#20283a"),16.0)
+  draw_colored_polygon(PackedVector2Array([pos+Vector2(-30,12),pos+Vector2(15,7),pos+Vector2(40,26),pos+Vector2(-10,34)]),shirt)
+  draw_line(pos+Vector2(-10,15),pos+Vector2(-45,6),shirt.darkened(0.15),14.0)
+  draw_line(pos+Vector2(16,14),pos+Vector2(45,2),shirt,14.0)
+  draw_circle(pos+Vector2(50,9),8,skin)
+  draw_circle(pos+Vector2(-50,4),8,skin)
+  draw_circle(pos+Vector2(-43,20),17,skin)
+  draw_arc(pos+Vector2(-43,20),17,PI,TAU,18,Color("#5b352f"),3.0)
+  return
  var active=smack_anim_timer>0.0
  var t=1.0-smack_anim_timer
  var pulse=sin(t*PI)
@@ -5738,6 +5770,14 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
    left_arm=Vector2(-38,40)
    right_arm=Vector2(38,40)
    body.y=8.0*pulse
+ elif not is_player and smack_enemy_anim=="getup":
+  body=Vector2(0.0,-8.0*pulse)
+  left_arm=Vector2(-38,30.0-12.0*pulse)
+  right_arm=Vector2(38,30.0-12.0*pulse)
+ elif not is_player and smack_enemy_anim=="stagger":
+  body=Vector2(-facing*7.0,2.0)
+  left_arm=Vector2(-39,8.0)
+  right_arm=Vector2(39,8.0)
  elif not is_player and active and smack_anim in ["strike","slam","grapple","finisher"]:
   body=Vector2(-facing*10.0*pulse,3.0*pulse)
   left_arm=Vector2(-39,8.0-13.0*pulse)
