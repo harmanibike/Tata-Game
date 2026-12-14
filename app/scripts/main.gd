@@ -6423,7 +6423,7 @@ func _draw_smackdown():
    var cam_x=27.0 if cam_side==0 else 933.0
    var cam_y=326.0
    var cam_dir=1.0 if cam_side==0 else -1.0
-   draw_ellipse(Vector2(cam_x,cam_y+31),Vector2(16,5),Color(0,0,0,0.35))
+   draw_colored_polygon(PackedVector2Array([Vector2(cam_x-16,cam_y+31),Vector2(cam_x-10,cam_y+27),Vector2(cam_x+10,cam_y+27),Vector2(cam_x+16,cam_y+31),Vector2(cam_x+10,cam_y+35),Vector2(cam_x-10,cam_y+35)]),Color(0,0,0,0.35))
    draw_colored_polygon(PackedVector2Array([Vector2(cam_x-8,cam_y+7),Vector2(cam_x+8,cam_y+7),Vector2(cam_x+12,cam_y+30),Vector2(cam_x-12,cam_y+30)]),Color("#202d43"))
    draw_circle(Vector2(cam_x,cam_y+2),7.0,Color("#c28e72"))
    draw_colored_polygon(PackedVector2Array([Vector2(cam_x-8,cam_y-1),Vector2(cam_x-5,cam_y-10),Vector2(cam_x+5,cam_y-10),Vector2(cam_x+8,cam_y-1)]),Color("#111a29"))
