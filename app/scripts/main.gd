@@ -72,6 +72,9 @@ var city_message="CARI KENDARAAN DAN MULAI MISI"
 var city_time=0.0
 var city_target=Vector2(760,115)
 var city_wanted=0
+var city_escape_timer=0.0
+var city_disguise_timer=0.0
+var city_disguise_cooldown=0.0
 var city_player_facing=1.0
 var city_car_heading=Vector2(1,0)
 var city_vehicle_type="car"
@@ -3585,6 +3588,7 @@ func _input(e):
   elif mode=="tata_city" and city_shop_open and (e.keycode==KEY_ESCAPE or e.keycode==KEY_Z): city_shop_open=false
   elif mode=="tata_city" and e.keycode==KEY_Z: _city_action()
   elif mode=="tata_city" and e.keycode==KEY_X: _city_fire()
+   elif mode=="tata_city" and e.keycode==KEY_C: _city_disguise()
   elif mode=="metal_slug" and e.keycode==KEY_X: _commando_grenade()
   elif mode=="metal_slug" and (e.keycode==KEY_SPACE or e.keycode==KEY_UP): _commando_jump()
   elif mode=="tetris":
@@ -3710,7 +3714,8 @@ func _input(e):
      elif p.y>286 and p.y<=350: _city_shop_purchase(1)
      elif p.y>351 and p.y<=415: _city_shop_purchase(2)
     elif p.x>=20 and p.x<=124 and p.y>=52 and p.y<=86: game_paused=true; _save_game()
-    elif p.x>690 and p.y>350: _city_fire()
+    elif p.x>760 and p.y>350: _city_fire()
+     elif p.x>660 and p.y>350: _city_disguise()
     elif p.x>510 and p.y>350: _city_action()
     elif p.x<280 and p.y>330: joystick_touch=e.index; _move_analog(p)
    elif mode=="metal_slug":
@@ -4085,6 +4090,9 @@ func _city_start():
  for n in range(8):
   city_traffic.append({"pos":Vector2(180.0+float(n)*205.0,[36.0,226.0,416.0][n%3]),"dir":1.0 if n%2==0 else -1.0,"speed":float(75+n%4*18),"color":[Color("#d6a64b"),Color("#4b9ca4"),Color("#8995b0"),Color("#d16d59")][n%4]})
  city_wanted=0
+ city_escape_timer=0.0
+ city_disguise_timer=0.0
+ city_disguise_cooldown=0.0
  city_target=Vector2(760,115)
  city_bullets.clear()
  city_fire_cooldown=0.0
@@ -4233,6 +4241,17 @@ func _city_action():
  else:
   city_message="DEKATI MOBIL MERAH UNTUK MASUK"
 
+func _city_disguise():
+ if city_in_car:
+  city_message="TURUN DARI KENDARAAN UNTUK MENYAMAR"
+  return
+ if city_disguise_cooldown>0.0:
+  city_message="PENYAMARAN SIAP DALAM %d DETIK"%int(ceil(city_disguise_cooldown))
+  return
+ city_disguise_timer=30.0
+ city_disguise_cooldown=60.0
+ city_message="MENYAMAR! POLISI SULIT MENGENALI SELAMA 30 DETIK"
+
 func _city_fire():
  if city_fire_cooldown>0.0: return
  city_fire_cooldown=0.24
@@ -4245,6 +4264,8 @@ func _city_fire():
 func _city_update(dt):
  city_time+=dt
  city_fire_cooldown=maxf(0.0,city_fire_cooldown-dt)
+ city_disguise_timer=maxf(0.0,city_disguise_timer-dt)
+ city_disguise_cooldown=maxf(0.0,city_disguise_cooldown-dt)
  city_fishing_cooldown=maxf(0.0,city_fishing_cooldown-dt)
  var axis=analog_axis if joystick_touch!=-1 else Vector2(Input.get_axis("ui_left","ui_right"),Input.get_axis("ui_up","ui_down"))
  if left: axis.x=-1
@@ -4314,13 +4335,31 @@ func _city_update(dt):
   city_wanted=0
   city_target=Vector2(1320,350)
   city_message="POLISI LENGAH! ANTARKAN MOBIL KE GARASI HIJAU"
- for cop in city_police:
-  var delta=(city_player-cop.pos)
-  if delta.length()>1.0: cop.pos+=delta.normalized()*95.0*dt
+ var nearest_cop_distance=99999.0
+  for cop in city_police:
+   nearest_cop_distance=minf(nearest_cop_distance,cop.pos.distance_to(city_player))
+   var delta=(city_player-cop.pos)
+   if delta.length()>1.0:
+    var chase_speed=35.0 if city_disguise_timer>0.0 else 95.0
+    cop.pos+=delta.normalized()*chase_speed*dt
   if cop.pos.distance_to(city_player)<28.0 and not city_in_car:
    city_health=maxf(0.0,city_health-18.0*dt)
   if cop.pos.distance_to(city_player)<34.0 and city_in_car:
    city_health=maxf(0.0,city_health-5.0*dt)
+ if city_wanted>0 and not city_police.is_empty():
+  if city_disguise_timer>0.0 or nearest_cop_distance>320.0:
+   city_escape_timer+=dt
+  else:
+   city_escape_timer=0.0
+  if city_escape_timer>=90.0:
+   city_police.clear()
+   city_wanted=0
+   city_escape_timer=0.0
+   city_mission=2
+   city_target=Vector2(1320,350)
+   city_message="BERHASIL KABUR! POLISI BERHENTI MENGEJAR • KE GARASI HIJAU"
+ elif city_wanted==0:
+  city_escape_timer=0.0
  if city_health<=0:
   city_health=100
   city_police.clear()
@@ -4618,6 +4657,8 @@ func _draw_city():
  draw_rect(Rect2(58,57,140*city_health/100.0,12),Color("#39d58a"),true,5)
  _txt("KOIN %d   SCORE %d"%[coins_wallet,score],220,69,13,Color.WHITE)
  _txt("MISI %s   WANTED %s"%["SELESAI" if city_mission>=3 else str(city_mission+1),"★".repeat(city_wanted)],500,42,14,Color("#ffcf68"))
+  if city_wanted>0: _txt("KABUR: %02d dtk"%int(maxf(0.0,90.0-city_escape_timer)),500,88,11,Color("#ffcf68"))
+  if city_disguise_timer>0.0: _txt("MENYAMAR %02d dtk"%int(ceil(city_disguise_timer)),660,88,11,Color("#8fffc0"))
  _txt(("SEPEDA" if city_vehicle_type=="bike" else ("MOTOR" if city_vehicle_type=="motorcycle" else ("PERAHU" if city_vehicle_type=="boat" else "MOBIL")))+"  %03d KM/J"%int(city_car_speed),220,42,13,Color("#9ce8ff"))
  _txt(city_message,500,69,12,Color("#9ce8ff"))
  _txt("IKAN: %d   •   KOIN: %d"%[city_fish_count,city_fish_count*5],800,69,12,Color("#9ce8ff"))
@@ -4627,9 +4668,12 @@ func _draw_city():
  draw_circle(Vector2(608,425),39,Color("#214e72"))
  draw_circle(Vector2(608,420),34,Color("#347ca7"))
  _txt("TOKO" if _city_near_shop()>=0 else "AKSI",578,425,13,Color.WHITE)
- draw_circle(Vector2(812,425),39,Color("#713b3c"))
- draw_circle(Vector2(812,420),34,Color("#b6534e"))
- _txt("TEMBAK",778,425,13,Color.WHITE)
+ draw_circle(Vector2(710,425),35,Color("#66508d"))
+  draw_circle(Vector2(710,420),30,Color("#9273bd"))
+  _txt("SAMAR",682,425,12,Color.WHITE)
+  draw_circle(Vector2(835,425),35,Color("#713b3c"))
+  draw_circle(Vector2(835,420),30,Color("#b6534e"))
+  _txt("TEMBAK",803,425,12,Color.WHITE)
  draw_rect(Rect2(20,105,92,32),Color("#314b62"),true,7)
  _txt("PAUSE",39,127,14,Color.WHITE)
  if city_shop_open:
