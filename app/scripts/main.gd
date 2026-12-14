@@ -6181,17 +6181,19 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   left_arm=Vector2(-38,30.0-12.0*pulse)
   right_arm=Vector2(38,30.0-12.0*pulse)
  elif not is_player and smack_enemy_anim=="lift":
-  body=Vector2(0.0,-17.0)
-  left_arm=Vector2(-39,-27.0)
-  right_arm=Vector2(39,-27.0)
-  left_leg=Vector2(-20,43)
-  right_leg=Vector2(20,43)
+  var airborne=sin((1.0-clampf(smack_enemy_anim_timer/0.58,0.0,1.0))*PI)
+  body=Vector2(0.0,-17.0-8.0*airborne)
+  left_arm=Vector2(-43.0-5.0*airborne,-24.0-8.0*airborne)
+  right_arm=Vector2(43.0+5.0*airborne,-24.0-8.0*airborne)
+  left_leg=Vector2(-20.0-5.0*airborne,38.0-5.0*airborne)
+  right_leg=Vector2(20.0+5.0*airborne,38.0-5.0*airborne)
  elif not is_player and smack_enemy_anim=="slam":
-  body=Vector2(0.0,13.0)
-  left_arm=Vector2(-43,27.0)
-  right_arm=Vector2(43,27.0)
-  left_leg=Vector2(-20,43)
-  right_leg=Vector2(20,43)
+  var impact=1.0-clampf(smack_enemy_anim_timer/0.28,0.0,1.0)
+  body=Vector2(0.0,13.0-5.0*sin(impact*PI))
+  left_arm=Vector2(-45.0-8.0*impact,27.0+7.0*impact)
+  right_arm=Vector2(45.0+8.0*impact,27.0+7.0*impact)
+  left_leg=Vector2(-24.0,40.0-6.0*impact)
+  right_leg=Vector2(24.0,40.0-6.0*impact)
  elif not is_player and smack_enemy_anim=="stagger":
   var recoil=sin((1.0-clampf(smack_enemy_anim_timer/0.3,0.0,1.0))*PI)
   body=Vector2(-facing*(7.0+13.0*recoil),2.0-5.0*recoil)
@@ -6206,8 +6208,13 @@ func _smack_draw_fighter(pos:Vector2, shirt:Color, skin:Color, is_player:bool):
   left_leg+=Vector2(-5.0*pulse,0)
   right_leg+=Vector2(5.0*pulse,0)
  var p=pos+body
- # Ground contact and cast shadow.
- draw_circle(pos+Vector2(0,77),34,Color(0,0,0,0.24))
+ # Ground contact and cast shadow; airborne opponent shadow tightens under the body.
+ var airborne_shadow=not is_player and (smack_enemy_anim=="lift" or smack_enemy_anim=="slam")
+ draw_circle(pos+Vector2(0,77),25 if airborne_shadow else 34,Color(0,0,0,0.20 if airborne_shadow else 0.24))
+ if not is_player and smack_enemy_anim=="slam" and smack_enemy_anim_timer>0.12:
+  var impact_strength=clampf(smack_enemy_anim_timer/0.28,0.0,1.0)
+  draw_arc(pos+Vector2(0,72),18.0+impact_strength*12.0,0.0,TAU,24,Color("#f6d477",0.5),2.0)
+
  # Wrestling boots and articulated legs.
  draw_line(p+left_leg,p+left_leg+Vector2(-7,17),Color("#26303b"),10.0)
  draw_line(p+right_leg,p+right_leg+Vector2(8,17),Color("#171f2b"),10.0)
