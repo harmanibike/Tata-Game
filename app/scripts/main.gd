@@ -6531,6 +6531,22 @@ func _draw_smackdown():
   var player_style=smack_character_roster[smack_selected_character]
   _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true)
   _smack_draw_fighter(smack_enemy,Color("#d83d58"),Color("#b98268"),false)
+  # Broadcast framing marks and synchronized camera flashes on big impacts.
+  var broadcast_impact=(smack_anim=="strike" and smack_anim_timer>0.14) or smack_throw_phase==2
+  var frame_alpha=0.42 if broadcast_impact else 0.16
+  var frame_color=Color(0.55,0.86,1.0,frame_alpha)
+  for frame_corner in [Vector2(122,158),Vector2(838,158),Vector2(122,316),Vector2(838,316)]:
+   var frame_x=1.0 if frame_corner.x<480.0 else -1.0
+   var frame_y=1.0 if frame_corner.y<240.0 else -1.0
+   draw_line(frame_corner,frame_corner+Vector2(20.0*frame_x,0),frame_color,2.0)
+   draw_line(frame_corner,frame_corner+Vector2(0,15.0*frame_y),frame_color,2.0)
+  if broadcast_impact:
+   var flash_alpha=0.12 if smack_anim=="strike" else 0.2
+   for lens_x in [49.0,911.0]:
+    var lens_direction=1.0 if lens_x<480.0 else -1.0
+    draw_colored_polygon(PackedVector2Array([Vector2(lens_x,318),Vector2(lens_x+ lens_direction*10.0,318),Vector2(480,226),Vector2(480,252)]),Color(0.72,0.88,1.0,flash_alpha))
+    draw_circle(Vector2(lens_x,318),8.0,Color(0.72,0.9,1.0,flash_alpha+0.18))
+    draw_circle(Vector2(lens_x,318),3.0,Color("#f4fbff",0.9))
   draw_rect(Rect2(34,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
   draw_rect(Rect2(586,18,340,78),Color(0.04,0.07,0.13,0.92),true,12)
   _txt("TATA SMACKDOWN",48,45,20,Color("#ffe28a"))
