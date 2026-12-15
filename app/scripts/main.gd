@@ -6967,7 +6967,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
     if rig_skeleton!=null and rigged_mesh and has_clips:
      rig_root.name="RiggedWrestler_%d"%variant
      parent.add_child(rig_root)
-     return {"root":rig_root,"rigged":true,"skeleton":rig_skeleton,"animation_player":rig_anim}
+     return {"root":rig_root,"rigged":true,"skeleton":rig_skeleton,"animation_player":rig_anim,"animation_cache":{},"animation_loop_cache":{}}
     push_warning("SmackDown: GLB must contain Skeleton3D, skinned mesh, and AnimationPlayer with clips: "+asset_path)
     model.queue_free()
  # Keep a compatibility fallback only when an imported GLB is missing or fails rig validation.
@@ -7158,13 +7158,24 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
   "defeat":["defeat","Defeat","lose","Lose","fall","Fall"]
  }
  var candidates:Array=aliases.get(animation_name,[animation_name])
- var resolved=_smack3d_resolve_animation(player,animation_name,candidates)
+ # Cache clip-name resolution: searching every imported animation on every rendered
+ # frame adds avoidable CPU work on Android devices.
+ var animation_cache:Dictionary=fighter.get("animation_cache",{})
+ var resolved=str(animation_cache.get(animation_name,""))
  if resolved.is_empty():
-  resolved=_smack3d_resolve_animation(player,"idle",["idle","Idle"])
- if resolved.is_empty() and player.get_animation_list().size()>0:
-  resolved=str(player.get_animation_list()[0])
+  resolved=_smack3d_resolve_animation(player,animation_name,candidates)
+  if resolved.is_empty():
+   resolved=_smack3d_resolve_animation(player,"idle",["idle","Idle"])
+  if resolved.is_empty() and player.get_animation_list().size()>0:
+   resolved=str(player.get_animation_list()[0])
+  animation_cache[animation_name]=resolved
+  fighter["animation_cache"]=animation_cache
  if not resolved.is_empty():
-  _smack3d_configure_animation_loop(player,resolved,animation_name)
+  var loop_cache:Dictionary=fighter.get("animation_loop_cache",{})
+  if str(loop_cache.get(resolved,""))!=animation_name:
+   _smack3d_configure_animation_loop(player,resolved,animation_name)
+   loop_cache[resolved]=animation_name
+   fighter["animation_loop_cache"]=loop_cache
   var looping_states=["idle","walk","run","guard","pinned"]
   if player.current_animation!=resolved:
    player.play(resolved,0.24)
