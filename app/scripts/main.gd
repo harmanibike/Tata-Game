@@ -6827,14 +6827,24 @@ func _smack3d_sync_roster():
    var old_player:Node3D=smack3d_player["root"]
    old_player.queue_free()
   var player_style:Dictionary=smack_character_roster[player_index]
-  smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style),"res://assets/wrestlers/player/wrestler_player.glb")
+  var player_model_path="res://assets/wrestlers/player/wrestler_player.glb"
+  var enemy_model_path="res://assets/wrestlers/opponents/wrestler_opponent_01.glb"
+  # Switch to rigged characters as a pair. This prevents a mixed rigged/procedural
+  # match from entering the animation path that expects both fighters to share a rig.
+  if not ResourceLoader.exists(player_model_path) or not ResourceLoader.exists(enemy_model_path):
+   player_model_path=""
+  smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style),player_model_path)
   smack3d_player_style_index=player_index
  if enemy_index!=smack3d_enemy_style_index:
   if not smack3d_enemy.is_empty():
    var old_enemy:Node3D=smack3d_enemy["root"]
    old_enemy.queue_free()
   var enemy_style:Dictionary=smack_character_roster[enemy_index]
-  smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style),"res://assets/wrestlers/opponents/wrestler_opponent_01.glb")
+  var enemy_model_path="res://assets/wrestlers/opponents/wrestler_opponent_01.glb"
+  var player_model_path="res://assets/wrestlers/player/wrestler_player.glb"
+  if not ResourceLoader.exists(player_model_path) or not ResourceLoader.exists(enemy_model_path):
+   enemy_model_path=""
+  smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style),enemy_model_path)
   smack3d_enemy_style_index=enemy_index
 
 func _smack3d_material(color:Color,metallic:float=0.0,roughness:float=0.72)->StandardMaterial3D:
