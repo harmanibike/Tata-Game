@@ -7073,8 +7073,37 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
  var player=fighter.get("animation_player") as AnimationPlayer
  if player==null:
   return
- if player.has_animation(animation_name) and (not player.is_playing() or player.current_animation!=animation_name):
-  player.play(animation_name,0.18)
+ var aliases:Dictionary={
+  "idle":["idle","Idle","Armature|Idle","mixamo.com"],
+  "walk":["walk","Walk","walking","Armature|Walk"],
+  "run":["run","Run","running","Armature|Run"],
+  "strike":["punch","Punch","jab","attack","Armature|Punch"],
+  "hit":["hit","Hit","fall","Fall","hurt"],
+  "guard":["guard","Guard","idle","Idle"],
+  "dodge":["dodge","Dodge","roll","Roll"],
+  "grapple":["grapple","Grapple","grab","Grab","attack"],
+  "slam":["slam","Slam","throw","Throw","fall","Fall"],
+  "finisher":["finisher","Finisher","grapple","Grapple","attack"],
+  "fall":["fall","Fall","knockdown","Knockdown"],
+  "getup":["get_up","getup","GetUp","stand_up","StandUp"],
+  "pinned":["pinned","Pinned","fall","Fall"],
+  "victory":["victory","Victory","win","Win"],
+  "defeat":["defeat","Defeat","lose","Lose","fall","Fall"]
+ }
+ var candidates:Array=aliases.get(animation_name,[animation_name])
+ candidates.append(animation_name)
+ var resolved=""
+ for candidate in candidates:
+  if player.has_animation(str(candidate)):
+   resolved=str(candidate)
+   break
+ if resolved.is_empty():
+  if player.has_animation("idle"):
+   resolved="idle"
+  elif player.get_animation_list().size()>0:
+   resolved=player.get_animation_list()[0]
+ if not resolved.is_empty() and (not player.is_playing() or player.current_animation!=resolved):
+  player.play(resolved,0.18)
 
 func _smack3d_update(_dt:float):
  _smack3d_update_effects(_dt)
