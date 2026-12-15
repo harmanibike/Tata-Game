@@ -7086,13 +7086,28 @@ func _smack3d_update(_dt:float):
  # Opening presentation: both wrestlers settle into a guarded ready stance.
  if mode=="smackdown" and smack_timer>177.5:
   var intro_blend=clampf((180.0-smack_timer)/2.5,0.0,1.0)
+  var entrance_step=sin((1.0-intro_blend)*PI*2.0)
+  var entrance_approach=(1.0-intro_blend)*0.34
+  # Short ring entrance: step in from each side, swing arms, then square up.
+  player_root.position.x-=entrance_approach
+  enemy_root.position.x+=entrance_approach
+  player_root.position.y=absf(entrance_step)*(1.0-intro_blend)*0.055
+  enemy_root.position.y=absf(entrance_step+0.35)*(1.0-intro_blend)*0.045
+  player_root.rotation.z=entrance_step*(1.0-intro_blend)*0.035
+  enemy_root.rotation.z=-entrance_step*(1.0-intro_blend)*0.03
   for arm_i in range(2):
-   player_arms[arm_i].rotation.x=lerpf(-0.78,player_arms[arm_i].rotation.x,intro_blend)
-   enemy_arms[arm_i].rotation.x=lerpf(-0.78,enemy_arms[arm_i].rotation.x,intro_blend)
-   player_elbows[arm_i].rotation.x=-0.58
-   enemy_elbows[arm_i].rotation.x=-0.58
-  player_torso.rotation.x=-0.06
-  enemy_torso.rotation.x=-0.06
+   var arm_side=1.0 if arm_i==0 else -1.0
+   var walk_swing=entrance_step*arm_side*(1.0-intro_blend)
+   player_arms[arm_i].rotation.x=lerpf(-0.22+walk_swing*0.48,-0.78,intro_blend)
+   enemy_arms[arm_i].rotation.x=lerpf(-0.22-walk_swing*0.42,-0.78,intro_blend)
+   player_elbows[arm_i].rotation.x=lerpf(-0.16,-0.58,intro_blend)
+   enemy_elbows[arm_i].rotation.x=lerpf(-0.16,-0.58,intro_blend)
+   player_legs[arm_i].rotation.x=entrance_step*arm_side*(1.0-intro_blend)*0.42
+   enemy_legs[arm_i].rotation.x=-entrance_step*arm_side*(1.0-intro_blend)*0.38
+  player_torso.rotation.x=lerpf(-0.12,-0.06,intro_blend)
+  enemy_torso.rotation.x=lerpf(-0.12,-0.06,intro_blend)
+  player_head.rotation.x=-0.035*(1.0-intro_blend)
+  enemy_head.rotation.x=-0.035*(1.0-intro_blend)
  # Post-match victory / defeat presentation.
  if mode=="smack_finish":
   player_root.position.y=0.0
