@@ -6909,45 +6909,81 @@ func _smack3d_update(_dt:float):
  enemy_root.rotation.y=PI*0.5*enemy_facing
  var player_arms:Array=smack3d_player["arms"]
  var enemy_arms:Array=smack3d_enemy["arms"]
+ var player_elbows:Array=smack3d_player["elbows"]
+ var enemy_elbows:Array=smack3d_enemy["elbows"]
  var player_legs:Array=smack3d_player["legs"]
  var enemy_legs:Array=smack3d_enemy["legs"]
- var gait=sin(smack_timer*8.5)*0.38 if absf(analog_axis.x)>0.08 else sin(smack_timer*2.0)*0.035
+ var player_knees:Array=smack3d_player["knees"]
+ var enemy_knees:Array=smack3d_enemy["knees"]
+ var player_torso:Node3D=smack3d_player["torso"]
+ var enemy_torso:Node3D=smack3d_enemy["torso"]
+ var player_head:Node3D=smack3d_player["head"]
+ var enemy_head:Node3D=smack3d_enemy["head"]
+ var moving=absf(analog_axis.x)>0.08
+ var gait=sin(smack_timer*8.5)*0.42 if moving else sin(smack_timer*2.0)*0.025
+ player_torso.position.y=1.12+sin(smack_timer*2.7)*0.025
+ enemy_torso.position.y=1.12+sin(smack_timer*2.4+1.0)*0.025
+ player_head.rotation.x=sin(smack_timer*1.7)*0.035
+ enemy_head.rotation.x=sin(smack_timer*1.5+0.8)*0.035
  for i in range(2):
-  player_arms[i].rotation.x=gait*(1.0 if i==0 else -1.0)
-  enemy_arms[i].rotation.x=-gait*(1.0 if i==0 else -1.0)
-  player_legs[i].rotation.x=-gait*(1.0 if i==0 else -1.0)
-  enemy_legs[i].rotation.x=gait*(1.0 if i==0 else -1.0)
- var pulse=sin((1.0-clampf(smack_anim_timer/0.42,0.0,1.0))*PI)
+  var side_sign=1.0 if i==0 else -1.0
+  player_arms[i].rotation=Vector3(gait*side_sign,0.0,-0.10*side_sign)
+  enemy_arms[i].rotation=Vector3(-gait*side_sign,0.0,0.08*side_sign)
+  player_elbows[i].rotation.x=-0.12 if moving else -0.28
+  enemy_elbows[i].rotation.x=-0.18
+  player_legs[i].rotation.x=-gait*side_sign
+  enemy_legs[i].rotation.x=gait*side_sign
+  player_knees[i].rotation.x=maxf(0.0,gait*side_sign)*0.62
+  enemy_knees[i].rotation.x=maxf(0.0,-gait*side_sign)*0.52
+ var pulse=sin(clampf(smack_anim_timer/0.42,0.0,1.0)*PI)
+ player_root.rotation.z=0.0
+ player_torso.rotation.x=0.0
  if smack_anim_timer>0.0:
   if smack_anim=="strike":
-   player_arms[1].rotation.x=-1.25*pulse
-   player_arms[0].rotation.x=0.48*pulse
+   player_arms[1].rotation.x=-1.48*pulse
+   player_elbows[1].rotation.x=-0.52*pulse
+   player_arms[0].rotation.x=0.52*pulse
+   player_torso.rotation.x=-0.16*pulse
   elif smack_anim in ["grapple","slam","finisher"]:
-   player_arms[0].rotation.x=-0.9*pulse
-   player_arms[1].rotation.x=-1.05*pulse
+   player_arms[0].rotation.x=-0.95*pulse
+   player_arms[1].rotation.x=-1.08*pulse
+   player_elbows[0].rotation.x=-0.55*pulse
+   player_elbows[1].rotation.x=-0.55*pulse
+   player_torso.rotation.x=-0.22*pulse
   elif smack_anim=="dodge":
-   player_root.rotation.z=0.22*pulse
- var enemy_pulse=sin((1.0-clampf(smack_enemy_anim_timer/0.58,0.0,1.0))*PI)
+   player_root.rotation.z=0.24*pulse
+   player_torso.rotation.x=0.20*pulse
+ var enemy_pulse=sin(clampf(smack_enemy_anim_timer/0.58,0.0,1.0)*PI)
+ enemy_root.rotation.z=0.0
+ enemy_torso.rotation.x=0.0
  if smack_enemy_anim=="guard":
-  enemy_arms[0].rotation.x=-0.85
-  enemy_arms[1].rotation.x=-0.85
+  enemy_arms[0].rotation.x=-0.95
+  enemy_arms[1].rotation.x=-0.95
+  enemy_elbows[0].rotation.x=-0.65
+  enemy_elbows[1].rotation.x=-0.65
  elif smack_enemy_anim=="lift":
-  enemy_root.position.y=0.48+0.25*enemy_pulse
-  enemy_arms[0].rotation.x=-1.0
-  enemy_arms[1].rotation.x=-1.0
+  enemy_root.position.y=0.40+0.28*enemy_pulse
+  enemy_arms[0].rotation.x=-1.18
+  enemy_arms[1].rotation.x=-1.18
+  enemy_elbows[0].rotation.x=-0.7
+  enemy_elbows[1].rotation.x=-0.7
  elif smack_enemy_anim=="slam":
-  enemy_root.position.y=0.12
-  enemy_root.rotation.z=0.22*enemy_pulse
-  enemy_arms[0].rotation.x=0.9
-  enemy_arms[1].rotation.x=0.9
+  enemy_root.position.y=0.10
+  enemy_root.rotation.z=0.30*enemy_pulse
+  enemy_torso.rotation.x=0.38*enemy_pulse
+  enemy_arms[0].rotation.x=0.95
+  enemy_arms[1].rotation.x=0.95
  elif smack_enemy_anim in ["fall","pinned"]:
-  enemy_root.rotation.z=1.18
-  enemy_root.position.y=-0.10
+  enemy_root.rotation.z=1.20
+  enemy_root.position.y=-0.12
+  enemy_torso.rotation.x=0.18
+  enemy_arms[0].rotation.x=0.72
+  enemy_arms[1].rotation.x=0.72
+  enemy_legs[0].rotation.x=-0.22
+  enemy_legs[1].rotation.x=0.28
  elif smack_enemy_anim=="getup":
   enemy_root.rotation.z=0.28*(1.0-enemy_pulse)
   enemy_root.position.y=0.22*enemy_pulse
+  enemy_torso.rotation.x=-0.35*enemy_pulse
  else:
-  enemy_root.rotation.z=0.0
   enemy_root.position.y=0.0
- if smack_anim!="dodge":
-  player_root.rotation.z=0.0
