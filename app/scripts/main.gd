@@ -6976,11 +6976,19 @@ func _smack3d_update(_dt:float):
  var player_head:Node3D=smack3d_player["head"]
  var enemy_head:Node3D=smack3d_enemy["head"]
  var moving=absf(analog_axis.x)>0.08
+ var enemy_moving=absf(smack_enemy.x-smack_player.x)>95.0 and smack_enemy_anim=="idle"
  var gait=sin(smack_timer*8.5)*0.42 if moving else sin(smack_timer*2.0)*0.025
- player_torso.position.y=1.12+sin(smack_timer*2.7)*0.025
- enemy_torso.position.y=1.12+sin(smack_timer*2.4+1.0)*0.025
- player_head.rotation.x=sin(smack_timer*1.7)*0.035
- enemy_head.rotation.x=sin(smack_timer*1.5+0.8)*0.035
+ var enemy_gait=sin(smack_timer*7.8+1.2)*0.34 if enemy_moving else sin(smack_timer*2.2+0.7)*0.02
+ player_root.scale=Vector3.ONE
+ enemy_root.scale=Vector3.ONE
+ player_torso.position.y=1.12+absf(gait)*0.055+sin(smack_timer*2.7)*0.018
+ enemy_torso.position.y=1.12+absf(enemy_gait)*0.045+sin(smack_timer*2.4+1.0)*0.018
+ player_torso.rotation.z=-gait*0.12
+ enemy_torso.rotation.z=-enemy_gait*0.10
+ player_head.rotation.x=sin(smack_timer*1.7)*0.025
+ enemy_head.rotation.x=sin(smack_timer*1.5+0.8)*0.025
+ player_head.rotation.z=-gait*0.10
+ enemy_head.rotation.z=-enemy_gait*0.08
  for i in range(2):
   var side_sign=1.0 if i==0 else -1.0
   player_arms[i].rotation=Vector3(gait*side_sign,0.0,-0.10*side_sign)
@@ -6988,9 +6996,9 @@ func _smack3d_update(_dt:float):
   player_elbows[i].rotation.x=-0.12 if moving else -0.28
   enemy_elbows[i].rotation.x=-0.18
   player_legs[i].rotation.x=-gait*side_sign
-  enemy_legs[i].rotation.x=gait*side_sign
-  player_knees[i].rotation.x=maxf(0.0,gait*side_sign)*0.62
-  enemy_knees[i].rotation.x=maxf(0.0,-gait*side_sign)*0.52
+  enemy_legs[i].rotation.x=enemy_gait*side_sign
+  player_knees[i].rotation.x=maxf(0.0,gait*side_sign)*0.72
+  enemy_knees[i].rotation.x=maxf(0.0,-enemy_gait*side_sign)*0.58
  var pulse=sin(clampf(smack_anim_timer/0.42,0.0,1.0)*PI)
  player_root.rotation.z=0.0
  player_torso.rotation.x=0.0
@@ -7017,6 +7025,20 @@ func _smack3d_update(_dt:float):
   enemy_arms[1].rotation.x=-0.95
   enemy_elbows[0].rotation.x=-0.65
   enemy_elbows[1].rotation.x=-0.65
+ elif smack_enemy_anim=="stagger":
+  enemy_root.rotation.z=0.18*enemy_pulse
+  enemy_torso.rotation.x=0.34*enemy_pulse
+  enemy_head.rotation.x=-0.22*enemy_pulse
+  enemy_arms[0].rotation.x=0.72*enemy_pulse
+  enemy_arms[1].rotation.x=-0.58*enemy_pulse
+  enemy_elbows[0].rotation.x=-0.48*enemy_pulse
+  enemy_elbows[1].rotation.x=-0.32*enemy_pulse
+  enemy_legs[0].rotation.x=-0.24*enemy_pulse
+  enemy_legs[1].rotation.x=0.20*enemy_pulse
+ elif smack_enemy_anim=="strike":
+  enemy_arms[1].rotation.x=-1.35*enemy_pulse
+  enemy_elbows[1].rotation.x=-0.58*enemy_pulse
+  enemy_torso.rotation.x=-0.18*enemy_pulse
  elif smack_enemy_anim=="lift":
   enemy_root.position.y=0.40+0.28*enemy_pulse
   enemy_arms[0].rotation.x=-1.18
@@ -7030,9 +7052,11 @@ func _smack3d_update(_dt:float):
   enemy_arms[0].rotation.x=0.95
   enemy_arms[1].rotation.x=0.95
  elif smack_enemy_anim in ["fall","pinned"]:
-  enemy_root.rotation.z=1.20
-  enemy_root.position.y=-0.12
-  enemy_torso.rotation.x=0.18
+  enemy_root.rotation.z=lerpf(0.12,1.20,1.0-enemy_pulse)
+  enemy_root.position.y=lerpf(0.04,-0.12,1.0-enemy_pulse)
+  enemy_root.scale=Vector3(1.0,lerpf(1.0,0.88,1.0-enemy_pulse),1.0)
+  enemy_torso.rotation.x=0.18+0.12*enemy_pulse
+  enemy_head.rotation.x=-0.16
   enemy_arms[0].rotation.x=0.72
   enemy_arms[1].rotation.x=0.72
   enemy_legs[0].rotation.x=-0.22
