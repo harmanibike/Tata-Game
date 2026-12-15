@@ -30,17 +30,21 @@ func load_wrestler(scene: PackedScene) -> bool:
 		push_error("TataWrestlerModel: model must contain Skeleton3D and a skinned MeshInstance3D.")
 		candidate.queue_free()
 		return false
+	var found_animation_player: AnimationPlayer
+	if not animation_player_path.is_empty():
+		found_animation_player = candidate.get_node_or_null(animation_player_path) as AnimationPlayer
+	if found_animation_player == null:
+		found_animation_player = _find_animation_player(candidate)
+	if found_animation_player == null or found_animation_player.get_animation_list().is_empty():
+		push_error("TataWrestlerModel: model must contain an AnimationPlayer with at least one animation clip.")
+		candidate.queue_free()
+		return false
 	if model_instance != null:
 		model_instance.queue_free()
 	model_instance = candidate
 	add_child(model_instance)
 	skeleton = found_skeleton
-	if not animation_player_path.is_empty():
-		animation_player = model_instance.get_node_or_null(animation_player_path) as AnimationPlayer
-	if animation_player == null:
-		animation_player = _find_animation_player(model_instance)
-	if animation_player == null:
-		push_warning("TataWrestlerModel: no AnimationPlayer found; model loaded without authored animations.")
+	animation_player = found_animation_player
 	return true
 
 func play_animation(animation_name: String, blend_time: float = 0.15) -> bool:
