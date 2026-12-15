@@ -7181,8 +7181,11 @@ func _smack3d_update(_dt:float):
  var enemy_x=clampf((smack_enemy.x-310.0)/340.0,-0.2,1.2)
  var player_root:Node3D=smack3d_player["root"]
  var enemy_root:Node3D=smack3d_enemy["root"]
+ var enemy_lift_height=clampf((300.0-smack_enemy.y)*0.012,0.0,0.82)
  player_root.position=Vector3(lerpf(-2.05,0.55,player_x),0,0)
- enemy_root.position=Vector3(lerpf(-0.55,2.05,enemy_x),0,0)
+ # Mirror the wrestling simulation's vertical lift into the 3D scene so throws
+ # visibly raise the opponent instead of animating only in the 2D overlay.
+ enemy_root.position=Vector3(lerpf(-0.55,2.05,enemy_x),enemy_lift_height,0)
  var player_facing=1.0 if smack_enemy.x>=smack_player.x else -1.0
  var enemy_facing=1.0 if smack_player.x>=smack_enemy.x else -1.0
  player_root.rotation.y=PI*0.5*player_facing
@@ -7222,7 +7225,7 @@ func _smack3d_update(_dt:float):
  enemy_root.scale=Vector3.ONE
  # Subtle center-of-mass bounce and counter-sway make each step feel planted.
  player_root.position.y=absf(gait)*0.035
- enemy_root.position.y=absf(enemy_gait)*0.028
+ enemy_root.position.y=enemy_lift_height+absf(enemy_gait)*0.028
  player_root.rotation.z=-gait*0.035
  enemy_root.rotation.z=-enemy_gait*0.03
  player_torso.position.y=1.12+absf(gait)*0.055+sin(smack_timer*2.7)*0.018
