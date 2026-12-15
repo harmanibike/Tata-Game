@@ -6859,6 +6859,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   _smack3d_sphere(head,Vector3(side*0.105,0.035,0.188),Vector3(0.045,0.025,0.025),eye)
   _smack3d_sphere(head,Vector3(side*0.205,-0.04,0.02),Vector3(0.09,0.12,0.10),skin_light)
  var arms=[]
+ var elbows=[]
  for side in [-1.0,1.0]:
   var shoulder=Node3D.new()
   shoulder.position=Vector3(side*0.43,1.82,0)
@@ -6873,7 +6874,9 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   _smack3d_sphere(elbow,Vector3(0,-0.46,0.02),Vector3(0.18,0.19,0.17),skin)
   _smack3d_sphere(elbow,Vector3(0,-0.49,0.035),Vector3(0.17,0.11,0.16),boots)
   arms.append(shoulder)
+  elbows.append(elbow)
  var legs=[]
+ var knees=[]
  for side in [-1.0,1.0]:
   var hip=Node3D.new()
   hip.position=Vector3(side*0.19,0.99,0)
@@ -6888,7 +6891,8 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   _smack3d_capsule(knee,Vector3(0,-0.53,0.055),0.16,0.32,boots)
   _smack3d_sphere(knee,Vector3(0,-0.67,0.12),Vector3(0.25,0.15,0.39),boots)
   legs.append(hip)
- return {"root":root,"torso":torso,"head":head,"arms":arms,"legs":legs}
+  knees.append(knee)
+ return {"root":root,"torso":torso,"head":head,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees}
 
 func _smack3d_update(_dt:float):
  if smack3d_viewport==null or smack3d_player.is_empty() or smack3d_enemy.is_empty():
