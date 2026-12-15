@@ -13,7 +13,7 @@ app/assets/wrestlers/
   opponents/wrestler_opponent_01.glb
 ```
 
-File GLB harus ditambahkan ke repositori sebelum dapat muncul di APK. Saat ini kode sudah menunjuk ke dua path di atas, tetapi file biner belum tersedia di GitHub.
+Kedua file GLB sudah tersedia di GitHub pada path produksi di atas. Build Android harus tetap melewati tahap impor dan validasi Godot sebelum aset dianggap berhasil masuk ke APK.
 
 ## Spesifikasi GLB yang disiapkan
 
@@ -36,9 +36,9 @@ Model awal ini merupakan basis humanoid ber-rig untuk integrasi dan pengujian, b
 
 Jangan menghapus validasi ini. Jangan aktifkan mode karakter rigged hanya untuk satu petarung; pemain dan lawan harus tersedia bersamaan agar jalur animasi pertandingan konsisten.
 
-## Pengujian setelah file ditambahkan
+## Status integrasi dan pengujian
 
-1. Buka proyek dengan Godot 4.5 dan tunggu impor GLB selesai.
+1. Build Android terbaru sedang menjalankan impor proyek Godot 4.5; periksa hasil tahap `Import and validate project`.
 2. Pastikan kedua file dikenali sebagai PackedScene.
 3. Pastikan Skeleton3D, mesh berskin, dan AnimationPlayer terbaca.
 4. Uji klip idle, walk, run, punch, grapple, lift, slam, fall, getup, victory, dan defeat.
@@ -48,4 +48,4 @@ Jangan menghapus validasi ini. Jangan aktifkan mode karakter rigged hanya untuk 
 
 ## Kompatibilitas
 
-Project menggunakan Godot 4.5 dan renderer GL Compatibility. Pertahankan jumlah material/tekstur dan beban mesh tetap wajar untuk Android. Jangan menyatakan integrasi selesai sebelum kedua GLB benar-benar ada di folder produksi dan diuji dalam game.
+Project menggunakan Godot 4.5 dan renderer GL Compatibility. Pertahankan jumlah material/tekstur dan beban mesh tetap wajar untuk Android. Kehadiran file di GitHub sudah terkonfirmasi, tetapi integrasi visual dan animasi belum boleh dinyatakan final sebelum APK dijalankan di perangkat dan kedua petarung diuji di ring.
