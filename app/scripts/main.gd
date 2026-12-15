@@ -6815,6 +6815,22 @@ func _smack3d_roster_variant(style:Dictionary)->int:
   return 2
  return 0
 
+func _smack3d_is_valid_wrestler_asset(asset_path:String)->bool:
+ if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
+  return false
+ var packed=load(asset_path) as PackedScene
+ if packed==null:
+  return false
+ var candidate=packed.instantiate()
+ if not candidate is Node3D:
+  candidate.queue_free()
+  return false
+ var valid=_smack3d_find_skeleton(candidate)!=null and _smack3d_has_skinned_mesh(candidate)
+ var animation_player=_smack3d_find_animation_player(candidate)
+ valid=valid and animation_player!=null and not animation_player.get_animation_list().is_empty()
+ candidate.free()
+ return valid
+
 func _smack3d_sync_roster():
  if smack3d_world==null or smack_character_roster.is_empty():
   return
@@ -6831,7 +6847,7 @@ func _smack3d_sync_roster():
   var enemy_model_path="res://assets/wrestlers/opponents/wrestler_opponent_01.glb"
   # Switch to rigged characters as a pair. This prevents a mixed rigged/procedural
   # match from entering the animation path that expects both fighters to share a rig.
-  if not ResourceLoader.exists(player_model_path) or not ResourceLoader.exists(enemy_model_path):
+  if not _smack3d_is_valid_wrestler_asset(player_model_path) or not _smack3d_is_valid_wrestler_asset(enemy_model_path):
    player_model_path=""
   smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style),player_model_path)
   smack3d_player_style_index=player_index
@@ -6842,7 +6858,7 @@ func _smack3d_sync_roster():
   var enemy_style:Dictionary=smack_character_roster[enemy_index]
   var enemy_model_path="res://assets/wrestlers/opponents/wrestler_opponent_01.glb"
   var player_model_path="res://assets/wrestlers/player/wrestler_player.glb"
-  if not ResourceLoader.exists(player_model_path) or not ResourceLoader.exists(enemy_model_path):
+  if not _smack3d_is_valid_wrestler_asset(player_model_path) or not _smack3d_is_valid_wrestler_asset(enemy_model_path):
    enemy_model_path=""
   smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style),enemy_model_path)
   smack3d_enemy_style_index=enemy_index
