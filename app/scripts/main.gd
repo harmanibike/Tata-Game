@@ -6869,7 +6869,16 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
  _smack3d_sphere(head,Vector3(0,0.30,0.08),Vector3(0.40,0.18,0.36),hair)
  for side in [-1.0,1.0]:
   _smack3d_sphere(head,Vector3(side*0.105,0.035,0.188),Vector3(0.045,0.025,0.025),eye)
+  _smack3d_sphere(head,Vector3(side*0.105,0.083,0.185),Vector3(0.060,0.018,0.035),hair)
   _smack3d_sphere(head,Vector3(side*0.205,-0.04,0.02),Vector3(0.09,0.12,0.10),skin_light)
+ # Facial structure: nose bridge, cheek line and mouth give the profile more definition.
+ _smack3d_sphere(head,Vector3(0,-0.045,0.235),Vector3(0.075,0.105,0.095),skin_light)
+ _smack3d_sphere(head,Vector3(0,-0.205,0.205),Vector3(0.125,0.025,0.045),shirt_dark)
+ # Layered hair locks and a rear hair mass avoid a single smooth helmet silhouette.
+ for lock in range(5):
+  var lock_x=(float(lock)-2.0)*0.115
+  _smack3d_sphere(head,Vector3(lock_x,0.285,0.015),Vector3(0.105,0.19,0.15),hair)
+ _smack3d_sphere(head,Vector3(0,0.02,-0.285),Vector3(0.30,0.34,0.15),hair)
  var arms=[]
  var elbows=[]
  for side in [-1.0,1.0]:
@@ -6885,6 +6894,8 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   _smack3d_capsule(elbow,Vector3(0,-0.22,0),0.115*limb_width,0.52,skin_light)
   _smack3d_sphere(elbow,Vector3(0,-0.46,0.02),Vector3(0.18,0.19,0.17),skin)
   _smack3d_sphere(elbow,Vector3(0,-0.49,0.035),Vector3(0.17,0.11,0.16),boots)
+  # Contrasting wrist tape adds a clear wrestling-kit detail.
+  _smack3d_capsule(elbow,Vector3(0,-0.37,0.02),0.125,0.14,shirt_dark)
   arms.append(shoulder)
   elbows.append(elbow)
  var legs=[]
@@ -6899,6 +6910,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   knee.position=Vector3(0,-0.68,0)
   hip.add_child(knee)
   _smack3d_sphere(knee,Vector3.ZERO,Vector3(0.30,0.28,0.31),skin_light)
+  _smack3d_sphere(knee,Vector3(0,-0.015,0.245),Vector3(0.205,0.19,0.075),shirt_dark)
   _smack3d_capsule(knee,Vector3(0,-0.25,0),0.13,0.60,skin)
   _smack3d_capsule(knee,Vector3(0,-0.53,0.055),0.16,0.32,boots)
   _smack3d_sphere(knee,Vector3(0,-0.67,0.12),Vector3(0.25,0.15,0.39),boots)
