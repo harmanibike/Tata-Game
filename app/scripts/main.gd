@@ -7186,10 +7186,13 @@ func _smack3d_update(_dt:float):
  var enemy_moving=absf(smack_enemy.x-smack_player.x)>95.0 and smack_enemy_anim=="idle"
  if bool(smack3d_player.get("rigged",false)) or bool(smack3d_enemy.get("rigged",false)):
   var player_clip="idle"
-  if moving:
-   player_clip="walk"
-  elif smack_anim in ["strike","hit","guard","dodge","grapple","slam","fall","getup","pinned","victory","defeat"]:
+  var player_action_states=["strike","hit","guard","dodge","grapple","lift","stagger","pin","slam","fall","getup","pinned","victory","defeat"]
+  # Combat actions take priority over locomotion so a moving input cannot cancel a punch,
+  # grapple, lift, knockdown, pin, or match-result pose before its authored clip plays.
+  if smack_anim in player_action_states:
    player_clip=smack_anim
+  elif moving:
+   player_clip="walk"
   var enemy_clip="walk" if enemy_moving else "idle"
   if smack_enemy_anim!="idle":
    enemy_clip=str(smack_enemy_anim)
