@@ -6946,12 +6946,13 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
     var rig_root:Node3D=model
     var rig_skeleton=_smack3d_find_skeleton(rig_root)
     var rigged_mesh=_smack3d_has_skinned_mesh(rig_root)
-    if rig_skeleton!=null and rigged_mesh:
+    var rig_anim=_smack3d_find_animation_player(rig_root)
+    var has_clips=rig_anim!=null and rig_anim.get_animation_list().size()>0
+    if rig_skeleton!=null and rigged_mesh and has_clips:
      rig_root.name="RiggedWrestler_%d"%variant
      parent.add_child(rig_root)
-     var rig_anim=_smack3d_find_animation_player(rig_root)
      return {"root":rig_root,"rigged":true,"skeleton":rig_skeleton,"animation_player":rig_anim}
-    push_warning("SmackDown: GLB lacks Skeleton3D or skinned MeshInstance3D: "+asset_path)
+    push_warning("SmackDown: GLB must contain Skeleton3D, skinned mesh, and AnimationPlayer with clips: "+asset_path)
     model.queue_free()
  # Temporary compatibility fallback remains until actual GLB assets are committed.
  var root=Node3D.new()
