@@ -258,6 +258,7 @@ var smack_enemy=Vector2(650,300)
 var smack_player_hp=100.0
 var smack_enemy_hp=100.0
 var smack_timer=180.0
+var smack_finish_pose_time=0.0
 var smack_cd=0.0
 var smack_special_cd=0.0
 var smack_guard_timer=0.0
@@ -311,6 +312,8 @@ func _ready():
 func _process(dt):
  if mode=="shop":
   animation_time+=dt
+ if mode=="smack_finish":
+  smack_finish_pose_time+=dt
  if game_paused:
   queue_redraw()
   return
@@ -5517,6 +5520,7 @@ func _start(which):
   smack_player_hp=100.0
   smack_enemy_hp=100.0
   smack_timer=180.0
+  smack_finish_pose_time=0.0
   smack_cd=0.0
   smack_special_cd=0.0
   smack_combo_count=0
@@ -7095,8 +7099,15 @@ func _smack3d_update(_dt:float):
   enemy_root.position.y=0.0
   player_root.rotation.z=0.0
   enemy_root.rotation.z=0.0
+  var celebration_breath=sin(smack_finish_pose_time*2.6)
+  var celebration_pulse=maxf(0.0,sin(smack_finish_pose_time*1.8))
   if smack_winner:
-   player_torso.rotation.x=-0.10
+   player_root.position.y=0.025+absf(celebration_breath)*0.025
+   player_torso.rotation.x=-0.10-0.035*celebration_breath
+   player_head.rotation.x=-0.08+0.025*celebration_breath
+   player_torso.rotation.y=0.025*sin(smack_finish_pose_time*1.3)
+   player_arms[0].rotation.x=-2.35-0.16*celebration_pulse
+   player_arms[1].rotation.x=-2.35-0.16*celebration_pulse
    player_torso.rotation.z=0.0
    player_head.rotation.x=-0.08
    for pose_i in range(2):
@@ -7105,8 +7116,9 @@ func _smack3d_update(_dt:float):
     player_elbows[pose_i].rotation.x=-0.30
     player_legs[pose_i].rotation.x=0.0
     player_knees[pose_i].rotation.x=0.0
-   enemy_torso.rotation.x=0.24
-   enemy_head.rotation.x=0.20
+   enemy_root.position.y=0.008+absf(celebration_breath)*0.012
+   enemy_torso.rotation.x=0.24+0.025*celebration_breath
+   enemy_head.rotation.x=0.20+0.018*celebration_breath
    enemy_root.rotation.z=0.08
    for pose_i in range(2):
     enemy_arms[pose_i].rotation.x=0.48
@@ -7115,16 +7127,21 @@ func _smack3d_update(_dt:float):
     enemy_legs[pose_i].rotation.x=(-0.16 if pose_i==0 else 0.22)
     enemy_knees[pose_i].rotation.x=0.12
   else:
-   enemy_torso.rotation.x=-0.10
-   enemy_head.rotation.x=-0.08
+   enemy_root.position.y=0.025+absf(celebration_breath)*0.025
+   enemy_torso.rotation.x=-0.10-0.035*celebration_breath
+   enemy_head.rotation.x=-0.08+0.025*celebration_breath
+   enemy_torso.rotation.y=0.025*sin(smack_finish_pose_time*1.3)
+   enemy_arms[0].rotation.x=-2.35-0.16*celebration_pulse
+   enemy_arms[1].rotation.x=-2.35-0.16*celebration_pulse
    for pose_i in range(2):
     enemy_arms[pose_i].rotation.x=-2.45
     enemy_arms[pose_i].rotation.z=(-0.22 if pose_i==0 else 0.22)
     enemy_elbows[pose_i].rotation.x=-0.30
     enemy_legs[pose_i].rotation.x=0.0
     enemy_knees[pose_i].rotation.x=0.0
-   player_torso.rotation.x=0.24
-   player_head.rotation.x=0.20
+   player_root.position.y=0.008+absf(celebration_breath)*0.012
+   player_torso.rotation.x=0.24+0.025*celebration_breath
+   player_head.rotation.x=0.20+0.018*celebration_breath
    player_root.rotation.z=-0.08
    for pose_i in range(2):
     player_arms[pose_i].rotation.x=0.48
