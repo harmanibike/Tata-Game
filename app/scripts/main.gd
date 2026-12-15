@@ -254,6 +254,7 @@ var smack3d_enemy:Dictionary={}
 var smack3d_world:Node3D
 var smack3d_player_style_index=-1
 var smack3d_enemy_style_index=-1
+var smack3d_effects:Array=[]
 var smack_enemy=Vector2(650,300)
 var smack_player_hp=100.0
 var smack_enemy_hp=100.0
@@ -5834,6 +5835,7 @@ func _smack_action(action:String):
   smack_player_hp=maxf(0.0,smack_player_hp-incoming)
   smack_enemy_anim="strike"
   smack_enemy_anim_timer=0.28
+  _smack3d_spawn_effect("impact",smack_player.x,Color("#ffbd65"))
  elif action=="pin":
   if smack_enemy_hp>0.0 and smack_enemy_hp<=42.0 and close:
    smack_pin_active=true
@@ -5852,6 +5854,7 @@ func _smack_action(action:String):
    smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(34.0*float(smack_character_roster[smack_selected_character].power)*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="finisher"
    smack_anim_timer=0.8
+   _smack3d_spawn_effect("finisher",(smack_player.x+smack_enemy.x)*0.5,Color("#70dcff"))
    smack_enemy_anim="fall"
    smack_enemy_anim_timer=1.25
    smack_message="SIGNATURE FINISHER!"
@@ -5868,6 +5871,7 @@ func _smack_action(action:String):
    smack_throw_timer=0.30
    smack_anim="slam"
    smack_anim_timer=0.90
+   _smack3d_spawn_effect("finisher",(smack_player.x+smack_enemy.x)*0.5,Color("#ffd36e"))
    smack_enemy_anim="lift"
    smack_enemy_anim_timer=0.58
    smack_message="ANGKATAN! BANTING!"
@@ -5882,6 +5886,7 @@ func _smack_action(action:String):
    smack_enemy_hp=maxf(0.0,smack_enemy_hp-_smack_combo_damage(10.0*float(smack_character_roster[smack_selected_character].power)*(1.2 if owned_items.get("smack_power",false) else 1.0)))
    smack_anim="strike"
    smack_anim_timer=0.32
+   _smack3d_spawn_effect("impact",(smack_player.x+smack_enemy.x)*0.5,Color("#ff9d72"))
    smack_enemy_anim="stagger"
    smack_enemy_anim_timer=0.3
    smack_message="PUKULAN TELAK!"
@@ -6866,6 +6871,61 @@ func _smack3d_capsule(parent:Node3D,at:Vector3,radius:float,height:float,materia
  parent.add_child(part)
  return part
 
+func _smack3d_spawn_effect(effect_kind:String,screen_x:float,effect_color:Color):
+ if smack3d_world==null:
+  return
+ var effect_root=Node3D.new()
+ effect_root.name="SmackImpactEffect"
+ effect_root.position=Vector3(lerpf(-2.05,2.05,clampf((screen_x-110.0)/740.0,0.0,1.0)),1.05,0.42)
+ smack3d_world.add_child(effect_root)
+ var glow=StandardMaterial3D.new()
+ glow.albedo_color=Color(effect_color.r,effect_color.g,effect_color.b,0.92)
+ glow.emission_enabled=true
+ glow.emission=effect_color
+ glow.emission_energy_multiplier=2.2
+ glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ glow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ var ring_mesh=TorusMesh.new()
+ ring_mesh.inner_radius=0.12 if effect_kind=="finisher" else 0.085
+ ring_mesh.outer_radius=0.19 if effect_kind=="finisher" else 0.14
+ ring_mesh.rings=12
+ ring_mesh.ring_segments=28
+ var ring=MeshInstance3D.new()
+ ring.mesh=ring_mesh
+ ring.material_override=glow
+ ring.rotation.x=PI*0.5
+ effect_root.add_child(ring)
+ var sparks=[]
+ for spark_i in range(8):
+  var angle=TAU*float(spark_i)/8.0
+  var spark=_smack3d_sphere(effect_root,Vector3(cos(angle)*0.18,sin(angle)*0.18,0.015),Vector3.ONE*(0.075 if effect_kind=="finisher" else 0.052),glow)
+  sparks.append(spark)
+ smack3d_effects.append({"root":effect_root,"ring":ring,"material":glow,"sparks":sparks,"life":0.42 if effect_kind=="impact" else 0.72,"duration":0.42 if effect_kind=="impact" else 0.72,"kind":effect_kind})
+
+func _smack3d_update_effects(dt:float):
+ for effect_i in range(smack3d_effects.size()-1,-1,-1):
+  var effect:Dictionary=smack3d_effects[effect_i]
+  effect.life=float(effect.life)-dt
+  var duration=maxf(0.01,float(effect.duration))
+  var progress=clampf(1.0-float(effect.life)/duration,0.0,1.0)
+  var effect_root:Node3D=effect.root
+  var ring:MeshInstance3D=effect.ring
+  var glow:StandardMaterial3D=effect.material
+  effect_root.scale=Vector3.ONE*lerpf(0.35,1.85,progress)
+  ring.rotation.z+=dt*2.4
+  var alpha=1.0-progress
+  glow.albedo_color=Color(glow.emission.r,glow.emission.g,glow.emission.b,alpha)
+  glow.emission_energy_multiplier=2.2*(1.0-progress)
+  var sparks:Array=effect.sparks
+  for spark_i in range(sparks.size()):
+   var spark:MeshInstance3D=sparks[spark_i]
+   var angle=TAU*float(spark_i)/float(sparks.size())
+   var distance=0.18+progress*(0.42 if str(effect.kind)=="finisher" else 0.25)
+   spark.position=Vector3(cos(angle)*distance,sin(angle)*distance,0.015)
+  if float(effect.life)<=0.0:
+   effect_root.queue_free()
+   smack3d_effects.remove_at(effect_i)
+
 func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,variant:int)->Dictionary:
  var root=Node3D.new()
  root.name="Wrestler3D_%d"%variant
@@ -6963,6 +7023,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
  return {"root":root,"torso":torso,"head":head,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees,"body_width":body_width,"body_height":body_height}
 
 func _smack3d_update(_dt:float):
+ _smack3d_update_effects(_dt)
  if smack3d_viewport==null or smack3d_player.is_empty() or smack3d_enemy.is_empty():
   return
  var player_x=clampf((smack_player.x-310.0)/340.0,-0.2,1.2)
@@ -7022,6 +7083,54 @@ func _smack3d_update(_dt:float):
   enemy_knees[i].rotation.x=maxf(0.0,-enemy_gait*side_sign)*0.58
   player_knees[i].rotation.z=side_sign*0.018
   enemy_knees[i].rotation.z=side_sign*0.016
+ # Distinct neutral stances keep every roster identity readable during the face-off.
+ if smack_anim_timer<=0.0:
+  match posmod(smack3d_player_style_index,6):
+   0:
+    player_arms[0].rotation.x=-0.42
+    player_arms[1].rotation.x=-0.42
+    player_elbows[0].rotation.x=-0.62
+    player_elbows[1].rotation.x=-0.62
+   1:
+    player_arms[0].rotation.x=-0.68
+    player_arms[1].rotation.x=-0.34
+    player_torso.rotation.z=0.035
+   2:
+    player_arms[0].rotation.z=-0.13
+    player_arms[1].rotation.z=0.13
+    player_torso.rotation.x=-0.035
+   3:
+    player_arms[0].rotation.x=-0.86
+    player_arms[1].rotation.x=-0.86
+    player_elbows[0].rotation.x=-0.78
+    player_elbows[1].rotation.x=-0.78
+   4:
+    player_arms[0].rotation.x=-0.52
+    player_arms[1].rotation.x=-0.72
+    player_head.rotation.x=-0.045
+   _:
+    player_arms[0].rotation.x=-0.78
+    player_arms[1].rotation.x=-0.58
+ if smack_enemy_anim=="idle":
+  match posmod(smack3d_enemy_style_index,6):
+   0:
+    enemy_arms[0].rotation.x=-0.42
+    enemy_arms[1].rotation.x=-0.42
+   1:
+    enemy_arms[0].rotation.x=-0.34
+    enemy_arms[1].rotation.x=-0.68
+   2:
+    enemy_arms[0].rotation.z=-0.13
+    enemy_arms[1].rotation.z=0.13
+   3:
+    enemy_arms[0].rotation.x=-0.86
+    enemy_arms[1].rotation.x=-0.86
+   4:
+    enemy_arms[0].rotation.x=-0.52
+    enemy_arms[1].rotation.x=-0.72
+   _:
+    enemy_arms[0].rotation.x=-0.78
+    enemy_arms[1].rotation.x=-0.58
  var pulse=sin(clampf(smack_anim_timer/0.42,0.0,1.0)*PI)
  player_root.rotation.z=0.0
  player_torso.rotation.x=0.0
