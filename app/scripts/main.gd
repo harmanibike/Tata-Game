@@ -6752,6 +6752,7 @@ func _draw_smack_finish():
  draw_rect(Rect2(230,170,500,220),Color("#101a2d"),true,18)
  _txt("PERTANDINGAN SELESAI",325,225,27,Color("#ffe28a"))
  _txt(smack_message,340,270,18,Color.WHITE)
+ _txt("POSE KEMENANGAN" if smack_winner else "POSE KEKALAHAN",380,294,13,Color("#8be9ff") if smack_winner else Color("#ff9aa8"))
  var reward_text="SABUK JUARA DIRAIH!" if smack_tournament and smack_winner and smack_tournament_match>=3 else ("Hadiah: 100 koin + 3 diamond" if smack_winner else "Coba lagi dan rebut kemenangan")
  _txt(reward_text,300,310,17,Color("#8be9ff"))
  draw_rect(Rect2(285,330,170,48),Color("#287b63"),true,8)
@@ -7078,3 +7079,56 @@ func _smack3d_update(_dt:float):
   enemy_torso.rotation.x=-0.35*enemy_pulse
  else:
   enemy_root.position.y=0.0
+ # Opening presentation: both wrestlers settle into a guarded ready stance.
+ if mode=="smackdown" and smack_timer>177.5:
+  var intro_blend=clampf((180.0-smack_timer)/2.5,0.0,1.0)
+  for arm_i in range(2):
+   player_arms[arm_i].rotation.x=lerpf(-0.78,player_arms[arm_i].rotation.x,intro_blend)
+   enemy_arms[arm_i].rotation.x=lerpf(-0.78,enemy_arms[arm_i].rotation.x,intro_blend)
+   player_elbows[arm_i].rotation.x=-0.58
+   enemy_elbows[arm_i].rotation.x=-0.58
+  player_torso.rotation.x=-0.06
+  enemy_torso.rotation.x=-0.06
+ # Post-match victory / defeat presentation.
+ if mode=="smack_finish":
+  player_root.position.y=0.0
+  enemy_root.position.y=0.0
+  player_root.rotation.z=0.0
+  enemy_root.rotation.z=0.0
+  if smack_winner:
+   player_torso.rotation.x=-0.10
+   player_torso.rotation.z=0.0
+   player_head.rotation.x=-0.08
+   for pose_i in range(2):
+    player_arms[pose_i].rotation.x=-2.45
+    player_arms[pose_i].rotation.z=(-0.22 if pose_i==0 else 0.22)
+    player_elbows[pose_i].rotation.x=-0.30
+    player_legs[pose_i].rotation.x=0.0
+    player_knees[pose_i].rotation.x=0.0
+   enemy_torso.rotation.x=0.24
+   enemy_head.rotation.x=0.20
+   enemy_root.rotation.z=0.08
+   for pose_i in range(2):
+    enemy_arms[pose_i].rotation.x=0.48
+    enemy_arms[pose_i].rotation.z=(-0.12 if pose_i==0 else 0.12)
+    enemy_elbows[pose_i].rotation.x=-0.18
+    enemy_legs[pose_i].rotation.x=(-0.16 if pose_i==0 else 0.22)
+    enemy_knees[pose_i].rotation.x=0.12
+  else:
+   enemy_torso.rotation.x=-0.10
+   enemy_head.rotation.x=-0.08
+   for pose_i in range(2):
+    enemy_arms[pose_i].rotation.x=-2.45
+    enemy_arms[pose_i].rotation.z=(-0.22 if pose_i==0 else 0.22)
+    enemy_elbows[pose_i].rotation.x=-0.30
+    enemy_legs[pose_i].rotation.x=0.0
+    enemy_knees[pose_i].rotation.x=0.0
+   player_torso.rotation.x=0.24
+   player_head.rotation.x=0.20
+   player_root.rotation.z=-0.08
+   for pose_i in range(2):
+    player_arms[pose_i].rotation.x=0.48
+    player_arms[pose_i].rotation.z=(-0.12 if pose_i==0 else 0.12)
+    player_elbows[pose_i].rotation.x=-0.18
+    player_legs[pose_i].rotation.x=(-0.16 if pose_i==0 else 0.22)
+    player_knees[pose_i].rotation.x=0.12
