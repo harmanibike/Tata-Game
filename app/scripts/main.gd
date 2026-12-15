@@ -6981,10 +6981,17 @@ func _smack3d_update(_dt:float):
  var enemy_gait=sin(smack_timer*7.8+1.2)*0.34 if enemy_moving else sin(smack_timer*2.2+0.7)*0.02
  player_root.scale=Vector3.ONE
  enemy_root.scale=Vector3.ONE
+ # Subtle center-of-mass bounce and counter-sway make each step feel planted.
+ player_root.position.y=absf(gait)*0.035
+ enemy_root.position.y=absf(enemy_gait)*0.028
+ player_root.rotation.z=-gait*0.035
+ enemy_root.rotation.z=-enemy_gait*0.03
  player_torso.position.y=1.12+absf(gait)*0.055+sin(smack_timer*2.7)*0.018
  enemy_torso.position.y=1.12+absf(enemy_gait)*0.045+sin(smack_timer*2.4+1.0)*0.018
  player_torso.rotation.z=-gait*0.12
  enemy_torso.rotation.z=-enemy_gait*0.10
+ player_torso.rotation.y=sin(smack_timer*3.2)*0.025
+ enemy_torso.rotation.y=sin(smack_timer*2.9+0.8)*0.022
  player_head.rotation.x=sin(smack_timer*1.7)*0.025
  enemy_head.rotation.x=sin(smack_timer*1.5+0.8)*0.025
  player_head.rotation.z=-gait*0.10
@@ -6997,8 +7004,12 @@ func _smack3d_update(_dt:float):
   enemy_elbows[i].rotation.x=-0.18
   player_legs[i].rotation.x=-gait*side_sign
   enemy_legs[i].rotation.x=enemy_gait*side_sign
+  player_legs[i].rotation.z=side_sign*(0.035+absf(gait)*0.025)
+  enemy_legs[i].rotation.z=side_sign*(0.035+absf(enemy_gait)*0.02)
   player_knees[i].rotation.x=maxf(0.0,gait*side_sign)*0.72
   enemy_knees[i].rotation.x=maxf(0.0,-enemy_gait*side_sign)*0.58
+  player_knees[i].rotation.z=side_sign*0.018
+  enemy_knees[i].rotation.z=side_sign*0.016
  var pulse=sin(clampf(smack_anim_timer/0.42,0.0,1.0)*PI)
  player_root.rotation.z=0.0
  player_torso.rotation.x=0.0
