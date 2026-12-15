@@ -6843,8 +6843,8 @@ func _smack3d_sphere(parent:Node3D,at:Vector3,scale:Vector3,material:Material)->
  var mesh=SphereMesh.new()
  mesh.radius=0.5
  mesh.height=1.0
- mesh.radial_segments=20
- mesh.rings=12
+ mesh.radial_segments=32
+ mesh.rings=20
  var part=MeshInstance3D.new()
  part.mesh=mesh
  part.material_override=material
@@ -6857,8 +6857,8 @@ func _smack3d_capsule(parent:Node3D,at:Vector3,radius:float,height:float,materia
  var mesh=CapsuleMesh.new()
  mesh.radius=radius
  mesh.height=maxf(height,radius*2.0)
- mesh.radial_segments=16
- mesh.rings=6
+ mesh.radial_segments=24
+ mesh.rings=12
  var part=MeshInstance3D.new()
  part.mesh=mesh
  part.material_override=material
@@ -6894,10 +6894,12 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
  var torso=Node3D.new()
  torso.position=Vector3(0,1.12,0)
  root.add_child(torso)
- _smack3d_sphere(torso,Vector3(0,0.39,0),Vector3(0.88*body_width,1.02*body_height,0.52),shirt)
- _smack3d_sphere(torso,Vector3(0,0.17,0.015),Vector3(0.57*body_width,0.50,0.48),shirt_dark)
- _smack3d_sphere(torso,Vector3(0,0.65,0),Vector3(0.94*body_width,0.48,0.53),shirt)
- _smack3d_capsule(torso,Vector3(0,0.94,0),0.115,0.25,skin)
+ _smack3d_sphere(torso,Vector3(0,0.39,0),Vector3(0.72*body_width,0.91*body_height,0.43),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.68,0.015),Vector3(0.91*body_width,0.43,0.47),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.29,0.025),Vector3(0.57*body_width,0.43,0.39),shirt_dark)
+ _smack3d_sphere(torso,Vector3(0,0.78,-0.005),Vector3(0.68*body_width,0.28,0.40),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.88,-0.015),Vector3(0.35*body_width,0.22,0.30),shirt)
+ _smack3d_capsule(torso,Vector3(0,0.96,0),0.105,0.24,skin)
  var head=Node3D.new()
  head.position=Vector3(0,2.16*body_height,0)
  root.add_child(head)
@@ -6922,12 +6924,15 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   var shoulder=Node3D.new()
   shoulder.position=Vector3(side*0.43*body_width,1.82*body_height,0)
   root.add_child(shoulder)
-  _smack3d_sphere(shoulder,Vector3.ZERO,Vector3(0.31*limb_width,0.34,0.34),shirt)
+  _smack3d_sphere(shoulder,Vector3.ZERO,Vector3(0.34*limb_width,0.31,0.34),shirt)
+   _smack3d_sphere(shoulder,Vector3(0,-0.12,0.015),Vector3(0.235*limb_width,0.34,0.27),shirt)
   _smack3d_capsule(shoulder,Vector3(0,-0.22,0),0.145*limb_width,0.55,shirt)
   var elbow=Node3D.new()
   elbow.position=Vector3(0,-0.47,0)
   shoulder.add_child(elbow)
-  _smack3d_sphere(elbow,Vector3.ZERO,Vector3(0.25,0.24,0.25),skin)
+  _smack3d_sphere(elbow,Vector3.ZERO,Vector3(0.205,0.20,0.21),skin)
+   _smack3d_sphere(elbow,Vector3(0,-0.12,0.015),Vector3(0.17*limb_width,0.25,0.19),skin)
+   _smack3d_sphere(elbow,Vector3(0,-0.39,0.015),Vector3(0.145,0.20,0.15),skin)
   _smack3d_capsule(elbow,Vector3(0,-0.22,0),0.115*limb_width,0.52,skin_light)
   _smack3d_sphere(elbow,Vector3(0,-0.46,0.02),Vector3(0.18,0.19,0.17),skin)
   _smack3d_sphere(elbow,Vector3(0,-0.49,0.035),Vector3(0.17,0.11,0.16),boots)
@@ -6941,13 +6946,15 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   var hip=Node3D.new()
   hip.position=Vector3(side*0.19,0.99,0)
   root.add_child(hip)
-  _smack3d_sphere(hip,Vector3(0,-0.13,0),Vector3(0.34,0.39,0.39),shorts)
+  _smack3d_sphere(hip,Vector3(0,-0.13,0),Vector3(0.31,0.34,0.35),shorts)
+   _smack3d_sphere(hip,Vector3(0,-0.31,0.005),Vector3(0.235*limb_width,0.39,0.27),skin)
   _smack3d_capsule(hip,Vector3(0,-0.35,0),0.17*limb_width,0.72,skin)
   var knee=Node3D.new()
   knee.position=Vector3(0,-0.68,0)
   hip.add_child(knee)
-  _smack3d_sphere(knee,Vector3.ZERO,Vector3(0.30,0.28,0.31),skin_light)
-  _smack3d_sphere(knee,Vector3(0,-0.015,0.245),Vector3(0.205,0.19,0.075),shirt_dark)
+  _smack3d_sphere(knee,Vector3.ZERO,Vector3(0.235,0.22,0.25),skin)
+  _smack3d_sphere(knee,Vector3(0,-0.025,0.205),Vector3(0.17,0.15,0.065),shirt_dark)
+   _smack3d_sphere(knee,Vector3(0,-0.25,-0.025),Vector3(0.19,0.30,0.21),skin_light)
   _smack3d_capsule(knee,Vector3(0,-0.25,0),0.13,0.60,skin)
   _smack3d_capsule(knee,Vector3(0,-0.53,0.055),0.16,0.32,boots)
   _smack3d_sphere(knee,Vector3(0,-0.67,0.12),Vector3(0.25,0.15,0.39),boots)
