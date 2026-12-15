@@ -6841,16 +6841,28 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
  var boots=_smack3d_material(Color("#101722"),0.12,0.48)
  var hair=_smack3d_material(Color("#171923") if variant%2==0 else Color("#39252a"),0.0,0.88)
  var eye=_smack3d_material(Color("#15151b"),0.0,0.45)
- _smack3d_sphere(root,Vector3(0,1.00,0),Vector3(0.67,0.42,0.48),shorts)
+ # Distinct silhouettes: compact striker, athletic default and broad heavyweight.
+ var body_width=1.0
+ var body_height=1.0
+ var limb_width=1.0
+ if variant==2:
+  body_width=1.24
+  body_height=1.04
+  limb_width=1.22
+ elif variant==1:
+  body_width=0.88
+  body_height=1.08
+  limb_width=0.88
+ _smack3d_sphere(root,Vector3(0,1.00,0),Vector3(0.67*body_width,0.42,0.48),shorts)
  var torso=Node3D.new()
  torso.position=Vector3(0,1.12,0)
  root.add_child(torso)
- _smack3d_sphere(torso,Vector3(0,0.39,0),Vector3(0.88,1.02,0.52),shirt)
- _smack3d_sphere(torso,Vector3(0,0.17,0.015),Vector3(0.57,0.50,0.48),shirt_dark)
- _smack3d_sphere(torso,Vector3(0,0.65,0),Vector3(0.94,0.48,0.53),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.39,0),Vector3(0.88*body_width,1.02*body_height,0.52),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.17,0.015),Vector3(0.57*body_width,0.50,0.48),shirt_dark)
+ _smack3d_sphere(torso,Vector3(0,0.65,0),Vector3(0.94*body_width,0.48,0.53),shirt)
  _smack3d_capsule(torso,Vector3(0,0.94,0),0.115,0.25,skin)
  var head=Node3D.new()
- head.position=Vector3(0,2.16,0)
+ head.position=Vector3(0,2.16*body_height,0)
  root.add_child(head)
  _smack3d_sphere(head,Vector3(0,0,0),Vector3(0.43,0.54,0.39),skin)
  _smack3d_sphere(head,Vector3(0,0.20,-0.015),Vector3(0.45,0.30,0.40),hair)
@@ -6862,15 +6874,15 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
  var elbows=[]
  for side in [-1.0,1.0]:
   var shoulder=Node3D.new()
-  shoulder.position=Vector3(side*0.43,1.82,0)
+  shoulder.position=Vector3(side*0.43*body_width,1.82*body_height,0)
   root.add_child(shoulder)
-  _smack3d_sphere(shoulder,Vector3.ZERO,Vector3(0.31,0.34,0.34),shirt)
-  _smack3d_capsule(shoulder,Vector3(0,-0.22,0),0.145,0.55,shirt)
+  _smack3d_sphere(shoulder,Vector3.ZERO,Vector3(0.31*limb_width,0.34,0.34),shirt)
+  _smack3d_capsule(shoulder,Vector3(0,-0.22,0),0.145*limb_width,0.55,shirt)
   var elbow=Node3D.new()
   elbow.position=Vector3(0,-0.47,0)
   shoulder.add_child(elbow)
   _smack3d_sphere(elbow,Vector3.ZERO,Vector3(0.25,0.24,0.25),skin)
-  _smack3d_capsule(elbow,Vector3(0,-0.22,0),0.115,0.52,skin_light)
+  _smack3d_capsule(elbow,Vector3(0,-0.22,0),0.115*limb_width,0.52,skin_light)
   _smack3d_sphere(elbow,Vector3(0,-0.46,0.02),Vector3(0.18,0.19,0.17),skin)
   _smack3d_sphere(elbow,Vector3(0,-0.49,0.035),Vector3(0.17,0.11,0.16),boots)
   arms.append(shoulder)
@@ -6882,7 +6894,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   hip.position=Vector3(side*0.19,0.99,0)
   root.add_child(hip)
   _smack3d_sphere(hip,Vector3(0,-0.13,0),Vector3(0.34,0.39,0.39),shorts)
-  _smack3d_capsule(hip,Vector3(0,-0.35,0),0.17,0.72,skin)
+  _smack3d_capsule(hip,Vector3(0,-0.35,0),0.17*limb_width,0.72,skin)
   var knee=Node3D.new()
   knee.position=Vector3(0,-0.68,0)
   hip.add_child(knee)
@@ -6892,7 +6904,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   _smack3d_sphere(knee,Vector3(0,-0.67,0.12),Vector3(0.25,0.15,0.39),boots)
   legs.append(hip)
   knees.append(knee)
- return {"root":root,"torso":torso,"head":head,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees}
+ return {"root":root,"torso":torso,"head":head,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees,"body_width":body_width,"body_height":body_height}
 
 func _smack3d_update(_dt:float):
  if smack3d_viewport==null or smack3d_player.is_empty() or smack3d_enemy.is_empty():
