@@ -48,13 +48,27 @@ func load_wrestler(scene: PackedScene) -> bool:
 	return true
 
 func play_animation(animation_name: String, blend_time: float = 0.15) -> bool:
-	if animation_player == null:
-		return false
-	if not animation_player.has_animation(animation_name):
-		push_warning("TataWrestlerModel: animation not found: " + animation_name)
-		return false
-	animation_player.play(animation_name, blend_time)
-	return true
+ if animation_player == null:
+  return false
+ if animation_player.has_animation(animation_name):
+  animation_player.play(animation_name, blend_time)
+  return true
+ var requested := _normalize_clip_name(animation_name)
+ for clip in animation_player.get_animation_list():
+  if _normalize_clip_name(str(clip)) == requested:
+   animation_player.play(str(clip), blend_time)
+   return true
+ push_warning("TataWrestlerModel: animation not found: " + animation_name)
+ return false
+
+func _normalize_clip_name(value: String) -> String:
+ var normalized := value.to_lower()
+ normalized = normalized.replace("armature|", "")
+ normalized = normalized.replace("mixamo.com|", "")
+ normalized = normalized.replace("_", "")
+ normalized = normalized.replace("-", "")
+ normalized = normalized.replace(" ", "")
+ return normalized
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
