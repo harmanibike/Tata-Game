@@ -6787,8 +6787,8 @@ func _smack3d_setup():
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
  camera.size=3.35
  camera.position=Vector3(0,1.52,8.5)
- camera.look_at(Vector3(0,1.10,0),Vector3.UP)
  world.add_child(camera)
+ camera.look_at(Vector3(0,1.10,0),Vector3.UP)
  var key_light=DirectionalLight3D.new()
  key_light.rotation_degrees=Vector3(-35,-25,0)
  key_light.light_energy=1.25
