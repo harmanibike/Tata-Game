@@ -248,6 +248,9 @@ var wild_particles=[]
 var wild_action_cooldown=0.0
 var wild_crop_count=0
 var smack_player=Vector2(310,300)
+var smack3d_viewport:SubViewport
+var smack3d_player:Dictionary={}
+var smack3d_enemy:Dictionary={}
 var smack_enemy=Vector2(650,300)
 var smack_player_hp=100.0
 var smack_enemy_hp=100.0
@@ -300,6 +303,7 @@ func _ready():
  randomize()
  _load_save()
  _reset_bricks()
+ _smack3d_setup()
 
 func _process(dt):
  if mode=="shop":
@@ -319,7 +323,9 @@ func _process(dt):
  elif mode=="snake": _snake(dt)
  elif mode=="breaker": _breaker(dt)
  elif mode=="football": _football(dt)
- elif mode=="smackdown": _smack_update(dt)
+ elif mode=="smackdown":
+  _smack_update(dt)
+  _smack3d_update(dt)
  elif mode=="tetris": _tetris_update(dt)
  elif mode=="moto": _race(dt)
  elif mode=="pet": _pet_update(dt)
@@ -6682,8 +6688,11 @@ func _draw_smackdown():
   if opponent_variant==smack_selected_character:
    opponent_variant=posmod(opponent_variant+1,smack_character_roster.size())
   var opponent_style=smack_character_roster[opponent_variant]
-  _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true,smack_selected_character)
-  _smack_draw_fighter(smack_enemy,opponent_style.shirt.darkened(0.08),opponent_style.skin,false,opponent_variant)
+  if smack3d_viewport!=null:
+   draw_texture_rect(smack3d_viewport.get_texture(),Rect2(120,126,720,218),false,Color.WHITE)
+  else:
+   _smack_draw_fighter(smack_player,player_style.shirt,player_style.skin,true,smack_selected_character)
+   _smack_draw_fighter(smack_enemy,opponent_style.shirt.darkened(0.08),opponent_style.skin,false,opponent_variant)
   # Broadcast framing marks and synchronized camera flashes on big impacts.
   var broadcast_impact=(smack_anim=="strike" and smack_anim_timer>0.14) or smack_throw_phase==2
   var frame_alpha=0.42 if broadcast_impact else 0.16
@@ -6746,3 +6755,195 @@ func _draw_smack_finish():
  _txt(next_label,300,360,15,Color.WHITE)
  draw_rect(Rect2(505,330,170,48),Color("#416887"),true,8)
  _txt("KE LOBBY",550,360,17,Color.WHITE)
+
+
+# 3D articulated wrestler prototype. The original 2D renderer remains as a safe fallback.
+func _smack3d_setup():
+ smack3d_viewport=SubViewport.new()
+ smack3d_viewport.name="SmackDown3DViewport"
+ smack3d_viewport.size=Vector2i(720,218)
+ smack3d_viewport.transparent_bg=true
+ smack3d_viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+ add_child(smack3d_viewport)
+ var world=Node3D.new()
+ world.name="SmackDown3DWorld"
+ smack3d_viewport.add_child(world)
+ var camera=Camera3D.new()
+ camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+ camera.size=3.35
+ camera.position=Vector3(0,1.52,8.5)
+ camera.look_at(Vector3(0,1.10,0),Vector3.UP)
+ world.add_child(camera)
+ var key_light=DirectionalLight3D.new()
+ key_light.rotation_degrees=Vector3(-35,-25,0)
+ key_light.light_energy=1.25
+ world.add_child(key_light)
+ var fill_light=OmniLight3D.new()
+ fill_light.position=Vector3(-3,3,4)
+ fill_light.light_energy=0.7
+ fill_light.omni_range=12.0
+ world.add_child(fill_light)
+ var rim_light=OmniLight3D.new()
+ rim_light.position=Vector3(3,2,-2)
+ rim_light.light_color=Color(0.25,0.62,1.0)
+ rim_light.light_energy=1.4
+ rim_light.omni_range=10.0
+ world.add_child(rim_light)
+ var first_style=smack_character_roster[0]
+ var second_style=smack_character_roster[1]
+ smack3d_player=_smack3d_build_fighter(world,first_style.shirt,first_style.skin,0)
+ smack3d_enemy=_smack3d_build_fighter(world,second_style.shirt.darkened(0.08),second_style.skin,2)
+ _smack3d_update(0.0)
+
+func _smack3d_material(color:Color,metallic:float=0.0,roughness:float=0.72)->StandardMaterial3D:
+ var material=StandardMaterial3D.new()
+ material.albedo_color=color
+ material.metallic=metallic
+ material.roughness=roughness
+ return material
+
+func _smack3d_sphere(parent:Node3D,at:Vector3,scale:Vector3,material:Material)->MeshInstance3D:
+ var mesh=SphereMesh.new()
+ mesh.radius=0.5
+ mesh.height=1.0
+ mesh.radial_segments=20
+ mesh.rings=12
+ var part=MeshInstance3D.new()
+ part.mesh=mesh
+ part.material_override=material
+ part.position=at
+ part.scale=scale
+ parent.add_child(part)
+ return part
+
+func _smack3d_capsule(parent:Node3D,at:Vector3,radius:float,height:float,material:Material)->MeshInstance3D:
+ var mesh=CapsuleMesh.new()
+ mesh.radius=radius
+ mesh.height=maxf(height,radius*2.0)
+ mesh.radial_segments=16
+ mesh.rings=6
+ var part=MeshInstance3D.new()
+ part.mesh=mesh
+ part.material_override=material
+ part.position=at
+ parent.add_child(part)
+ return part
+
+func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,variant:int)->Dictionary:
+ var root=Node3D.new()
+ root.name="Wrestler3D_%d"%variant
+ parent.add_child(root)
+ var shirt=_smack3d_material(shirt_color,0.04,0.58)
+ var shirt_dark=_smack3d_material(shirt_color.darkened(0.32),0.02,0.68)
+ var skin=_smack3d_material(skin_color,0.0,0.78)
+ var skin_light=_smack3d_material(skin_color.lightened(0.12),0.0,0.72)
+ var shorts=_smack3d_material(Color("#171f2d") if variant%2==0 else shirt_color.darkened(0.42),0.02,0.65)
+ var boots=_smack3d_material(Color("#101722"),0.12,0.48)
+ var hair=_smack3d_material(Color("#171923") if variant%2==0 else Color("#39252a"),0.0,0.88)
+ var eye=_smack3d_material(Color("#15151b"),0.0,0.45)
+ _smack3d_sphere(root,Vector3(0,1.00,0),Vector3(0.67,0.42,0.48),shorts)
+ var torso=Node3D.new()
+ torso.position=Vector3(0,1.12,0)
+ root.add_child(torso)
+ _smack3d_sphere(torso,Vector3(0,0.39,0),Vector3(0.88,1.02,0.52),shirt)
+ _smack3d_sphere(torso,Vector3(0,0.17,0.015),Vector3(0.57,0.50,0.48),shirt_dark)
+ _smack3d_sphere(torso,Vector3(0,0.65,0),Vector3(0.94,0.48,0.53),shirt)
+ _smack3d_capsule(torso,Vector3(0,0.94,0),0.115,0.25,skin)
+ var head=Node3D.new()
+ head.position=Vector3(0,2.16,0)
+ root.add_child(head)
+ _smack3d_sphere(head,Vector3(0,0,0),Vector3(0.43,0.54,0.39),skin)
+ _smack3d_sphere(head,Vector3(0,0.20,-0.015),Vector3(0.45,0.30,0.40),hair)
+ _smack3d_sphere(head,Vector3(0,0.30,0.08),Vector3(0.40,0.18,0.36),hair)
+ for side in [-1.0,1.0]:
+  _smack3d_sphere(head,Vector3(side*0.105,0.035,0.188),Vector3(0.045,0.025,0.025),eye)
+  _smack3d_sphere(head,Vector3(side*0.205,-0.04,0.02),Vector3(0.09,0.12,0.10),skin_light)
+ var arms=[]
+ for side in [-1.0,1.0]:
+  var shoulder=Node3D.new()
+  shoulder.position=Vector3(side*0.43,1.82,0)
+  root.add_child(shoulder)
+  _smack3d_sphere(shoulder,Vector3.ZERO,Vector3(0.31,0.34,0.34),shirt)
+  _smack3d_capsule(shoulder,Vector3(0,-0.22,0),0.145,0.55,shirt)
+  var elbow=Node3D.new()
+  elbow.position=Vector3(0,-0.47,0)
+  shoulder.add_child(elbow)
+  _smack3d_sphere(elbow,Vector3.ZERO,Vector3(0.25,0.24,0.25),skin)
+  _smack3d_capsule(elbow,Vector3(0,-0.22,0),0.115,0.52,skin_light)
+  _smack3d_sphere(elbow,Vector3(0,-0.46,0.02),Vector3(0.18,0.19,0.17),skin)
+  _smack3d_sphere(elbow,Vector3(0,-0.49,0.035),Vector3(0.17,0.11,0.16),boots)
+  arms.append(shoulder)
+ var legs=[]
+ for side in [-1.0,1.0]:
+  var hip=Node3D.new()
+  hip.position=Vector3(side*0.19,0.99,0)
+  root.add_child(hip)
+  _smack3d_sphere(hip,Vector3(0,-0.13,0),Vector3(0.34,0.39,0.39),shorts)
+  _smack3d_capsule(hip,Vector3(0,-0.35,0),0.17,0.72,skin)
+  var knee=Node3D.new()
+  knee.position=Vector3(0,-0.68,0)
+  hip.add_child(knee)
+  _smack3d_sphere(knee,Vector3.ZERO,Vector3(0.30,0.28,0.31),skin_light)
+  _smack3d_capsule(knee,Vector3(0,-0.25,0),0.13,0.60,skin)
+  _smack3d_capsule(knee,Vector3(0,-0.53,0.055),0.16,0.32,boots)
+  _smack3d_sphere(knee,Vector3(0,-0.67,0.12),Vector3(0.25,0.15,0.39),boots)
+  legs.append(hip)
+ return {"root":root,"torso":torso,"head":head,"arms":arms,"legs":legs}
+
+func _smack3d_update(_dt:float):
+ if smack3d_viewport==null or smack3d_player.is_empty() or smack3d_enemy.is_empty():
+  return
+ var player_x=clampf((smack_player.x-310.0)/340.0,-0.2,1.2)
+ var enemy_x=clampf((smack_enemy.x-310.0)/340.0,-0.2,1.2)
+ var player_root:Node3D=smack3d_player["root"]
+ var enemy_root:Node3D=smack3d_enemy["root"]
+ player_root.position=Vector3(lerpf(-2.05,0.55,player_x),0,0)
+ enemy_root.position=Vector3(lerpf(-0.55,2.05,enemy_x),0,0)
+ var player_facing=1.0 if smack_enemy.x>=smack_player.x else -1.0
+ var enemy_facing=1.0 if smack_player.x>=smack_enemy.x else -1.0
+ player_root.rotation.y=PI*0.5*player_facing
+ enemy_root.rotation.y=PI*0.5*enemy_facing
+ var player_arms:Array=smack3d_player["arms"]
+ var enemy_arms:Array=smack3d_enemy["arms"]
+ var player_legs:Array=smack3d_player["legs"]
+ var enemy_legs:Array=smack3d_enemy["legs"]
+ var gait=sin(smack_timer*8.5)*0.38 if absf(analog_axis.x)>0.08 else sin(smack_timer*2.0)*0.035
+ for i in range(2):
+  player_arms[i].rotation.x=gait*(1.0 if i==0 else -1.0)
+  enemy_arms[i].rotation.x=-gait*(1.0 if i==0 else -1.0)
+  player_legs[i].rotation.x=-gait*(1.0 if i==0 else -1.0)
+  enemy_legs[i].rotation.x=gait*(1.0 if i==0 else -1.0)
+ var pulse=sin((1.0-clampf(smack_anim_timer/0.42,0.0,1.0))*PI)
+ if smack_anim_timer>0.0:
+  if smack_anim=="strike":
+   player_arms[1].rotation.x=-1.25*pulse
+   player_arms[0].rotation.x=0.48*pulse
+  elif smack_anim in ["grapple","slam","finisher"]:
+   player_arms[0].rotation.x=-0.9*pulse
+   player_arms[1].rotation.x=-1.05*pulse
+  elif smack_anim=="dodge":
+   player_root.rotation.z=0.22*pulse
+ var enemy_pulse=sin((1.0-clampf(smack_enemy_anim_timer/0.58,0.0,1.0))*PI)
+ if smack_enemy_anim=="guard":
+  enemy_arms[0].rotation.x=-0.85
+  enemy_arms[1].rotation.x=-0.85
+ elif smack_enemy_anim=="lift":
+  enemy_root.position.y=0.48+0.25*enemy_pulse
+  enemy_arms[0].rotation.x=-1.0
+  enemy_arms[1].rotation.x=-1.0
+ elif smack_enemy_anim=="slam":
+  enemy_root.position.y=0.12
+  enemy_root.rotation.z=0.22*enemy_pulse
+  enemy_arms[0].rotation.x=0.9
+  enemy_arms[1].rotation.x=0.9
+ elif smack_enemy_anim in ["fall","pinned"]:
+  enemy_root.rotation.z=1.18
+  enemy_root.position.y=-0.10
+ elif smack_enemy_anim=="getup":
+  enemy_root.rotation.z=0.28*(1.0-enemy_pulse)
+  enemy_root.position.y=0.22*enemy_pulse
+ else:
+  enemy_root.rotation.z=0.0
+  enemy_root.position.y=0.0
+ if smack_anim!="dodge":
+  player_root.rotation.z=0.0
