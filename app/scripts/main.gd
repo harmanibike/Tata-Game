@@ -7094,6 +7094,34 @@ func _smack3d_find_animation_player(node:Node)->AnimationPlayer:
    return found
  return null
 
+func _smack3d_normalize_clip_name(value:String)->String:
+ var normalized=value.to_lower()
+ normalized=normalized.replace("armature|","")
+ normalized=normalized.replace("mixamo.com|","")
+ normalized=normalized.replace("_","")
+ normalized=normalized.replace("-","")
+ normalized=normalized.replace(" ","")
+ return normalized
+
+func _smack3d_resolve_animation(player:AnimationPlayer,requested:String,candidates:Array)->String:
+ if player==null:
+  return ""
+ var available=player.get_animation_list()
+ for candidate in candidates:
+  if player.has_animation(str(candidate)):
+   return str(candidate)
+ var wanted:Array=[requested]
+ for candidate in candidates:
+  wanted.append(str(candidate))
+ for candidate in wanted:
+  var normalized=_smack3d_normalize_clip_name(str(candidate))
+  if normalized.is_empty():
+   continue
+  for clip in available:
+   if _smack3d_normalize_clip_name(str(clip))==normalized:
+    return str(clip)
+ return ""
+
 func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->void:
  if not bool(fighter.get("rigged",false)):
   return
@@ -7118,17 +7146,11 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
   "defeat":["defeat","Defeat","lose","Lose","fall","Fall"]
  }
  var candidates:Array=aliases.get(animation_name,[animation_name])
- candidates.append(animation_name)
- var resolved=""
- for candidate in candidates:
-  if player.has_animation(str(candidate)):
-   resolved=str(candidate)
-   break
+ var resolved=_smack3d_resolve_animation(player,animation_name,candidates)
  if resolved.is_empty():
-  if player.has_animation("idle"):
-   resolved="idle"
-  elif player.get_animation_list().size()>0:
-   resolved=player.get_animation_list()[0]
+  resolved=_smack3d_resolve_animation(player,"idle",["idle","Idle"])
+ if resolved.is_empty() and player.get_animation_list().size()>0:
+  resolved=str(player.get_animation_list()[0])
  if not resolved.is_empty() and (not player.is_playing() or player.current_animation!=resolved):
   player.play(resolved,0.18)
 
