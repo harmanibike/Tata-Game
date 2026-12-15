@@ -6827,14 +6827,14 @@ func _smack3d_sync_roster():
    var old_player:Node3D=smack3d_player["root"]
    old_player.queue_free()
   var player_style:Dictionary=smack_character_roster[player_index]
-  smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style))
+  smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style),"res://assets/wrestlers/player/wrestler_player.glb")
   smack3d_player_style_index=player_index
  if enemy_index!=smack3d_enemy_style_index:
   if not smack3d_enemy.is_empty():
    var old_enemy:Node3D=smack3d_enemy["root"]
    old_enemy.queue_free()
   var enemy_style:Dictionary=smack_character_roster[enemy_index]
-  smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style))
+  smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style),"res://assets/wrestlers/opponents/wrestler_opponent_01.glb")
   smack3d_enemy_style_index=enemy_index
 
 func _smack3d_material(color:Color,metallic:float=0.0,roughness:float=0.72)->StandardMaterial3D:
@@ -6926,7 +6926,24 @@ func _smack3d_update_effects(dt:float):
    effect_root.queue_free()
    smack3d_effects.remove_at(effect_i)
 
-func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,variant:int)->Dictionary:
+func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,variant:int,asset_path:String="")->Dictionary:
+ # Prefer an imported, rigged GLB whenever the asset exists.
+ if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
+  var packed=load(asset_path) as PackedScene
+  if packed!=null:
+   var model=packed.instantiate()
+   if model is Node3D:
+    var rig_root:Node3D=model
+    var rig_skeleton=_smack3d_find_skeleton(rig_root)
+    var rigged_mesh=_smack3d_has_skinned_mesh(rig_root)
+    if rig_skeleton!=null and rigged_mesh:
+     rig_root.name="RiggedWrestler_%d"%variant
+     parent.add_child(rig_root)
+     var rig_anim=_smack3d_find_animation_player(rig_root)
+     return {"root":rig_root,"rigged":true,"skeleton":rig_skeleton,"animation_player":rig_anim}
+    push_warning("SmackDown: GLB lacks Skeleton3D or skinned MeshInstance3D: "+asset_path)
+    model.queue_free()
+ # Temporary compatibility fallback remains until actual GLB assets are committed.
  var root=Node3D.new()
  root.name="Wrestler3D_%d"%variant
  parent.add_child(root)
@@ -7022,6 +7039,43 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
   knees.append(knee)
  return {"root":root,"torso":torso,"head":head,"arms":arms,"elbows":elbows,"legs":legs,"knees":knees,"body_width":body_width,"body_height":body_height}
 
+func _smack3d_find_skeleton(node:Node)->Skeleton3D:
+ if node is Skeleton3D:
+  return node as Skeleton3D
+ for child in node.get_children():
+  var found=_smack3d_find_skeleton(child)
+  if found!=null:
+   return found
+ return null
+
+func _smack3d_has_skinned_mesh(node:Node)->bool:
+ if node is MeshInstance3D:
+  var mesh_instance=node as MeshInstance3D
+  if mesh_instance.mesh!=null and mesh_instance.skin!=null:
+   return true
+ for child in node.get_children():
+  if _smack3d_has_skinned_mesh(child):
+   return true
+ return false
+
+func _smack3d_find_animation_player(node:Node)->AnimationPlayer:
+ if node is AnimationPlayer:
+  return node as AnimationPlayer
+ for child in node.get_children():
+  var found=_smack3d_find_animation_player(child)
+  if found!=null:
+   return found
+ return null
+
+func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->void:
+ if not bool(fighter.get("rigged",false)):
+  return
+ var player=fighter.get("animation_player") as AnimationPlayer
+ if player==null:
+  return
+ if player.has_animation(animation_name) and (not player.is_playing() or player.current_animation!=animation_name):
+  player.play(animation_name,0.18)
+
 func _smack3d_update(_dt:float):
  _smack3d_update_effects(_dt)
  if smack3d_viewport==null or smack3d_player.is_empty() or smack3d_enemy.is_empty():
@@ -7036,6 +7090,20 @@ func _smack3d_update(_dt:float):
  var enemy_facing=1.0 if smack_player.x>=smack_enemy.x else -1.0
  player_root.rotation.y=PI*0.5*player_facing
  enemy_root.rotation.y=PI*0.5*enemy_facing
+ var moving=absf(analog_axis.x)>0.08
+ var enemy_moving=absf(smack_enemy.x-smack_player.x)>95.0 and smack_enemy_anim=="idle"
+ if bool(smack3d_player.get("rigged",false)) or bool(smack3d_enemy.get("rigged",false)):
+  var player_clip="idle"
+  if moving:
+   player_clip="walk"
+  elif smack_anim in ["strike","hit","guard","dodge","grapple","slam","fall","getup","pinned","victory","defeat"]:
+   player_clip=smack_anim
+  var enemy_clip="walk" if enemy_moving else "idle"
+  if smack_enemy_anim!="idle":
+   enemy_clip=str(smack_enemy_anim)
+  _smack3d_play_rigged_animation(smack3d_player,player_clip)
+  _smack3d_play_rigged_animation(smack3d_enemy,enemy_clip)
+  return
  var player_arms:Array=smack3d_player["arms"]
  var enemy_arms:Array=smack3d_enemy["arms"]
  var player_elbows:Array=smack3d_player["elbows"]
@@ -7048,8 +7116,6 @@ func _smack3d_update(_dt:float):
  var enemy_torso:Node3D=smack3d_enemy["torso"]
  var player_head:Node3D=smack3d_player["head"]
  var enemy_head:Node3D=smack3d_enemy["head"]
- var moving=absf(analog_axis.x)>0.08
- var enemy_moving=absf(smack_enemy.x-smack_player.x)>95.0 and smack_enemy_anim=="idle"
  var gait=sin(smack_timer*8.5)*0.42 if moving else sin(smack_timer*2.0)*0.025
  var enemy_gait=sin(smack_timer*7.8+1.2)*0.34 if enemy_moving else sin(smack_timer*2.2+0.7)*0.02
  player_root.scale=Vector3.ONE
