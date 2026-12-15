@@ -155,7 +155,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path app --quit-after 2 2>&1 | tee /tmp/godot-smoke.log
-          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-smoke.log; then
+          if grep -E "ERROR: Node not inside tree|SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-smoke.log; then
             echo "Godot main scene smoke test failed."
             exit 1
           fi
