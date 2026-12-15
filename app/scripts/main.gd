@@ -6777,7 +6777,7 @@ func _smack3d_setup():
  smack3d_viewport.name="SmackDown3DViewport"
  smack3d_viewport.size=Vector2i(720,218)
  smack3d_viewport.transparent_bg=true
- smack3d_viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+ smack3d_viewport.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
  add_child(smack3d_viewport)
  var world=Node3D.new()
  world.name="SmackDown3DWorld"
@@ -7167,11 +7167,11 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
   _smack3d_configure_animation_loop(player,resolved,animation_name)
   var looping_states=["idle","walk","run","guard","pinned"]
   if player.current_animation!=resolved:
-   player.play(resolved,0.18)
+   player.play(resolved,0.24)
   elif not player.is_playing() and animation_name in looping_states:
    # Restart a stopped locomotion/stance clip, but never restart a finished one-shot
    # every frame; doing so prevents authored punches, throws and victory poses completing.
-   player.play(resolved,0.18)
+   player.play(resolved,0.24)
 
 func _smack3d_update(_dt:float):
  _smack3d_update_effects(_dt)
@@ -7188,8 +7188,10 @@ func _smack3d_update(_dt:float):
  enemy_root.position=Vector3(lerpf(-0.55,2.05,enemy_x),enemy_lift_height,0)
  var player_facing=1.0 if smack_enemy.x>=smack_player.x else -1.0
  var enemy_facing=1.0 if smack_player.x>=smack_enemy.x else -1.0
- player_root.rotation.y=PI*0.5*player_facing
- enemy_root.rotation.y=PI*0.5*enemy_facing
+ # Keep both wrestlers mostly facing the broadcast camera; a 90-degree yaw made
+ # the imported humanoid meshes appear as thin edge-on silhouettes.
+ player_root.rotation.y=0.32*player_facing
+ enemy_root.rotation.y=-0.32*enemy_facing
  var moving=absf(analog_axis.x)>0.08
  var enemy_moving=absf(smack_enemy.x-smack_player.x)>95.0 and smack_enemy_anim=="idle"
  if bool(smack3d_player.get("rigged",false)) or bool(smack3d_enemy.get("rigged",false)):
