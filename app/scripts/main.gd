@@ -6970,7 +6970,7 @@ func _smack3d_build_fighter(parent:Node3D,shirt_color:Color,skin_color:Color,var
      return {"root":rig_root,"rigged":true,"skeleton":rig_skeleton,"animation_player":rig_anim}
     push_warning("SmackDown: GLB must contain Skeleton3D, skinned mesh, and AnimationPlayer with clips: "+asset_path)
     model.queue_free()
- # Temporary compatibility fallback remains until actual GLB assets are committed.
+ # Keep a compatibility fallback only when an imported GLB is missing or fails rig validation.
  var root=Node3D.new()
  root.name="Wrestler3D_%d"%variant
  parent.add_child(root)
