@@ -7320,6 +7320,7 @@ func _smack3d_update(_dt:float):
    player_torso.rotation.x=0.20*pulse
  var enemy_pulse=sin(clampf(smack_enemy_anim_timer/0.58,0.0,1.0)*PI)
  enemy_root.rotation.z=0.0
+ enemy_root.scale=Vector3.ONE
  enemy_torso.rotation.x=0.0
  if smack_enemy_anim=="guard":
   enemy_arms[0].rotation.x=-0.95
@@ -7341,20 +7342,18 @@ func _smack3d_update(_dt:float):
   enemy_elbows[1].rotation.x=-0.58*enemy_pulse
   enemy_torso.rotation.x=-0.18*enemy_pulse
  elif smack_enemy_anim=="lift":
-  enemy_root.position.y=0.40+0.28*enemy_pulse
+  # Height comes from the shared throw simulation above; this branch controls pose only.
   enemy_arms[0].rotation.x=-1.18
   enemy_arms[1].rotation.x=-1.18
   enemy_elbows[0].rotation.x=-0.7
   enemy_elbows[1].rotation.x=-0.7
  elif smack_enemy_anim=="slam":
-  enemy_root.position.y=0.10
   enemy_root.rotation.z=0.30*enemy_pulse
   enemy_torso.rotation.x=0.38*enemy_pulse
   enemy_arms[0].rotation.x=0.95
   enemy_arms[1].rotation.x=0.95
  elif smack_enemy_anim in ["fall","pinned"]:
   enemy_root.rotation.z=lerpf(0.12,1.20,1.0-enemy_pulse)
-  enemy_root.position.y=lerpf(0.04,-0.12,1.0-enemy_pulse)
   enemy_root.scale=Vector3(1.0,lerpf(1.0,0.88,1.0-enemy_pulse),1.0)
   enemy_torso.rotation.x=0.18+0.12*enemy_pulse
   enemy_head.rotation.x=-0.16
@@ -7364,7 +7363,6 @@ func _smack3d_update(_dt:float):
   enemy_legs[1].rotation.x=0.28
  elif smack_enemy_anim=="getup":
   enemy_root.rotation.z=0.28*(1.0-enemy_pulse)
-  enemy_root.position.y=0.22*enemy_pulse
   enemy_torso.rotation.x=-0.35*enemy_pulse
  else:
   enemy_root.position.y=0.0
