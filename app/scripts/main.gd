@@ -7122,6 +7122,15 @@ func _smack3d_resolve_animation(player:AnimationPlayer,requested:String,candidat
     return str(clip)
  return ""
 
+func _smack3d_configure_animation_loop(player:AnimationPlayer,clip_name:String,requested_state:String)->void:
+ if player==null or not player.has_animation(clip_name):
+  return
+ var clip=player.get_animation(clip_name)
+ if clip==null:
+  return
+ var looping_states=["idle","walk","run","guard","pinned"]
+ clip.loop_mode=Animation.LOOP_LINEAR if requested_state in looping_states else Animation.LOOP_NONE
+
 func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->void:
  if not bool(fighter.get("rigged",false)):
   return
@@ -7151,8 +7160,10 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
   resolved=_smack3d_resolve_animation(player,"idle",["idle","Idle"])
  if resolved.is_empty() and player.get_animation_list().size()>0:
   resolved=str(player.get_animation_list()[0])
- if not resolved.is_empty() and (not player.is_playing() or player.current_animation!=resolved):
-  player.play(resolved,0.18)
+ if not resolved.is_empty():
+  _smack3d_configure_animation_loop(player,resolved,animation_name)
+  if not player.is_playing() or player.current_animation!=resolved:
+   player.play(resolved,0.18)
 
 func _smack3d_update(_dt:float):
  _smack3d_update_effects(_dt)
