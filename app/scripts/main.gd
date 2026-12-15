@@ -7165,7 +7165,12 @@ func _smack3d_play_rigged_animation(fighter:Dictionary,animation_name:String)->v
   resolved=str(player.get_animation_list()[0])
  if not resolved.is_empty():
   _smack3d_configure_animation_loop(player,resolved,animation_name)
-  if not player.is_playing() or player.current_animation!=resolved:
+  var looping_states=["idle","walk","run","guard","pinned"]
+  if player.current_animation!=resolved:
+   player.play(resolved,0.18)
+  elif not player.is_playing() and animation_name in looping_states:
+   # Restart a stopped locomotion/stance clip, but never restart a finished one-shot
+   # every frame; doing so prevents authored punches, throws and victory poses completing.
    player.play(resolved,0.18)
 
 func _smack3d_update(_dt:float):
