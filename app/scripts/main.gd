@@ -7116,6 +7116,34 @@ func _smack3d_update(_dt:float):
     player_elbows[pose_i].rotation.x=-0.30
     player_legs[pose_i].rotation.x=0.0
     player_knees[pose_i].rotation.x=0.0
+   # Signature celebration selected by each wrestler's roster identity.
+   var celebration_style=posmod(smack3d_player_style_index,6)
+   var celebration_wave=sin(smack_finish_pose_time*2.0)
+   match celebration_style:
+    0:
+     player_arms[0].rotation.x=-2.55-0.22*maxf(0.0,celebration_wave)
+     player_arms[1].rotation.x=-2.55-0.22*maxf(0.0,-celebration_wave)
+    1:
+     player_arms[0].rotation.x=-1.35
+     player_arms[0].rotation.z=-0.72
+     player_arms[1].rotation.x=-2.55
+    2:
+     player_arms[0].rotation.z=-0.48
+     player_arms[1].rotation.z=0.48
+     player_elbows[0].rotation.x=-0.72
+     player_elbows[1].rotation.x=-0.72
+    3:
+     player_arms[0].rotation.x=-2.65
+     player_arms[1].rotation.x=-1.65
+     player_torso.rotation.y=0.10
+    4:
+     player_arms[0].rotation.z=-0.62
+     player_arms[1].rotation.z=0.62
+     player_arms[0].rotation.x=-2.0
+     player_arms[1].rotation.x=-2.0
+    _:
+     player_arms[0].rotation.x=-2.3-0.18*maxf(0.0,celebration_wave)
+     player_arms[1].rotation.x=-2.3-0.18*maxf(0.0,-celebration_wave)
    enemy_root.position.y=0.008+absf(celebration_breath)*0.012
    enemy_torso.rotation.x=0.24+0.025*celebration_breath
    enemy_head.rotation.x=0.20+0.018*celebration_breath
@@ -7139,6 +7167,33 @@ func _smack3d_update(_dt:float):
     enemy_elbows[pose_i].rotation.x=-0.30
     enemy_legs[pose_i].rotation.x=0.0
     enemy_knees[pose_i].rotation.x=0.0
+   var enemy_celebration_style=posmod(smack3d_enemy_style_index,6)
+   var enemy_celebration_wave=sin(smack_finish_pose_time*2.0)
+   match enemy_celebration_style:
+    0:
+     enemy_arms[0].rotation.x=-2.55-0.22*maxf(0.0,enemy_celebration_wave)
+     enemy_arms[1].rotation.x=-2.55-0.22*maxf(0.0,-enemy_celebration_wave)
+    1:
+     enemy_arms[0].rotation.x=-1.35
+     enemy_arms[0].rotation.z=-0.72
+     enemy_arms[1].rotation.x=-2.55
+    2:
+     enemy_arms[0].rotation.z=-0.48
+     enemy_arms[1].rotation.z=0.48
+     enemy_elbows[0].rotation.x=-0.72
+     enemy_elbows[1].rotation.x=-0.72
+    3:
+     enemy_arms[0].rotation.x=-2.65
+     enemy_arms[1].rotation.x=-1.65
+     enemy_torso.rotation.y=0.10
+    4:
+     enemy_arms[0].rotation.z=-0.62
+     enemy_arms[1].rotation.z=0.62
+     enemy_arms[0].rotation.x=-2.0
+     enemy_arms[1].rotation.x=-2.0
+    _:
+     enemy_arms[0].rotation.x=-2.3-0.18*maxf(0.0,enemy_celebration_wave)
+     enemy_arms[1].rotation.x=-2.3-0.18*maxf(0.0,-enemy_celebration_wave)
    player_root.position.y=0.008+absf(celebration_breath)*0.012
    player_torso.rotation.x=0.24+0.025*celebration_breath
    player_head.rotation.x=0.20+0.018*celebration_breath
