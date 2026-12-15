@@ -251,6 +251,9 @@ var smack_player=Vector2(310,300)
 var smack3d_viewport:SubViewport
 var smack3d_player:Dictionary={}
 var smack3d_enemy:Dictionary={}
+var smack3d_world:Node3D
+var smack3d_player_style_index=-1
+var smack3d_enemy_style_index=-1
 var smack_enemy=Vector2(650,300)
 var smack_player_hp=100.0
 var smack_enemy_hp=100.0
@@ -311,6 +314,7 @@ func _process(dt):
  if game_paused:
   queue_redraw()
   return
+ _smack3d_sync_roster()
  for i in range(debris.size()-1,-1,-1):
   debris[i].life-=dt
   debris[i].pos+=debris[i].velocity*dt
@@ -6767,6 +6771,7 @@ func _smack3d_setup():
  add_child(smack3d_viewport)
  var world=Node3D.new()
  world.name="SmackDown3DWorld"
+ smack3d_world=world
  smack3d_viewport.add_child(world)
  var camera=Camera3D.new()
  camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -6789,11 +6794,38 @@ func _smack3d_setup():
  rim_light.light_energy=1.4
  rim_light.omni_range=10.0
  world.add_child(rim_light)
- var first_style=smack_character_roster[0]
- var second_style=smack_character_roster[1]
- smack3d_player=_smack3d_build_fighter(world,first_style.shirt,first_style.skin,0)
- smack3d_enemy=_smack3d_build_fighter(world,second_style.shirt.darkened(0.08),second_style.skin,2)
+ _smack3d_sync_roster()
  _smack3d_update(0.0)
+
+func _smack3d_roster_variant(style:Dictionary)->int:
+ var role=str(style.get("role",""))
+ if role=="STRIKER":
+  return 1
+ if role=="POWERHOUSE" or role=="HEAVYWEIGHT":
+  return 2
+ return 0
+
+func _smack3d_sync_roster():
+ if smack3d_world==null or smack_character_roster.is_empty():
+  return
+ var player_index=clampi(smack_selected_character,0,smack_character_roster.size()-1)
+ var enemy_index=posmod(abs(smack_opponent_name.hash()),smack_character_roster.size())
+ if enemy_index==player_index:
+  enemy_index=posmod(enemy_index+1,smack_character_roster.size())
+ if player_index!=smack3d_player_style_index:
+  if not smack3d_player.is_empty():
+   var old_player:Node3D=smack3d_player["root"]
+   old_player.queue_free()
+  var player_style:Dictionary=smack_character_roster[player_index]
+  smack3d_player=_smack3d_build_fighter(smack3d_world,player_style.shirt,player_style.skin,_smack3d_roster_variant(player_style))
+  smack3d_player_style_index=player_index
+ if enemy_index!=smack3d_enemy_style_index:
+  if not smack3d_enemy.is_empty():
+   var old_enemy:Node3D=smack3d_enemy["root"]
+   old_enemy.queue_free()
+  var enemy_style:Dictionary=smack_character_roster[enemy_index]
+  smack3d_enemy=_smack3d_build_fighter(smack3d_world,enemy_style.shirt.darkened(0.08),enemy_style.skin,_smack3d_roster_variant(enemy_style))
+  smack3d_enemy_style_index=enemy_index
 
 func _smack3d_material(color:Color,metallic:float=0.0,roughness:float=0.72)->StandardMaterial3D:
  var material=StandardMaterial3D.new()
