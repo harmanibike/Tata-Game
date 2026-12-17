@@ -5602,7 +5602,9 @@ func _smack_update(dt):
  if smack_combo_timer<=0.0: smack_combo_count=0
  smack_anim_timer=maxf(0.0,smack_anim_timer-dt)
  smack_enemy_anim_timer=maxf(0.0,smack_enemy_anim_timer-dt)
- if smack_enemy_anim=="guard" and smack_enemy_anim_timer<=0.0:
+ # End short opponent reactions explicitly; otherwise strike/stagger can remain
+ # active forever and prevent the CPU wrestler from returning to locomotion.
+ if smack_enemy_anim_timer<=0.0 and smack_enemy_anim in ["guard","strike","stagger"]:
   smack_enemy_anim="idle"
  if smack_enemy_anim=="pinned" and smack_enemy_anim_timer<=0.0 and smack_enemy_hp>0.0:
   smack_enemy_anim="fall"
@@ -5645,8 +5647,10 @@ func _smack_update(dt):
    move_axis=-signf(smack_enemy.x-smack_player.x)
   var move_speed=player_speed*(2.45 if smack_dodge_timer>0.0 else 1.0)
   smack_player.x=clampf(smack_player.x+move_axis*move_speed*dt,110.0,850.0)
-  if absf(axis)>0.08 and smack_anim_timer<=0.0:
-   smack_anim="walk"
+  if smack_anim_timer<=0.0 and smack_throw_phase==0:
+  # Return completed one-shot actions to a stable locomotion state instead of
+  # leaving the player frozen in the final punch/guard/dodge pose.
+  smack_anim="walk" if absf(axis)>0.08 else "idle"
  var dx=smack_player.x-smack_enemy.x
  if smack_throw_phase==0 and absf(dx)<145.0 and smack_combo_count>=2 and smack_enemy_guard_cd<=0.0 and smack_enemy_anim=="idle":
   smack_enemy_guard_timer=0.62
