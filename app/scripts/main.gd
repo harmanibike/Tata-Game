@@ -5648,48 +5648,48 @@ func _smack_update(dt):
   var move_speed=player_speed*(2.45 if smack_dodge_timer>0.0 else 1.0)
   smack_player.x=clampf(smack_player.x+move_axis*move_speed*dt,110.0,850.0)
   if smack_anim_timer<=0.0 and smack_throw_phase==0:
-  # Return completed one-shot actions to a stable locomotion state instead of
-  # leaving the player frozen in the final punch/guard/dodge pose.
-  smack_anim="walk" if absf(axis)>0.08 else "idle"
- var dx=smack_player.x-smack_enemy.x
- if smack_throw_phase==0 and absf(dx)<145.0 and smack_combo_count>=2 and smack_enemy_guard_cd<=0.0 and smack_enemy_anim=="idle":
-  smack_enemy_guard_timer=0.62
-  smack_enemy_guard_cd=3.2
-  smack_enemy_anim="guard"
-  smack_enemy_anim_timer=0.62
- if smack_throw_phase==0 and smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
-  if absf(dx)>86.0:
-   smack_enemy.x+=signf(dx)*105.0*dt
-  elif smack_enemy_attack_cd<=0.0:
-   _smack_action("enemy")
-   smack_enemy_attack_cd=1.5
- if smack_pin_active and smack_pin_meter<100.0:
-  smack_pin_meter=maxf(0.0,smack_pin_meter-dt*7.0)
- if smack_enemy_hp<=0.0 or smack_player_hp<=0.0 or smack_pin_meter>=100.0:
-  smack_winner=smack_enemy_hp<=0.0 or smack_pin_meter>=100.0
-  smack_message="KEMENANGAN! PINFALL!" if smack_winner else "KAMU KALAH!"
-  if smack_winner and smack_tournament and smack_tournament_match>=3:
-   smack_champion_title=true
-  if smack_winner and not smack_reward_paid:
-   coins_wallet+=100
-   diamonds_wallet+=3
-   points_wallet+=150
-   smack_reward_paid=true
-   _save_game()
-  mode="smack_finish"
- elif smack_timer<=0.0:
-  smack_winner=smack_player_hp>smack_enemy_hp
-  smack_message="MENANG ANGKA!" if smack_winner else "KALAH ANGKA!"
-  if smack_winner and smack_tournament and smack_tournament_match>=3:
-   smack_champion_title=true
-  if smack_winner and not smack_reward_paid:
-   coins_wallet+=100
-   diamonds_wallet+=3
-   points_wallet+=150
-   smack_reward_paid=true
-   _save_game()
-  mode="smack_finish"
-
+   # Return completed one-shot actions to a stable locomotion state instead of
+   # leaving the player frozen in the final punch/guard/dodge pose.
+   smack_anim="walk" if absf(axis)>0.08 else "idle"
+  var dx=smack_player.x-smack_enemy.x
+  if smack_throw_phase==0 and absf(dx)<145.0 and smack_combo_count>=2 and smack_enemy_guard_cd<=0.0 and smack_enemy_anim=="idle":
+   smack_enemy_guard_timer=0.62
+   smack_enemy_guard_cd=3.2
+   smack_enemy_anim="guard"
+   smack_enemy_anim_timer=0.62
+  if smack_throw_phase==0 and smack_enemy_hp>0.0 and smack_player_hp>0.0 and (smack_enemy_anim=="idle" or smack_enemy_anim=="stagger"):
+   if absf(dx)>86.0:
+    smack_enemy.x+=signf(dx)*105.0*dt
+   elif smack_enemy_attack_cd<=0.0:
+    _smack_action("enemy")
+    smack_enemy_attack_cd=1.5
+  if smack_pin_active and smack_pin_meter<100.0:
+   smack_pin_meter=maxf(0.0,smack_pin_meter-dt*7.0)
+  if smack_enemy_hp<=0.0 or smack_player_hp<=0.0 or smack_pin_meter>=100.0:
+   smack_winner=smack_enemy_hp<=0.0 or smack_pin_meter>=100.0
+   smack_message="KEMENANGAN! PINFALL!" if smack_winner else "KAMU KALAH!"
+   if smack_winner and smack_tournament and smack_tournament_match>=3:
+    smack_champion_title=true
+   if smack_winner and not smack_reward_paid:
+    coins_wallet+=100
+    diamonds_wallet+=3
+    points_wallet+=150
+    smack_reward_paid=true
+    _save_game()
+   mode="smack_finish"
+  elif smack_timer<=0.0:
+   smack_winner=smack_player_hp>smack_enemy_hp
+   smack_message="MENANG ANGKA!" if smack_winner else "KALAH ANGKA!"
+   if smack_winner and smack_tournament and smack_tournament_match>=3:
+    smack_champion_title=true
+   if smack_winner and not smack_reward_paid:
+    coins_wallet+=100
+    diamonds_wallet+=3
+    points_wallet+=150
+    smack_reward_paid=true
+    _save_game()
+   mode="smack_finish"
+ 
 func _start_smack_tournament():
  smack_tournament=true
  smack_tournament_match=1
